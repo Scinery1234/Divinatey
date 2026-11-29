@@ -120,6 +120,7 @@ function Ledger() {
           ["✉️", "Your email address and your plan"],
           ["🔒", "Up to two charts you choose to save, with coordinates rounded to about 1 km and no place name"],
           ["🔮", "Readings you draw while signed in, with their chat, so you can return to them (delete any or all)"],
+          ["💬", "On the paid plan, your chats about charts and partner readings, so you can reopen them (delete any or all)"],
           ["📅", "Weekly counts of your free questions and linked charts"],
         ])}
         {col(false, "Never kept", [

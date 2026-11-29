@@ -2,11 +2,11 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { T, SCRIPT, GRAD } from "./theme.js";
 import { PAGES } from "./content.js";
 import { detectCrisis } from "../shared/safety.js";
-import { drawReading, interpret, askOracle, oracleErrorText, getSystems, getConfig, getPastReading } from "./api.js";
+import { drawReading, interpret, askOracle, oracleErrorText, getSystems, getConfig, getPastReading, getChartChat } from "./api.js";
 import { AdSlot } from "./components/AdSlot.jsx";
 import { PageOverlay, CrisisOverlay, CardMini, Divider, FooterLinks, VikLink } from "./components/common.jsx";
 import { ChartScreen, ChartNav, CHART_SYSTEMS } from "./components/ChartScreen.jsx";
-import { AccountScreen } from "./components/AccountScreen.jsx";
+import { AccountScreen, saveDeviceChats } from "./components/AccountScreen.jsx";
 import { ChatTeaser, SuggestedChips } from "./components/ChatTeaser.jsx";
 import { LinkBar, linkedChartBodies } from "./components/LinkCharts.jsx";
 import { goToCheckout } from "./components/Billing.jsx";
@@ -115,6 +115,20 @@ export default function App() {
     setPulse(false); setTimeout(function(){ setPulse(true); }, 30);
   }, []);
   const openSaved = useCallback(function(c){ setPrefill(c); goChart(c.system); }, [goChart]);
+  // Reopening a kept chart chat: the chart, then its partner reading, then the conversation.
+  const openChat = useCallback(async function(key){
+    const c = await getChartChat(key);
+    const ch = c.chart;
+    setPrefill({ system: ch.system, name: ch.name, birth: { date: ch.date, time: ch.time, tz: ch.tz, lat: ch.lat, lon: ch.lon, place: ch.place, birthName: ch.birthName },
+      restore: { messages: c.messages, partner: c.partner || null, role: c.role || "" } });
+    goChart(ch.system);
+  }, [goChart]);
+  // Paid accounts: chats held in this tab are saved to the account (once per visit).
+  const synced = useRef(false);
+  useEffect(function(){
+    if (synced.current || !auth.me || auth.me.plan !== "paid" || PREVIEW && !auth.session) return;
+    synced.current = true; saveDeviceChats();
+  }, [auth.me]);
   // Reopening a past reading from the account page: the draw, its interpretation and chat.
   const openPast = useCallback(async function(seed){
     const r = await getPastReading(seed);
@@ -277,7 +291,7 @@ export default function App() {
         <div style={{maxWidth:chart==="account"?560:980,margin:"0 auto",padding:"14px 14px 24px"}}>
           <ChartNav current={chart} onNav={goChart}/>
           {chart === "account"
-            ? <AccountScreen auth={auth} onOpenChart={openSaved} onOpenReading={openPast} initialMode={authMode}/>
+            ? <AccountScreen auth={auth} onOpenChart={openSaved} onOpenReading={openPast} onOpenChat={openChat} initialMode={authMode}/>
             : <ChartScreen system={chart} meta={systems} auth={auth} canChat={paidUser} onAccount={function(){goChart("account");}} onCrisis={function(){setCrisis(true);}} prefill={prefill} onPrefillUsed={function(){setPrefill(null);}} onOpenSaved={openSaved} onSignIn={signUp} ads={showAds ? ads : null} aiReading={canChat} onUpgrade={function(){goAccount();}}/>}
           <div style={{marginTop:18}}><FooterLinks onPage={openPage} onCrisis={function(){setCrisis(true);}}/></div>
         </div>

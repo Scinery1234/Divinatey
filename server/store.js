@@ -101,6 +101,21 @@ function supabaseStore(url, serviceKey) {
       const q = sb.from("readings").delete().eq("user_id", userId);
       must(await (seed == null ? q : q.eq("seed", String(seed))));
     },
+    // Chart and partner-reading chats (paid accounts), newest first.
+    async listChats(userId, limit = 50) {
+      return must(await sb.from("chart_chats").select("key, data, created_at, updated_at").eq("user_id", userId).order("updated_at", { ascending: false }).limit(limit));
+    },
+    async getChat(userId, key) {
+      const rows = must(await sb.from("chart_chats").select("key, data, created_at, updated_at").eq("user_id", userId).eq("key", key).limit(1));
+      return rows[0] || null;
+    },
+    async saveChat(userId, key, data) {
+      must(await sb.from("chart_chats").upsert({ user_id: userId, key, data, updated_at: new Date().toISOString() }, { onConflict: "user_id,key" }));
+    },
+    async deleteChat(userId, key) {
+      const q = sb.from("chart_chats").delete().eq("user_id", userId);
+      must(await (key == null ? q : q.eq("key", key)));
+    },
     async listLinked(userId) {
       return must(await sb.from("linked_questions").select("week_start, seed").eq("user_id", userId).order("week_start"));
     },
@@ -111,6 +126,7 @@ function supabaseStore(url, serviceKey) {
       must(await sb.from("charts").delete().eq("user_id", userId));
       must(await sb.from("linked_questions").delete().eq("user_id", userId));
       must(await sb.from("readings").delete().eq("user_id", userId));
+      must(await sb.from("chart_chats").delete().eq("user_id", userId));
       must(await sb.from("account_usage").delete().eq("user_id", userId));
       const { error } = await sb.auth.admin.deleteUser(userId);
       if (error && error.status !== 404) throw error;
@@ -128,6 +144,7 @@ function memoryStore({ testTokens }) {
   const deleted = new Set();
   const uses = new Map();         // userId|weekStart|kind → Set(key)
   const readings = new Map();     // userId → Map(seed → {data, created_at, updated_at})
+  const chats = new Map();        // userId → Map(key → {data, created_at, updated_at})
   let counter = 0;      // test accounts that were deleted stop signing in
   const prof = id => { if (!profiles.has(id)) profiles.set(id, {}); return profiles.get(id); };
   return {
@@ -203,13 +220,31 @@ function memoryStore({ testTokens }) {
     async deleteReading(userId, seed) {
       if (seed == null) readings.delete(userId); else readings.get(userId)?.delete(String(seed));
     },
+    async listChats(userId, limit = 50) {
+      return [...(chats.get(userId) || new Map()).entries()].map(([key, v]) => ({ key, ...v }))
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at) || b.n - a.n).slice(0, limit).map(({ n, ...v }) => v);
+    },
+    async getChat(userId, key) {
+      const v = chats.get(userId)?.get(key);
+      if (!v) return null;
+      const { n, ...rest } = v;
+      return { key, ...rest };
+    },
+    async saveChat(userId, key, data) {
+      if (!chats.has(userId)) chats.set(userId, new Map());
+      const m = chats.get(userId), old = m.get(key), now = new Date().toISOString();
+      m.set(key, { data, created_at: old ? old.created_at : now, updated_at: now, n: ++counter });
+    },
+    async deleteChat(userId, key) {
+      if (key == null) chats.delete(userId); else chats.get(userId)?.delete(key);
+    },
     async listLinked(userId) {
       const out = [];
       for (const [k, seeds] of linked) if (k.startsWith(userId + "|")) for (const seed of seeds) out.push({ week_start: k.slice(userId.length + 1), seed });
       return out.sort((a, b) => a.week_start.localeCompare(b.week_start));
     },
     async deleteUser(userId) {
-      charts.delete(userId); profiles.delete(userId); readings.delete(userId); deleted.add(userId);
+      charts.delete(userId); profiles.delete(userId); readings.delete(userId); chats.delete(userId); deleted.add(userId);
       for (const k of [...uses.keys()]) if (k.startsWith(userId + "|")) uses.delete(k);
       for (const k of [...linked.keys()]) if (k.startsWith(userId + "|")) linked.delete(k);
     },

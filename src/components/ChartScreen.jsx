@@ -195,7 +195,7 @@ export function ChartScreen({ system, meta, auth, canChat, aiReading, ads, onUpg
   // The partner reading on screen (if any) and what the chat is about: this chart or the pairing.
   const [pairing, setPairing] = useState(null);
   const [topic, setTopic] = useState("chart");
-  useEffect(() => { setPairing(null); setTopic("chart"); }, [ck, system]);
+  useEffect(() => { setPairing(null); setTopic(restore && restore.partner ? "partner" : "chart"); }, [ck, system]);   // eslint-disable-line react-hooks/exhaustive-deps
   const texts = allTexts[ck] || {};
   const setText = (id, text) => setAllTexts(all => {
     const next = { ...all, [ck]: { ...(all[ck] || {}), [id]: text } };
@@ -237,9 +237,12 @@ export function ChartScreen({ system, meta, auth, canChat, aiReading, ads, onUpg
   };
   const submit = e => { e.preventDefault(); generate({ name, birthName, date, time, place, lat, lon }); };
 
+  // A kept chat being reopened: its conversation (and partner) wait for the chart.
+  const [restore, setRestore] = useState(null);
   // Opening a saved chart: fill the form from it and generate straight away.
   useEffect(() => {
     if (!prefill || prefill.system !== system) return;
+    setRestore(prefill.restore || null);
     const b = prefill.birth;
     const p = b.tz && b.tz !== "UTC" ? { label: b.place || b.tz, tz: b.tz, lat: b.lat ?? NaN, lon: b.lon ?? NaN } : null;
     const f = { name: prefill.name || "", birthName: b.birthName || "", date: b.date, time: b.time, place: p, lat: b.lat ?? "", lon: b.lon ?? "" };
@@ -290,8 +293,9 @@ export function ChartScreen({ system, meta, auth, canChat, aiReading, ads, onUpg
         {aiReading ? <div className="astro" style={{ ...vars, marginTop: 16 }}><ChartReading reading={result.reading} chart={result.body} texts={texts} setText={setText} /></div>
           : <LockedAI signedOut={auth && auth.enabled && !auth.session} onSignUp={onSignIn} />}
         {meta && meta[system] && meta[system].partner && <PartnerPanel key={ck} chart={result.body} allowed={canChat} signedOut={auth && auth.enabled && !auth.session} onUpgrade={auth && auth.session ? onUpgrade : onSignIn}
+          restore={restore && restore.partner ? restore : null}
           onResult={p => { setPairing(p); setTopic("partner"); }} onAsk={() => { setTopic("partner"); const el = document.getElementById("chart-chat"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
-        <ChartChat chart={result.body} pairing={pairing} topic={pairing ? topic : "chart"} onTopic={setTopic} canChat={canChat} auth={auth} onSignIn={onSignIn} onAccount={onAccount || onSignIn} onCrisis={onCrisis} />
+        <ChartChat chart={result.body} pairing={pairing} topic={pairing ? topic : "chart"} onTopic={setTopic} restore={restore} onRestored={() => setRestore(null)} canChat={canChat} auth={auth} onSignIn={onSignIn} onAccount={onAccount || onSignIn} onCrisis={onCrisis} />
         {showRef && <GuidePanel reference={result.reference} chart={result.body} canExplain={aiReading} texts={texts} setText={setText}
           lockedCard={!PREVIEW && <LockedAI compact />} onClose={() => setShowRef(false)} />}
       </div>

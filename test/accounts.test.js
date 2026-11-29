@@ -120,6 +120,7 @@ test("download my data: everything kept, for the signed-in account only", async 
   assert.equal(d.saved_charts[0].name, "Me");
   assert.equal(d.saved_charts[0].birth.date, "1990-07-15");
   assert.deepEqual(d.linked_questions, []);
+  assert.deepEqual(d.chart_chats, []);
 });
 
 test("delete my account: needs confirmation, removes everything, and the session stops working", async () => {

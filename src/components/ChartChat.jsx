@@ -38,7 +38,9 @@ const now = () => new Date().toLocaleTimeString("en-AU", { hour: "2-digit", minu
 // a new chart starts a new conversation.
 // With `pairing` (a partner reading on screen), the chat can switch between this
 // chart and the pairing; each keeps its own conversation.
-export function ChartChat({ chart, pairing, topic = "chart", onTopic, canChat, auth, onSignIn, onAccount, onCrisis }) {
+// `restore` ({messages, partner?}) brings back a kept conversation once its chart
+// (and partner reading) are on screen; onRestored is called when it's in.
+export function ChartChat({ chart, pairing, topic = "chart", onTopic, canChat, auth, onSignIn, onAccount, onCrisis, restore, onRestored }) {
   const onPair = !!pairing && topic === "partner";
   const key = JSON.stringify(onPair ? { chart, partner: pairing.partner, role: pairing.role } : chart);
   // The messages are held with the key they belong to, so switching conversations
@@ -55,6 +57,11 @@ export function ChartChat({ chart, pairing, topic = "chart", onTopic, canChat, a
     conv.current++; setHeld({ key, msgs: savedChat(key) }); setInput(""); setError(null); setBusy(false);
   }, [key]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { storeChat(held.key, held.msgs); }, [held]);
+  useEffect(() => {
+    if (!restore || !!restore.partner !== onPair) return;
+    conv.current++; setHeld({ key, msgs: restore.messages }); setBusy(false); setError(null);
+    onRestored && onRestored();
+  }, [restore, key, onPair]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!canChat) return (
     <div style={{ marginTop: 20 }}>

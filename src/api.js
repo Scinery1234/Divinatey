@@ -51,6 +51,11 @@ export const makeChart = body => call("POST", "/api/chart", body, true);
 export const askChart = (chart, history, pairing) =>
   call("POST", "/api/chart-chat", { chart, ...(pairing ? { partner: pairing.partner, role: pairing.role } : {}),
     history: history.map(m => ({ role: m.role, text: m.text })) }, true);
+// Chart and partner-reading chats kept with a paid account.
+export const listChartChats = () => call("GET", "/api/me/chats", undefined, true);
+export const getChartChat = key => call("GET", "/api/me/chats/" + encodeURIComponent(key), undefined, true);
+export const keepChartChat = body => call("POST", "/api/me/chats", body, true);
+export const deleteChartChat = key => call("DELETE", "/api/me/chats/" + encodeURIComponent(key), undefined, true);
 export const partnerChart = (chart, partner, role) => call("POST", "/api/partner", { chart, partner, role }, true);
 export const partnerText = (chart, partner, role) => call("POST", "/api/partner-reading", { chart, partner, role }, true);
 export const explainChart = (chart, tab, item) => call("POST", "/api/chart-explain", { chart, tab, item }, true);

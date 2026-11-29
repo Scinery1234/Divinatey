@@ -4,6 +4,7 @@
 //
 // Each system is loaded into its own instance of the shared core, so no system
 // can see another system's code, data or state.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -352,4 +353,30 @@ export function partnerChatContext(parsed, history) {
     days = days ? days + "\n\n" + part : part;
   }
   return { voice: you.voice, system: you.system, title: out.title, about, kind: parsed.kind, you: you.facts, other: other && other.facts, pairing: out.facts, days, today: you.today };
+}
+
+// Who a chart chat is about, for keeping it with a paid account: a stable key
+// from the recalculated inputs, a title, and what's needed to reopen it.
+export function chatIdentity(body) {
+  const b = body || {};
+  const you = parseChartInput(b.chart);
+  const chart = { system: you.system, name: you.name || "", date: you.date, time: you.time, tz: you.tz,
+    ...("lat" in you ? { lat: you.lat, lon: you.lon } : {}), ...(you.birthName ? { birthName: you.birthName } : {}),
+    place: String((b.chart && b.chart.place) || "").slice(0, 120) };
+  let partner = null, role = "", title = SYSTEM_PLAIN[you.system] + (you.name ? " · " + you.name : ""), kind = "chart";
+  if (b.partner) {
+    const parsed = parsePartnerInput(b);
+    kind = parsed.kind; role = parsed.role;
+    const p = b.partner;
+    partner = { kind };
+    if (parsed.other) Object.assign(partner, { date: parsed.other.date, time: parsed.other.time, tz: parsed.other.tz, lat: parsed.other.lat, lon: parsed.other.lon,
+      place: String(p.place || "").slice(0, 120) });
+    if (parsed.year) partner.year = parsed.year;
+    if (parsed.at) Object.assign(partner, { date: String(p.date), ...(kind === "date" ? { time: String(p.time || "12:00") } : {}) });
+    title = partnerReading(parsed).title + " · " + SYSTEM_PLAIN[you.system] + (you.name ? " · " + you.name : "");
+  }
+  const { place, ...forKey } = chart;
+  const { place: pPlace, ...partnerKey } = partner || {};
+  const key = crypto.createHash("sha256").update(JSON.stringify([forKey, partner ? partnerKey : null, role])).digest("hex").slice(0, 32);
+  return { key, chart, partner, role, title, system: you.system, kind };
 }

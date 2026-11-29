@@ -194,3 +194,41 @@ test("asking if a date is auspicious checks that date for both people", async ()
   await post("/api/chart-chat", { chart: you, partner: { kind: "business", ...them }, history: [{ role: "user", text: "Is 14 Feb auspicious?" }] }, P);
   assert.doesNotMatch(systems.at(-1), /specific dates they asked about/);
 });
+
+test("chart and partner chats are kept for paid accounts and can be listed, reopened, imported and deleted", async () => {
+  const U = "test:u-keep:keep@example.com:paid", F = "test:u-keepf:kf@example.com:free";
+  const auth = t => ({ authorization: "Bearer " + t, "content-type": "application/json" });
+  const get = (path, t) => fetch(base + path, { headers: auth(t) }).then(async r => ({ status: r.status, body: await r.json() }));
+  const chart = { ...you, place: "Sydney, Australia" }, partner = { kind: "person", ...them, place: "London" };
+  const h1 = [{ role: "user", text: "Where do we get along?" }];
+  await post("/api/chart-chat", { chart, partner, history: h1 }, U);
+  await post("/api/chart-chat", { chart, partner, history: [...h1, { role: "assistant", text: "A partner reading." }, { role: "user", text: "And friction?" }] }, U);
+  await post("/api/chart-chat", { chart, history: [{ role: "user", text: "My strengths?" }] }, U);
+  let list = (await get("/api/me/chats", U)).body.chats;
+  assert.equal(list.length, 2, "one per chart/pairing, updated in place");
+  const pair = list.find(c => c.kind === "person");
+  assert.equal(pair.messages, 4); assert.equal(pair.lastQuestion, "And friction?");
+  assert.match(pair.title, /^You and them · Vedic astrology · Ava Quill$/);
+  const full = (await get("/api/me/chats/" + pair.key, U)).body;
+  assert.deepEqual(full.messages.map(m => m.role), ["user", "assistant", "user", "assistant"]);
+  assert.equal(full.partner.kind, "person"); assert.equal(full.partner.place, "London"); assert.equal(full.chart.place, "Sydney, Australia");
+  assert.equal((await get("/api/me/chats/" + pair.key, "test:u-other7:o@example.com:paid")).status, 404, "per account");
+  // Free accounts: nothing kept, no list.
+  assert.equal((await get("/api/me/chats", F)).body.error, "paid_required");
+  // Import from a browser tab: kept unless the account has a longer copy; bad shapes refused.
+  const msgs = [{ role: "user", text: "Old q" }, { role: "assistant", text: "Old a" }];
+  assert.equal((await post("/api/me/chats", { chart, partner, messages: msgs }, U)).body.kept, false, "shorter than the kept copy");
+  const fm = { kind: "full_moon", date: "2027-03-01" };
+  const imp = await post("/api/me/chats", { chart, partner: fm, messages: msgs }, U);
+  assert.equal(imp.body.kept, true);
+  assert.equal((await post("/api/me/chats", { chart, messages: [{ role: "assistant", text: "x" }] }, U)).status, 400);
+  assert.equal((await get("/api/me/chats", U)).body.chats.length, 3);
+  // The same chart with a different place label is the same conversation.
+  await post("/api/chart-chat", { chart: { ...chart, place: "Sydney NSW" }, history: [{ role: "user", text: "Again?" }] }, U);
+  assert.equal((await get("/api/me/chats", U)).body.chats.length, 3);
+  // Delete one, then all.
+  await fetch(base + "/api/me/chats/" + imp.body.key, { method: "DELETE", headers: auth(U) });
+  assert.equal((await get("/api/me/chats", U)).body.chats.length, 2);
+  await fetch(base + "/api/me/chats/all", { method: "DELETE", headers: auth(U) });
+  assert.deepEqual((await get("/api/me/chats", U)).body.chats, []);
+});

@@ -11,7 +11,7 @@ import { freeChartLimit } from "./free-limit.js";
 import { createStore, SLOTS } from "./store.js";
 import { createBilling, BillingError } from "./billing.js";
 import { securityHeaders } from "./headers.js";
-import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext } from "./astro.js";
+import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, chatIdentity } from "./astro.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, "..", "dist");
@@ -353,6 +353,7 @@ app.get("/api/me/export", accountLimit, identify, requireUser, async (req, res) 
       saved_charts: (await store.listCharts(req.user.id)).map(c => ({ slot: c.slot, system: c.system, name: c.name, birth: c.birth, saved_at: c.updated_at, ...(c.locked ? { locked: true } : {}) })),
       linked_questions: await store.listLinked(req.user.id),
       readings: (await store.listReadings(req.user.id, 1000)).map(r => ({ seed: r.seed, drawn_at: r.created_at, ...r.data })),
+      chart_chats: (await store.listChats(req.user.id, 1000)).map(r => ({ started_at: r.created_at, ...r.data })),
       not_kept: "Unsaved charts are never stored. Payment cards are held by Stripe, not Divinatey.",
     };
     res.set("Content-Disposition", 'attachment; filename="divinatey-my-data.json"');
@@ -374,6 +375,57 @@ app.delete("/api/me", accountLimit, identify, requireUser, async (req, res) => {
     if (err && err.type && String(err.type).startsWith("Stripe")) { console.error("Stripe cancel failed:", err.message); return res.status(502).json({ error: "billing_upstream" }); }
     sendError(res, err);
   }
+});
+
+// Chart and partner-reading chats, kept for paid accounts after every reply.
+const MAX_KEPT = 200;
+const plainMessages = msgs => msgs.slice(-MAX_KEPT).map(m => ({ role: m.role, text: String(m.text).slice(0, MAX_TEXT), ...(m.ts ? { ts: String(m.ts).slice(0, 20) } : {}) }));
+async function keepChartChat(userId, body, messages) {
+  try {
+    const id = chatIdentity(body);
+    await store.saveChat(userId, id.key, { chart: id.chart, partner: id.partner, role: id.role, title: id.title, system: id.system, kind: id.kind, messages: plainMessages(messages) });
+    return id.key;
+  } catch (err) { console.error("Couldn't keep the chart chat:", err.message || err); return null; }
+}
+const paidOnly = (req, res, next) => req.user.plan === "paid" ? next() : res.status(403).json({ error: "paid_required" });
+// A finished conversation: alternating turns from the person, ending on a reply.
+const validKept = m => Array.isArray(m) && m.length >= 2 && m.length <= MAX_KEPT && m.length % 2 === 0 &&
+  m.every((x, i) => x && typeof x.text === "string" && x.text.length > 0 && x.text.length <= MAX_TEXT && x.role === (i % 2 ? "assistant" : "user"));
+
+app.get("/api/me/chats", accountLimit, identify, requireUser, paidOnly, async (req, res) => {
+  try {
+    res.json({ chats: (await store.listChats(req.user.id, 100)).map(r => {
+      const msgs = r.data.messages || [], last = [...msgs].reverse().find(m => m.role === "user");
+      return { key: r.key, title: r.data.title, system: r.data.system, kind: r.data.kind, messages: msgs.length,
+        lastQuestion: last ? last.text.slice(0, 140) : "", startedAt: r.created_at, updatedAt: r.updated_at };
+    }) });
+  } catch (err) { sendError(res, err); }
+});
+app.get("/api/me/chats/:key", accountLimit, identify, requireUser, paidOnly, async (req, res) => {
+  try {
+    const r = await store.getChat(req.user.id, String(req.params.key));
+    if (!r) return res.status(404).json({ error: "not_found" });
+    res.json({ key: r.key, ...r.data, startedAt: r.created_at, updatedAt: r.updated_at });
+  } catch (err) { sendError(res, err); }
+});
+// Chats kept in this browser tab before they were saved to the account: kept
+// unless the account already has a longer copy.
+app.post("/api/me/chats", accountLimit, identify, requireUser, paidOnly, async (req, res) => {
+  const { messages } = req.body || {};
+  if (!validKept(messages)) return res.status(400).json({ error: "invalid messages" });
+  let id;
+  try { id = chatIdentity(req.body); }
+  catch (err) { return err instanceof ChartInputError ? res.status(400).json({ error: err.message }) : sendError(res, err); }
+  try {
+    const old = await store.getChat(req.user.id, id.key);
+    if (old && (old.data.messages || []).length >= messages.length) return res.json({ key: id.key, kept: false });
+    await store.saveChat(req.user.id, id.key, { chart: id.chart, partner: id.partner, role: id.role, title: id.title, system: id.system, kind: id.kind, messages: plainMessages(messages) });
+    res.json({ key: id.key, kept: true });
+  } catch (err) { sendError(res, err); }
+});
+app.delete("/api/me/chats/:key", accountLimit, identify, requireUser, async (req, res) => {
+  try { await store.deleteChat(req.user.id, req.params.key === "all" ? null : String(req.params.key)); res.json({ deleted: true }); }
+  catch (err) { sendError(res, err); }
 });
 
 // Past readings kept with the account.
@@ -497,7 +549,9 @@ app.post("/api/chart-chat", aiLimit, chatAccess, async (req, res) => {
   const { history } = req.body;
   if (!validHistory(history)) return res.status(400).json({ error: "invalid history" });
   try {
-    res.json({ reply: await (pairing ? partnerChat : chartChat)(ctx, history.slice(-MAX_HISTORY)) });
+    const reply = await (pairing ? partnerChat : chartChat)(ctx, history.slice(-MAX_HISTORY));
+    if (req.user && req.user.plan === "paid") await keepChartChat(req.user.id, req.body, [...history, { role: "assistant", text: reply }]);
+    res.json({ reply });
   } catch (err) {
     sendError(res, err);
   }

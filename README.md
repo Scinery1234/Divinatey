@@ -86,7 +86,7 @@ If a request is declined on policy grounds, it's automatically retried on Anthro
 
 Accounts are optional: drawing and free charts work without them. With Supabase configured, people can sign up with email and password or use a magic link, reset their password, and (on the paid plan) save two charts.
 
-1. Create a Supabase project and run the files in `supabase/migrations/` in order (0001 to 0005) in the SQL editor. 0004 lets saved charts use Numerology; 0005 adds free-account allowances and kept readings.
+1. Create a Supabase project and run the files in `supabase/migrations/` in order (0001 to 0006) in the SQL editor. 0004 lets saved charts use Numerology; 0005 adds free-account allowances and kept readings; 0006 keeps paid accounts' chart and partner chats.
 2. In **Authentication → URL Configuration**, set the Site URL to your domain and add `https://<your-domain>/account` to the redirect URLs. Sign-in links, confirmations and password resets land there.
 3. In **Authentication → Providers → Email**, keep email confirmation on, set the minimum password length to 8 and turn on leaked-password protection.
 4. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `FREE_LIMIT_SECRET` on the server.

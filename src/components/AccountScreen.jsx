@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { T, GRAD } from "../theme.js";
 import { accountRedirect, authErrorText } from "../auth.js";
-import { deleteChartSlot, getConfig, exportMyData, deleteMyAccount, listPastReadings, deletePastReading } from "../api.js";
+import { deleteChartSlot, getConfig, exportMyData, deleteMyAccount, listPastReadings, deletePastReading, listChartChats, keepChartChat, deleteChartChat } from "../api.js";
+import { deviceChats } from "../session.js";
 import { Turnstile } from "./Turnstile.jsx";
 import { href } from "../preview.js";
 import { CHART_SYSTEMS } from "./ChartScreen.jsx";
@@ -229,6 +230,52 @@ function PastReadings({ onOpen }) {
   );
 }
 
+// Chart and partner-reading chats kept with a paid account. Chats still held in
+// this browser tab are saved to the account first, so none are lost.
+export async function saveDeviceChats() {
+  for (const c of deviceChats()) { try { await keepChartChat(c); } catch (e) { /* skip one that no longer parses */ } }
+}
+function PastChartChats({ onOpen }) {
+  const [list, setList] = useState(null), [error, setError] = useState(null), [busy, setBusy] = useState(null), [q, setQ] = useState("");
+  const load = () => listChartChats().then(r => setList(r.chats)).catch(() => setError("Your chats couldn't be loaded just now."));
+  useEffect(() => { saveDeviceChats().finally(load); }, []);
+  const remove = async key => {
+    setBusy(key); setError(null);
+    try { await deleteChartChat(key); await load(); } catch { setError("That couldn't be deleted. Try again."); }
+    setBusy(null);
+  };
+  const open = async key => {
+    setBusy(key); setError(null);
+    try { await onOpen(key); } catch { setError("That chat couldn't be opened. Try again."); setBusy(null); }
+  };
+  const date = iso => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  const shown = (list || []).filter(c => !q.trim() || (c.title + " " + c.lastQuestion).toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <div style={{ display: "grid", gap: 10 }}>
+      <h3 style={{ ...lbl, margin: 0 }}>Your chart chats</h3>
+      <p style={{ fontSize: 13, color: T.muted, margin: 0, lineHeight: 1.6 }}>Every chat about a chart or a partner reading is kept here. Open one to see the chart again and carry on where you left off.</p>
+      {list && list.length > 4 && <input aria-label="Search your chats" placeholder="search by name, chart or question…" value={q} onChange={e => setQ(e.target.value)} style={field} />}
+      {!list && !error && <p style={{ fontSize: 13, color: T.dim, margin: 0 }} role="status">Loading…</p>}
+      {list && !list.length && <p style={{ fontSize: 13, color: T.dim, margin: 0 }}>None yet. Ask about a chart or a partner reading and it will appear here.</p>}
+      {shown.map(c => (
+        <div key={c.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "12px 14px", border: "1px solid " + T.border, borderRadius: 12, flexWrap: "wrap" }}>
+          <div style={{ minWidth: 0, flex: "1 1 200px" }}>
+            <div style={{ fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: T.purple, fontWeight: 700 }}>{date(c.updatedAt)} · {Math.floor(c.messages / 2)} {c.messages > 3 ? "exchanges" : "exchange"}</div>
+            <div style={{ fontSize: 14, color: T.text, marginTop: 2, fontWeight: 600 }}>{c.title}</div>
+            {c.lastQuestion && <div style={{ fontSize: 12.5, color: T.muted, marginTop: 2, lineHeight: 1.5 }}>“{c.lastQuestion}”</div>}
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button style={{ ...ghostBtn, color: T.purple }} disabled={!!busy} onClick={() => open(c.key)}>{busy === c.key ? "opening…" : "Open"}</button>
+            <button style={ghostBtn} disabled={!!busy} onClick={() => remove(c.key)} aria-label={"Delete the chat: " + c.title}>Delete</button>
+          </div>
+        </div>
+      ))}
+      {list && list.length > 0 && q && !shown.length && <p style={{ fontSize: 13, color: T.dim, margin: 0 }}>No chats match that.</p>}
+      {error && <Notice kind="error">{error}</Notice>}
+    </div>
+  );
+}
+
 function FreeAllowance({ free }) {
   if (!free) return null;
   return (
@@ -289,7 +336,7 @@ function YourData({ auth }) {
   );
 }
 
-export function AccountScreen({ auth, onOpenChart, onOpenReading, initialMode }) {
+export function AccountScreen({ auth, onOpenChart, onOpenReading, onOpenChat, initialMode }) {
   if (!auth.ready) return <p style={{ textAlign: "center", color: T.dim, marginTop: 40 }} role="status">Loading…</p>;
   if (!auth.enabled) return (
     <div style={card}><h2 style={h2}>Accounts are coming soon</h2>
@@ -311,6 +358,7 @@ export function AccountScreen({ auth, onOpenChart, onOpenReading, initialMode })
         <BillingPanel me={me} refreshMe={auth.refreshMe} />
         <FreeAllowance free={me.free} />
         <SavedCharts me={me} onOpen={onOpenChart} onChanged={auth.refreshMe} />
+        {onOpenChat && me.plan === "paid" && <PastChartChats onOpen={onOpenChat} />}
         {onOpenReading && <PastReadings onOpen={onOpenReading} />}
       </>}
       <YourData auth={auth} />
