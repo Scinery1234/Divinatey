@@ -8,7 +8,8 @@ const daysIn = (y, m) => new Date(Date.UTC(y || 2000, m, 0)).getUTCDate();   // 
 // Birth date as Day / Month / Year dropdowns. They work the same on every
 // phone and browser (unlike native date pickers), and the year jumps straight
 // to the right decade. value and onChange use "YYYY-MM-DD", or "" until all three are set.
-export function DateFields({ id, value, onChange }) {
+// futureYears: how many years ahead to offer (birth dates: none).
+export function DateFields({ id, value, onChange, futureYears = 0 }) {
   const parse = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? { y: +m[1], m: +m[2], d: +m[3] } : { y: "", m: "", d: "" }; };
   const [parts, setParts] = useState(() => parse(value));
   // Follow changes made elsewhere (a saved chart, "use this moment").
@@ -21,7 +22,7 @@ export function DateFields({ id, value, onChange }) {
     onChange(p.y && p.m && p.d ? `${p.y}-${pad(p.m)}-${pad(p.d)}` : "");
   };
   const thisYear = new Date().getFullYear();
-  const years = Array.from({ length: thisYear - 1899 }, (_, i) => thisYear - i);
+  const years = Array.from({ length: thisYear + futureYears - 1899 }, (_, i) => thisYear + futureYears - i);
   const sel = { padding: "10px 8px", border: "1px solid " + T.border, borderRadius: 10, fontSize: 16, color: T.text, background: T.bg, fontFamily: "Georgia,serif", minWidth: 0, width: "100%" };
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr 1.4fr", gap: 8 }}>

@@ -468,9 +468,12 @@ function partnerMoment(A,kind,opts){
       prompt:VOICE+' Read a person’s Varshaphala (Vedic solar-return year) from the facts below. Write 240–320 words in second person: the year’s main theme, '+
         'where effort pays, what to handle gently, and one practical intention for the year. No headings or lists; no predictions of illness, death or disaster.\n\n'+facts};
   }
+  if(kind==='date')return partnerDay(A,opts);
+  // The first New or Full Moon on or after opts.from (default: now).
+  const from=opts.from||now,upcoming=!opts.from;
   const target=kind==='full_moon'?180:0;
-  const t=Astronomy.SearchMoonPhase(target,now,40);when=t.date;
-  label=kind==='full_moon'?'The next Full Moon':'The next New Moon';
+  const t=Astronomy.SearchMoonPhase(target,from,40);when=t.date;
+  label=(kind==='full_moon'?'Full Moon':'New Moon')+(upcoming?' (the next one)':' of '+fmtWhen(when,opts.tz).replace(/,.*$/,''));
   const mo=sidLon('Moon',when),su=sidLon('Sun',when);
   const hL=houseIn(A,mo),hM=houseFromMoon(A,mo),tr=tara(A,mo),chandrashtama=hM===8;
   const da=dashaAt(A.v,when);
@@ -484,13 +487,32 @@ function partnerMoment(A,kind,opts){
     ...(da?[{label:'Your dasha then',value:`${da.md.lord} / ${da.ad.lord}`,note:'',tone:'mixed'}]:[])];
   const facts=label+'.\n'+rows.map(r=>r.label+': '+(r.value?r.value+' — ':'')+r.note).join('\n')+`\nNatal Lagna ${RASHI[A.ls]}, natal Moon ${RASHI[A.moonSign]} in ${A.G.Moon.nak.name}.`;
   return{kind,title:label,when:when.toISOString(),sections:[{title:label+' in your chart',rows}],facts,
-    prompt:VOICE+' Read how '+(kind==='full_moon'?'the coming Full Moon':'the coming New Moon')+' meets a person’s chart, from the facts below. '+
+    prompt:VOICE+' Read how '+(kind==='full_moon'?'this Full Moon':'this New Moon')+' meets a person’s chart, from the facts below. '+
       'Write 200–280 words in second person: what it lights up, what to '+(kind==='full_moon'?'release or bring to completion':'begin or set as an intention')+', and one simple practice for the day. '+
       'No headings or lists.\n\n'+facts};
 }
 
+// Any day: the sky at a chosen date and time (opts.at) against your chart.
+function partnerDay(A,opts){
+  const when=opts.at,V=GRAHAS.map(g=>({g,lon:sidLon(g,when)}));
+  const mo=V[1].lon,hM=houseFromMoon(A,mo),tr=tara(A,mo),p=panchang(when),da=dashaAt(A.v,when);
+  const rows=[
+    {label:'When',value:fmtWhen(when,opts.tz),note:'',tone:'mixed'},
+    {label:'Moon',value:`${RASHI[signIdx(mo)]} · ${nakOf(mo).name} ${nakOf(mo).pada}`,note:`your ${ORD(houseIn(A,mo))} house (${BHAVA[houseIn(A,mo)-1].split(' — ')[1]})`,tone:toneOfHouse(houseIn(A,mo))},
+    {label:'From your Moon',value:ORD(hM),note:hM===8?'Chandrashtama: the 8th from your Moon, a day to go gently':'',tone:hM===8?'hard':toneOfHouse(hM)},
+    {label:'Tara',value:tr.name,note:tr.q,tone:/good/.test(tr.q)?'good':/avoid|caution/.test(tr.q)?'hard':'mixed'},
+    {label:'Tithi',value:p.tithi,note:`${p.vara} · yoga ${p.yoga}`,tone:'mixed'},
+    ...['Sun','Jupiter','Saturn'].map(g=>{const lon=V.find(x=>x.g===g).lon;return{label:g,value:RASHI[signIdx(lon)],note:`your ${ORD(houseIn(A,lon))} house`,tone:toneOfHouse(houseIn(A,lon))};}),
+    ...(da?[{label:'Your dasha then',value:`${da.md.lord} / ${da.ad.lord}`,note:'',tone:'mixed'}]:[])];
+  const label='The sky on '+fmtWhen(when,opts.tz).replace(/,.*$/,'');
+  const facts=label+'.\n'+rows.map(r=>r.label+': '+(r.value?r.value+' — ':'')+r.note).join('\n')+`\nNatal Lagna ${RASHI[A.ls]}, natal Moon ${RASHI[A.moonSign]} in ${A.G.Moon.nak.name}.`;
+  return{kind:'date',title:label,when:when.toISOString(),sections:[{title:'That day in your chart',rows}],facts,
+    prompt:VOICE+' Read how one chosen day meets a person’s chart, from the facts below (the Moon, Tara and Panchang matter most for a single day). '+
+      'Write 180–260 words in second person: the day’s tone for them, what it favours, what to handle gently, and one simple suggestion. No headings or lists.\n\n'+facts};
+}
+
 const partner={
-  kinds:['person','business','new_moon','full_moon','year'],
+  kinds:['person','business','new_moon','full_moon','date','year'],
   // you, other: computed charts (other only for person/business). opts: {role, year, lat, lon, tz, now}
   read(you,other,kind,opts={}){
     if(kind==='person')return partnerPerson(you,other,opts.role||'');

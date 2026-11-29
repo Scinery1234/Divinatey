@@ -195,7 +195,7 @@ export const systemMeta = () => Object.fromEntries(Object.entries(engines).map((
 // Your chart beside another person's, a business's founding chart, or a moment
 // (the next New or Full Moon, or a solar year). Systems that support it carry a
 // `partner` module; Vedic first. Everything is recalculated here from inputs.
-export const PARTNER_KINDS = ["person", "business", "new_moon", "full_moon", "year"];
+export const PARTNER_KINDS = ["person", "business", "new_moon", "full_moon", "date", "year"];
 export const partnerSystems = () => Object.keys(engines).filter(id => engines[id].SYSTEM.partner);
 
 export function parsePartnerInput(body) {
@@ -207,6 +207,17 @@ export function parsePartnerInput(body) {
   if (!PARTNER_KINDS.includes(kind)) throw new ChartInputError("invalid partner kind");
   const out = { you, kind, role: ["bride", "groom"].includes(b.role) ? b.role : "" };
   if (kind === "person" || kind === "business") out.other = parseChartInput({ ...p, system: you.system });
+  // Moments: New/Full Moon from a chosen date (default today); a day at a date and time.
+  if (kind === "new_moon" || kind === "full_moon" || kind === "date") {
+    const date = String(p.date || ""), time = String(p.time || "12:00");
+    if (kind === "date" || date) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < "1900-01-01" || date > "2199-12-31") throw new ChartInputError("invalid date");
+      if (!/^\d{2}:\d{2}$/.test(time)) throw new ChartInputError("invalid time");
+      const at = engines[you.system].toUTC(date, kind === "date" ? time : "00:00", you.tz);
+      if (!at) throw new ChartInputError("invalid date");
+      out.at = at;
+    }
+  }
   if (kind === "year") {
     const y = Number(p.year), born = Number(you.date.slice(0, 4));
     if (!Number.isInteger(y) || y < born || y > born + 120) throw new ChartInputError("invalid year");
@@ -222,6 +233,7 @@ export function partnerReading(parsed, now = new Date()) {
   const other = parsed.other ? computeChart(forAI(parsed.other)).chart : null;
   return engine.SYSTEM.partner.read(you, other, parsed.kind, {
     role: parsed.role, year: parsed.year, lat: parsed.you.lat, lon: parsed.you.lon, tz: parsed.you.tz, now,
+    from: parsed.kind === "date" ? undefined : parsed.at, at: parsed.at,
   });
 }
 export const partnerTables = system => engines[system].SYSTEM.partner.tables;

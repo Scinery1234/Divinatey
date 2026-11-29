@@ -48,6 +48,21 @@ test("business, new moon, full moon and year each give their own sections", () =
   assert.ok(y.sections[0].rows.some(r => r.label === "Muntha"));
 });
 
+test("moments on any date: the first lunation on or after it, or the sky at a chosen day and time", () => {
+  const fm = read({ kind: "full_moon", date: "2027-03-01" });
+  assert.equal(fm.when.slice(0, 10), "2027-03-22");
+  assert.match(fm.title, /^Full Moon of 22 Mar 2027/);
+  const past = read({ kind: "new_moon", date: "2025-01-10" });
+  assert.equal(past.when.slice(0, 10), "2025-01-29");
+  assert.doesNotMatch(past.title, /next/);
+  assert.match(read({ kind: "new_moon" }).title, /the next one/);
+  const day = read({ kind: "date", date: "2027-02-14", time: "09:00" });
+  assert.equal(day.when, "2027-02-13T22:00:00.000Z", "9am in the chart's own timezone (Sydney)");
+  assert.ok(day.sections[0].rows.some(r => r.label === "Tithi"));
+  assert.throws(() => parsePartnerInput({ chart: you, partner: { kind: "date" } }), /invalid date/);
+  assert.throws(() => parsePartnerInput({ chart: you, partner: { kind: "full_moon", date: "1700-01-01" } }), /invalid date/);
+});
+
 test("names never reach the prompt; bad input is refused", () => {
   const r = read({ kind: "person", ...them });
   assert.doesNotMatch(r.prompt, /Ava|Quill|Zebedee/);

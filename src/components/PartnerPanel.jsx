@@ -10,8 +10,9 @@ import { partnerChart, partnerText, chartErrorText, oracleErrorText } from "../a
 const KINDS = [
   ["person", "🤝", "A person", "Partner, friend or family: the classical Ashtakoota match"],
   ["business", "🏢", "A business", "Its founding date: how it sits with your chart"],
-  ["new_moon", "🌑", "New Moon", "The next one, in your chart"],
-  ["full_moon", "🌕", "Full Moon", "The next one, in your chart"],
+  ["new_moon", "🌑", "New Moon", "The next one, or from any date"],
+  ["full_moon", "🌕", "Full Moon", "The next one, or from any date"],
+  ["date", "📅", "A day", "Any date and time, in your chart"],
   ["year", "🗓", "A year", "Your solar year (Varshaphala)"],
 ];
 const field = { width: "100%", padding: "10px 12px", border: "1px solid " + T.border, borderRadius: 10, fontSize: 16, color: T.text, background: T.bg, fontFamily: "Georgia,serif" };
@@ -83,13 +84,18 @@ export function PartnerPanel({ chart, allowed, signedOut, onUpgrade }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(null), [out, setOut] = useState(null);
   const [text, setText] = useState(null), [reading, setReading] = useState(false), [readError, setReadError] = useState(null);
   const [sent, setSent] = useState(null);
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const [mdate, setMdate] = useState(today), [mtime, setMtime] = useState("12:00");
+  const lunation = kind === "new_moon" || kind === "full_moon";
   const needsChart = kind === "person" || kind === "business";
 
   const run = async k => {
     const which = k || kind;
     const partner = which === "year" ? { kind: which, year: Number(year) }
       : (which === "person" || which === "business") ? { kind: which, date, time, tz: place && place.tz, lat: place && place.lat, lon: place && place.lon }
-      : { kind: which };
+      : which === "date" ? { kind: which, date: mdate, time: mtime }
+      : { kind: which, ...(mdate && mdate !== today ? { date: mdate } : {}) };     // a lunation: the next one, or the first after a chosen date
+    if (which === "date" && !mdate) return setError("Choose a date.");
     if ((which === "person" || which === "business") && (!date || !place)) return setError("Enter a date and choose a place.");
     setBusy(true); setError(null); setOut(null); setText(null); setReadError(null);
     try { setOut(await partnerChart(chart, partner, which === "person" ? role : "")); setSent({ partner, role: which === "person" ? role : "" }); }
@@ -132,6 +138,13 @@ export function PartnerPanel({ chart, allowed, signedOut, onUpgrade }) {
             <p style={{ fontSize: 11, color: T.dim, margin: "6px 0 0", lineHeight: 1.5 }}>Three of the eight kootas were written for a bride and groom. Leave this unset for any other pairing.</p></div>}
           <div><button type="submit" disabled={busy} style={primary}>{busy ? "calculating…" : "compare ✦"}</button></div>
         </form>}
+        {(lunation || kind === "date") && <form onSubmit={e => { e.preventDefault(); run(); }} style={{ display: "grid", gap: 12, marginTop: 14 }}>
+          <div><label style={lbl} htmlFor="mdate">{lunation ? "From this date" : "Date"}</label><DateFields id="mdate" value={mdate} onChange={setMdate} futureYears={30} /></div>
+          {kind === "date" && <div style={{ maxWidth: 220 }}><label style={lbl} htmlFor="mtime">Time</label>
+            <input id="mtime" type="time" style={field} value={mtime} onChange={e => setMtime(e.target.value)} /></div>}
+          {lunation && <p style={{ fontSize: 11.5, color: T.dim, margin: "-4px 0 0" }}>Shows the first {kind === "new_moon" ? "New" : "Full"} Moon on or after this date, in your birth place's time.</p>}
+          <div><button type="submit" disabled={busy} style={primary}>{busy ? "calculating…" : lunation ? "find it ✦" : "read the day ✦"}</button></div>
+        </form>}
         {kind === "year" && <form onSubmit={e => { e.preventDefault(); run(); }} style={{ display: "flex", gap: 10, alignItems: "flex-end", flexWrap: "wrap", marginTop: 14 }}>
           <div><label style={lbl} htmlFor="pyear">Year</label>
             <select id="pyear" style={{ ...field, width: 130 }} value={year} onChange={e => setYear(e.target.value)}>
@@ -139,7 +152,7 @@ export function PartnerPanel({ chart, allowed, signedOut, onUpgrade }) {
             </select></div>
           <button type="submit" disabled={busy} style={primary}>{busy ? "calculating…" : "see the year ✦"}</button>
         </form>}
-        {busy && (kind === "new_moon" || kind === "full_moon") && <p role="status" style={{ fontSize: 13, color: T.dim, margin: "12px 0 0" }}>finding the next {kind === "new_moon" ? "New" : "Full"} Moon…</p>}
+        {busy && lunation && <p role="status" style={{ fontSize: 13, color: T.dim, margin: "12px 0 0" }}>finding the {kind === "new_moon" ? "New" : "Full"} Moon…</p>}
         {error && <p role="alert" style={{ fontSize: 13, color: T.pink, margin: "12px 0 0" }}>{error}</p>}
         {out && <Result out={out} onRead={readIt} text={text} reading={reading} readError={readError} />}
       </>}
