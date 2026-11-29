@@ -160,6 +160,7 @@ export function chartChatContext(inp) {
   return {
     voice: CHAT_VOICE[inp.system],
     title: engine.SYSTEM.title,
+    system: SYSTEM_PLAIN[inp.system],
     name: inp.name,
     facts: facts.slice(0, 12000),
     now,
@@ -350,5 +351,5 @@ export function partnerChatContext(parsed, history) {
       `(bands: excellent, good, fair, not ideal, avoid):\n` + checked.map(line).join("\n");
     days = days ? days + "\n\n" + part : part;
   }
-  return { voice: you.voice, title: out.title, about, kind: parsed.kind, you: you.facts, other: other && other.facts, pairing: out.facts, days, today: you.today };
+  return { voice: you.voice, system: you.system, title: out.title, about, kind: parsed.kind, you: you.facts, other: other && other.facts, pairing: out.facts, days, today: you.today };
 }

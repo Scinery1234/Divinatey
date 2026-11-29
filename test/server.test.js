@@ -172,6 +172,22 @@ test("serves SPA routes and 404s unknown api routes", async () => {
   assert.equal((await fetch(base + "/api/health")).status, 200);
 });
 
+test("each chart system's chat stays on its chart and system, not generic advice", async () => {
+  const base = { date: "1990-07-15", time: "14:30", tz: "Australia/Sydney", lat: -33.87, lon: 151.21, birthName: "Ava Lee" };
+  const names = { "gene-keys": "Gene Keys", "human-design": "Human Design", natal: "Natal astrology", vedic: "Vedic astrology", numerology: "Numerology" };
+  for (const [system, name] of Object.entries(names)) {
+    requests.length = 0;
+    const r = await post("/api/chart-chat", { chart: { system, ...base }, history: [{ role: "user", text: "How do I get a promotion?" }] }, PAID);
+    assert.equal(r.status, 200, system);
+    const sys = requests[0].body.system;
+    assert.match(sys, new RegExp("Stay within what this chart and " + name + " can speak to"), system);
+    assert.match(sys, /Don't give generic advice or self-help tips/);
+    assert.match(sys, /outside what the chart shows/);
+    assert.match(sys, new RegExp("use only " + name + "'s own ideas"));
+    assert.match(sys, /Lifeline on 13 11 14/, "safety rules stay");
+  }
+});
+
 test("chart chat: paid only, recalculated chart in the prompt, one system only", async () => {
   const chart = { system: "human-design", name: "Ava", date: "1990-07-15", time: "14:30", tz: "Australia/Sydney" };
   const history = [{ role: "user", text: "What is my type about?" }];

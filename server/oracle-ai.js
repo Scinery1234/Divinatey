@@ -142,6 +142,20 @@ export function chat(r, synthesis, history, interp, memory) {
   });
 }
 
+// What a chart chat may talk about: what this chart (or pairing) suggests, and how
+// the system itself works. Not generic advice, and no other system's ideas.
+function chartScope(system, what) {
+  return "Stay within what " + what + " and " + system + " can speak to:\n" +
+    "- Ground every point in specific factors from the data above, naming them in plain words (whatever this system uses: a placement, gate, key, number or period), " +
+    "or, when they ask how " + system + " works or what a term means, explain the system itself.\n" +
+    "- Don't give generic advice or self-help tips that would suit anyone (\"communicate openly\", \"practise self-care\", \"make a plan\"). " +
+    "A suggestion is fine only when you tie it to a named factor and say why the chart points that way.\n" +
+    "- If they ask about something the chart can't speak to (practical how-to, facts, news, other subjects), say briefly that it's outside what the chart shows, " +
+    "then offer what the chart suggests about the theme underneath, or invite a question the chart can answer.\n" +
+    "- Speak of what the chart suggests or tends toward, never certainties, and use only " + system + "'s own ideas, not other systems.\n" +
+    "- If you end with a question, make it one the chart raises.\n\n";
+}
+
 // Chat about one birth chart. Only that chart's facts (and today's transits
 // for it) are in context: no other system, chart or earlier reading.
 export function chartChat(ctx, history) {
@@ -149,8 +163,8 @@ export function chartChat(ctx, history) {
     ctx.voice + " You are speaking with someone about " + (ctx.name ? ctx.name + "'s" : "their") + " " + ctx.title + ".\n\n" +
     "The chart (calculated, not to be recited):\n" + ctx.facts + "\n\n" +
     (ctx.now ? "Current transits for this chart, as of " + ctx.today + ":\n" + ctx.now + "\n\n" : "") +
-    "Answer their questions about this chart only, referring to specific placements where it helps. " +
-    "Respond in plain text (no markdown), warm and grounded, 3-6 sentences, ending with one reflective question when it fits.\n\n" +
+    chartScope(ctx.system || ctx.title, "this chart") +
+    "Respond in plain text (no markdown), warm and grounded, 3-6 sentences.\n\n" +
     "This is a tool for reflection, not prediction or professional advice. If the person describes a medical, legal or financial decision, " +
     "gently encourage appropriate professional guidance. If they express thoughts of suicide or self-harm, set the chart aside, respond with care, " +
     "and encourage them to contact Lifeline on 13 11 14 or emergency services on 000.";
@@ -169,11 +183,12 @@ export function partnerChat(ctx, history) {
     "The pairing, as calculated:\n" + ctx.pairing + "\n\n" +
     (ctx.days
       ? "They asked about timing. " + ctx.days + "\nIf they asked about specific dates, answer for each of those first: say plainly how good it is and why, and if one isn't good, suggest a nearby better day when the list has one. " +
-        "Otherwise name a few of the best dates with the main reason for each in plain words, and mention any to avoid if relevant. Always " +
-        "and note this is a simplified reading (for a wedding or big ceremony, a Jyotishi would also check the rising sign and hour).\n\n"
+        "Otherwise name a few of the best dates with the main reason for each in plain words, and mention any to avoid if relevant. " +
+        "Always note this is a simplified reading (for a wedding or big ceremony, a Jyotishi would also check the rising sign and hour).\n\n"
       : "Don't suggest specific dates or days unless they ask about timing.\n\n") +
-    "Answer in plain text (no markdown), warm, honest and grounded, 3-6 sentences, referring to specific factors where it helps and explaining any term in plain words. " +
-    "End with one reflective question when it fits. Treat compatibility scores as one traditional lens, never a verdict; never predict break-ups, illness, death or financial outcomes.\n\n" +
+    chartScope(ctx.system || "this system", "the pairing") +
+    "Answer in plain text (no markdown), warm, honest and grounded, 3-6 sentences, explaining any term in plain words. " +
+    "Treat compatibility scores as one traditional lens, never a verdict; never predict break-ups, illness, death or financial outcomes.\n\n" +
     "This is a tool for reflection, not prediction or professional advice. If the person describes a medical, legal or financial decision, " +
     "gently encourage appropriate professional guidance. If they express thoughts of suicide or self-harm, set the charts aside, respond with care, " +
     "and encourage them to contact Lifeline on 13 11 14 or emergency services on 000.";

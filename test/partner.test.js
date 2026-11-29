@@ -133,6 +133,8 @@ test("chart chat can talk about the pairing: both charts and the calculated pair
   assert.match(sys, /Their chart \(calculated/);
   assert.match(sys, /The other person's chart \(calculated/);
   assert.match(sys, /The pairing, as calculated:\nAshtakoota total/);
+  assert.match(sys, /Stay within what the pairing and Vedic astrology can speak to/);
+  assert.match(sys, /Don't give generic advice/);
   assert.doesNotMatch(sys, /Ava|Quill|Zebedee/);
   // A moment has no second chart.
   await post("/api/chart-chat", { chart: you, partner: { kind: "full_moon", date: "2027-03-01" }, history }, "test:u-p:p@example.com:paid");
