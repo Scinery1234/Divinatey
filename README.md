@@ -2,6 +2,10 @@
 
 I Ching + Tarot drawn from this exact moment in time, interpreted by Claude, plus five charts: Gene Keys, Human Design, Western natal, Vedic and Numerology. Built by [Vikashan](https://www.vikashan.org).
 
+## Partner readings (paid)
+
+On a Vedic chart, paid accounts (and the preview) can set the chart beside another person (Ashtakoota / Guna Milan out of 36, Mangal Dosha, house overlays), a business's founding chart (Tara, lord friendship, where its planets land), the next New or Full Moon, or a year (Varshaphala: year Lagna, Muntha, year Moon). `POST /api/partner` returns the calculation; `POST /api/partner-reading` writes the reading from those facts only. The logic lives in `shared/astro/systems/vedic.js` (`partner`); other systems can add their own `partner` module later. Scoring uses the common North Indian Vashya, Yoni and Gana tables; where a rule depends on bride/groom roles and none is chosen, both directions are averaged.
+
 ## How it works
 
 - **Server** (`server/`, Express): holds the Anthropic API key, generates the seed (timestamp + ANU quantum noise, with hardware entropy as fallback), casts the reading and asks Claude to interpret it.

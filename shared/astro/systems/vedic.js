@@ -311,12 +311,201 @@ function yogaItems(c){
 }
 const ov=(label,list)=>VOICE+' Write a 200–260 word overview of the '+label+' in one person’s chart, as one connected picture. Second person, warm, no headings or lists.\n\n'+list;
 
+// ─── Partner readings (paid) ────────────────────────────────────────────────
+// Your chart beside another: a person (Ashtakoota / Guna Milan), a business
+// (its founding chart), or a moment (the next new or full Moon, or a year's
+// Varshaphala). Every fact is calculated here; the AI only writes from them.
+// Scoring tables: the common North Indian forms. Where a classical rule depends
+// on bride/groom roles and none is given, the two directions are averaged.
+const NAISARGIKA={ // natural friendships: [friends, enemies]; the rest are neutral
+  Sun:[['Moon','Mars','Jupiter'],['Venus','Saturn']],Moon:[['Sun','Mercury'],[]],
+  Mars:[['Sun','Moon','Jupiter'],['Mercury']],Mercury:[['Sun','Venus'],['Moon']],
+  Jupiter:[['Sun','Moon','Mars'],['Mercury','Venus']],Venus:[['Mercury','Saturn'],['Sun','Moon']],
+  Saturn:[['Mercury','Venus'],['Sun','Moon','Mars']]};
+const relation=(a,b)=>a===b?'friend':NAISARGIKA[a][0].includes(b)?'friend':NAISARGIKA[a][1].includes(b)?'enemy':'neutral';
+const MAITRI={'friend|friend':5,'friend|neutral':4,'neutral|neutral':3,'enemy|friend':1,'enemy|neutral':0.5,'enemy|enemy':0};
+const VARNA_OF=[1,2,0,3,1,2,0,3,1,2,0,3]; // by Moon sign: 0 Shudra, 1 Kshatriya, 2 Vaishya, 3 Brahmin
+const VARNA=['Shudra','Vaishya','Kshatriya','Brahmin'];
+const VARNA_RANK=[0,2,1,3]; // index into VARNA by VARNA_OF value
+const VASHYA=['Chatushpada (four-footed)','Manava (human)','Jalachara (water)','Vanachara (wild)','Keeta (insect)'];
+function vashyaOf(lon){const s=signIdx(lon),half=(norm(lon)%30)<15;
+  return [0,0,1,2,3,1,1,4,half?1:0,half?0:2,1,2][s];}
+const VASHYA_PTS=[[2,1,1,0.5,1],[1,2,0.5,0,1],[1,0.5,2,1,1],[0.5,0,1,2,0],[1,1,1,0,2]]; // rows groom, columns bride
+const YONI=['Horse','Elephant','Sheep','Serpent','Dog','Cat','Rat','Cow','Buffalo','Tiger','Deer','Monkey','Mongoose','Lion'];
+const YONI_OF=[0,1,2,3,3,4,5,2,5,6,6,7,8,9,8,9,10,10,4,11,12,11,13,0,13,7,1]; // by nakshatra
+const YONI_PTS=[
+  [4,2,2,3,2,2,2,1,0,1,3,3,2,1],[2,4,3,3,2,2,2,2,3,1,2,3,2,0],[2,3,4,2,1,2,1,3,3,1,2,0,3,1],[3,3,2,4,2,1,1,1,1,2,2,2,0,2],
+  [2,2,1,2,4,2,1,2,2,1,0,2,1,1],[2,2,2,1,2,4,0,2,2,1,3,3,2,1],[2,2,1,1,1,0,4,2,2,2,2,2,1,2],[1,2,3,1,2,2,2,4,3,0,3,2,2,1],
+  [0,3,3,1,2,2,2,3,4,1,2,2,2,1],[1,1,1,2,1,1,2,0,1,4,1,1,2,1],[3,2,2,2,0,3,2,3,2,1,4,2,2,1],[3,3,0,2,2,3,2,2,2,1,2,4,3,2],
+  [2,2,3,0,1,2,1,2,2,2,2,3,4,2],[1,0,1,2,1,1,2,1,1,1,1,2,2,4]];
+const GANA=['Deva','Manushya','Rakshasa'];
+const GANA_OF=[0,1,2,1,0,1,0,0,2,2,1,1,0,2,0,2,0,2,2,1,1,0,2,2,1,1,0]; // by nakshatra
+const GANA_PTS=[[6,6,0],[5,6,0],[1,0,6]]; // rows groom, columns bride
+const NADI=['Adi','Madhya','Antya'];
+const nadiOf=i=>[0,1,2,2,1,0][i%6];
+const BAD_TARA=new Set([2,4,6]); // Vipat, Pratyari, Vadha
+const taraIdx=(from,to)=>(to-from+27)%27%9;
+const signDist=(a,b)=>(b-a+12)%12+1;
+// role: 'bride' | 'groom' | '' (you are … ); directional scores averaged when ''.
+function directional(fn,you,other,role){
+  if(role==='groom')return fn(you,other);
+  if(role==='bride')return fn(other,you);
+  return (fn(you,other)+fn(other,you))/2;
+}
+function ashtakoota(A,B,role){
+  const mA=A.G.Moon,mB=B.G.Moon,nA=mA.nak.i,nB=mB.nak.i;
+  const out=[];
+  const varna=(g,b)=>VARNA_RANK[VARNA_OF[g.moonSign]]>=VARNA_RANK[VARNA_OF[b.moonSign]]?1:0;
+  out.push({key:'varna',name:'Varna',max:1,score:directional(varna,A,B,role),
+    detail:`${VARNA[VARNA_RANK[VARNA_OF[A.moonSign]]]} and ${VARNA[VARNA_RANK[VARNA_OF[B.moonSign]]]}`,about:'temperament and spiritual outlook'});
+  const vash=(g,b)=>VASHYA_PTS[vashyaOf(g.G.Moon.lon)][vashyaOf(b.G.Moon.lon)];
+  out.push({key:'vashya',name:'Vashya',max:2,score:directional(vash,A,B,role),
+    detail:`${VASHYA[vashyaOf(mA.lon)]} and ${VASHYA[vashyaOf(mB.lon)]}`,about:'mutual pull and influence'});
+  const t1=taraIdx(nA,nB),t2=taraIdx(nB,nA);
+  out.push({key:'tara',name:'Tara',max:3,score:(BAD_TARA.has(t1)?0:1.5)+(BAD_TARA.has(t2)?0:1.5),
+    detail:`${TARA[t1]} one way, ${TARA[t2]} the other`,about:'how your birth stars support each other'});
+  out.push({key:'yoni',name:'Yoni',max:4,score:YONI_PTS[YONI_OF[nA]][YONI_OF[nB]],
+    detail:`${YONI[YONI_OF[nA]]} and ${YONI[YONI_OF[nB]]}`,about:'instinct, intimacy and physical ease'});
+  const lA=RASHI_LORD[A.moonSign],lB=RASHI_LORD[B.moonSign];
+  const pair=[relation(lA,lB),relation(lB,lA)].sort().join('|');
+  out.push({key:'maitri',name:'Graha Maitri',max:5,score:lA===lB?5:MAITRI[pair],
+    detail:`${lA} and ${lB} (Moon-sign lords)`,about:'friendship of minds'});
+  const gana=(g,b)=>GANA_PTS[GANA_OF[g.G.Moon.nak.i]][GANA_OF[b.G.Moon.nak.i]];
+  out.push({key:'gana',name:'Gana',max:6,score:directional(gana,A,B,role),
+    detail:`${GANA[GANA_OF[nA]]} and ${GANA[GANA_OF[nB]]}`,about:'nature and temperament'});
+  const d=signDist(A.moonSign,B.moonSign),bad=[2,12,5,9,6,8].includes(d);
+  out.push({key:'bhakoot',name:'Bhakoot',max:7,score:bad?0:7,
+    detail:`Moons ${d}/${signDist(B.moonSign,A.moonSign)} from each other`,about:'emotional rhythm, family and prosperity'});
+  const same=nadiOf(nA)===nadiOf(nB);
+  out.push({key:'nadi',name:'Nadi',max:8,score:same?0:8,
+    detail:`${NADI[nadiOf(nA)]} and ${NADI[nadiOf(nB)]}`,about:'constitution and long-term wellbeing'});
+  return out;
+}
+const MANGLIK_HOUSES=[1,2,4,7,8,12];
+function manglik(c){
+  const fromLagna=c.G.Mars.house,fromMoon=(c.G.Mars.sign-c.moonSign+12)%12+1;
+  return{lagna:MANGLIK_HOUSES.includes(fromLagna),moon:MANGLIK_HOUSES.includes(fromMoon),fromLagna,fromMoon};
+}
+const houseIn=(c,lon)=>(signIdx(lon)-c.ls+12)%12+1;
+const houseFromMoon=(c,lon)=>(signIdx(lon)-c.moonSign+12)%12+1;
+const GOOD_HOUSES=new Set([1,2,4,5,7,9,10,11]);
+const toneOfHouse=h=>[6,8,12].includes(h)?'hard':GOOD_HOUSES.has(h)?'good':'mixed';
+function place(c,lon){return `${RASHI[signIdx(lon)]}, your ${ORD(houseIn(c,lon))} house (${BHAVA[houseIn(c,lon)-1].split(' — ')[1]})`;}
+const fmtWhen=(d,tz)=>{try{return new Intl.DateTimeFormat('en-AU',{timeZone:tz,dateStyle:'medium',timeStyle:'short'}).format(d);}catch(e){return d.toISOString().slice(0,16).replace('T',' ')+' UTC';}};
+
+function partnerPerson(A,B,role){
+  const k=ashtakoota(A,B,role),total=k.reduce((a,x)=>a+x.score,0);
+  const band=total>=28?'excellent':total>=18?'workable to good':'challenging';
+  const mA=manglik(A),mB=manglik(B),isM=m=>m.lagna||m.moon;
+  const manglikNote=isM(mA)&&isM(mB)?'Both charts carry Mangal Dosha, which tradition treats as cancelling out.'
+    :isM(mA)||isM(mB)?'One chart carries Mangal Dosha and the other doesn’t; tradition asks for care here.':'Neither chart carries Mangal Dosha.';
+  const sections=[
+    {title:'Ashtakoota (Guna Milan)',rows:k.map(x=>({label:x.name,value:`${x.score} / ${x.max}`,note:x.detail+' · '+x.about,tone:x.score>=x.max*0.75?'good':x.score===0?'hard':'mixed'}))},
+    {title:'Mangal Dosha',rows:[
+      {label:'You',value:isM(mA)?'present':'absent',note:`Mars in the ${ORD(mA.fromLagna)} from Lagna, ${ORD(mA.fromMoon)} from the Moon`,tone:isM(mA)?'mixed':'good'},
+      {label:'Them',value:isM(mB)?'present':'absent',note:`Mars in the ${ORD(mB.fromLagna)} from Lagna, ${ORD(mB.fromMoon)} from the Moon`,tone:isM(mB)?'mixed':'good'},
+      {label:'Together',value:'',note:manglikNote,tone:isM(mA)!==isM(mB)?'mixed':'good'}]},
+    {title:'Where you land in each other’s charts',rows:[
+      {label:'Their Moon',value:'',note:place(A,B.G.Moon.lon),tone:toneOfHouse(houseIn(A,B.G.Moon.lon))},
+      {label:'Their Lagna',value:'',note:place(A,B.lagna),tone:toneOfHouse(houseIn(A,B.lagna))},
+      {label:'Their Venus',value:'',note:place(A,B.G.Venus.lon),tone:toneOfHouse(houseIn(A,B.G.Venus.lon))},
+      {label:'Your Moon',value:'',note:`${RASHI[A.moonSign]}, their ${ORD(houseIn(B,A.G.Moon.lon))} house`,tone:toneOfHouse(houseIn(B,A.G.Moon.lon))},
+      {label:'Your Lagna',value:'',note:`${RASHI[A.ls]}, their ${ORD(houseIn(B,A.lagna))} house`,tone:toneOfHouse(houseIn(B,A.lagna))}]}];
+  const facts=['Ashtakoota total: '+total+' / 36 ('+band+').',...k.map(x=>`${x.name} ${x.score}/${x.max}: ${x.detail}`),
+    'Mangal Dosha: '+manglikNote,
+    `Your Moon: ${RASHI[A.moonSign]}, ${A.G.Moon.nak.name}. Their Moon: ${RASHI[B.moonSign]}, ${B.G.Moon.nak.name}.`,
+    `Your Lagna: ${RASHI[A.ls]}. Their Lagna: ${RASHI[B.ls]}.`,
+    ...sections[2].rows.map(r=>r.label+': '+r.note)].join('\n');
+  return{kind:'person',title:'You and them',score:{total,max:36,band},sections,facts,
+    prompt:VOICE+' Read the compatibility of two people from the facts below (Ashtakoota and chart overlays). The person asking is "you"; the other is "them". '+
+      'Write 260–340 words in second person, warm and honest: where the bond is naturally easy, where it asks for care, and one or two practical ways to honour both. '+
+      'Treat the score as one traditional lens, not a verdict. No headings or lists. Never predict break-ups, illness or death.\n\n'+facts};
+}
+
+function partnerBusiness(A,B){
+  const t1=taraIdx(A.G.Moon.nak.i,B.G.Moon.nak.i),t2=taraIdx(B.G.Moon.nak.i,A.G.Moon.nak.i);
+  const lA=RASHI_LORD[A.moonSign],lB=RASHI_LORD[B.ls];
+  const pair=[relation(lA,lB),relation(lB,lA)].sort().join('|'),maitri=lA===lB?5:MAITRI[pair];
+  const d=signDist(A.moonSign,B.moonSign);
+  const rows=[
+    {label:'Tara (star harmony)',value:TARA[t1],note:`From your birth star to its Moon’s star: ${TARA_Q[t1]}. The other way: ${TARA[t2]} (${TARA_Q[t2]}).`,tone:BAD_TARA.has(t1)?'hard':'good'},
+    {label:'Lords in friendship',value:`${maitri} / 5`,note:`Your Moon-sign lord ${lA} and its Lagna lord ${lB}`,tone:maitri>=4?'good':maitri<=1?'hard':'mixed'},
+    {label:'Moon to Moon',value:`${d}/${signDist(B.moonSign,A.moonSign)}`,note:[2,12,5,9,6,8].includes(d)?'A Bhakoot pairing tradition treats with caution':'An easy Bhakoot pairing',tone:[2,12,5,9,6,8].includes(d)?'hard':'good'}];
+  const lands=['Lagna','Sun','Moon','Jupiter','Saturn'].map(g=>{const lon=g==='Lagna'?B.lagna:B.G[g].lon;
+    return{label:'Its '+g,value:'',note:place(A,lon),tone:toneOfHouse(houseIn(A,lon))};});
+  const sections=[{title:'Harmony with your chart',rows},{title:'Where it lands in your chart',rows:lands},
+    {title:'Its own chart',rows:[{label:'Lagna',value:RASHI[B.ls],note:`Lagna lord ${RASHI_LORD[B.ls]}`,tone:'mixed'},
+      {label:'Moon',value:RASHI[B.moonSign],note:`${B.G.Moon.nak.name} nakshatra`,tone:'mixed'},
+      ...(B.yogas.length?[{label:'Yogas',value:'',note:B.yogas.map(y=>y.name).join(', '),tone:'mixed'}]:[])]}];
+  const facts=[...rows,...lands,...sections[2].rows].map(r=>r.label+': '+(r.value?r.value+' — ':'')+r.note).join('\n')+
+    `\nYour Lagna: ${RASHI[A.ls]}. Your Moon: ${RASHI[A.moonSign]}, ${A.G.Moon.nak.name}.`;
+  return{kind:'business',title:'You and the business',sections,facts,
+    prompt:VOICE+' Read how a person’s chart sits with a business’s founding chart (its "birth"), from the facts below. '+
+      'Write 240–320 words in second person: where the business naturally supports you, where it may strain you, and how to work with it well. '+
+      'Practical and balanced; no financial promises or predictions of failure. No headings or lists.\n\n'+facts};
+}
+
+function partnerMoment(A,kind,opts){
+  const now=opts.now||new Date();
+  let when,label;
+  if(kind==='year'){
+    const Y=opts.year,birthY=A.d.getUTCFullYear(),sun0=A.G.Sun.lon;
+    let d=new Date(Date.UTC(Y,0,1));
+    for(let i=0;i<2;i++){const t=Astronomy.SearchSunLongitude(norm(sun0+ayanamsaLahiri(d)),new Date(+d-(i?3*DAY_MS:0)),i?10:370);if(!t)break;d=t.date;}
+    when=d;label=`Your ${Y} solar year (Varshaphala)`;
+    const V=compute({utc:when,lat:opts.lat,lon:opts.lon});
+    const age=Y-birthY,muntha=(A.ls+age)%12,munthaHouse=(muntha-V.ls+12)%12+1;
+    const da=dashaAt(A.v,when);
+    const rows=[
+      {label:'Year begins',value:fmtWhen(when,opts.tz),note:'when the Sun returns to its birth position (sidereal)',tone:'mixed'},
+      {label:'Year Lagna',value:RASHI[V.ls],note:`your natal ${ORD((V.ls-A.ls+12)%12+1)} house rising for the year`,tone:toneOfHouse((V.ls-A.ls+12)%12+1)},
+      {label:'Muntha',value:RASHI[muntha],note:`in the year chart’s ${ORD(munthaHouse)} house (${BHAVA[munthaHouse-1].split(' — ')[1]})`,tone:toneOfHouse(munthaHouse)},
+      {label:'Year Moon',value:`${RASHI[V.moonSign]} · ${V.G.Moon.nak.name}`,note:`your ${ORD(houseFromMoon(A,V.G.Moon.lon))} from the natal Moon`,tone:toneOfHouse(houseFromMoon(A,V.G.Moon.lon))},
+      {label:'Year Sun',value:'',note:`in the year chart’s ${ORD(V.G.Sun.house)} house`,tone:toneOfHouse(V.G.Sun.house)},
+      ...(da?[{label:'Dasha at the start',value:`${da.md.lord} / ${da.ad.lord}`,note:'your Vimshottari period as the year opens',tone:'mixed'}]:[])];
+    const facts=label+'.\n'+rows.map(r=>r.label+': '+(r.value?r.value+' — ':'')+r.note).join('\n')+`\nNatal Lagna ${RASHI[A.ls]}, natal Moon ${RASHI[A.moonSign]}.`;
+    return{kind,title:label,when:when.toISOString(),sections:[{title:'The year chart',rows}],facts,
+      prompt:VOICE+' Read a person’s Varshaphala (Vedic solar-return year) from the facts below. Write 240–320 words in second person: the year’s main theme, '+
+        'where effort pays, what to handle gently, and one practical intention for the year. No headings or lists; no predictions of illness, death or disaster.\n\n'+facts};
+  }
+  const target=kind==='full_moon'?180:0;
+  const t=Astronomy.SearchMoonPhase(target,now,40);when=t.date;
+  label=kind==='full_moon'?'The next Full Moon':'The next New Moon';
+  const mo=sidLon('Moon',when),su=sidLon('Sun',when);
+  const hL=houseIn(A,mo),hM=houseFromMoon(A,mo),tr=tara(A,mo),chandrashtama=hM===8;
+  const da=dashaAt(A.v,when);
+  const rows=[
+    {label:'When',value:fmtWhen(when,opts.tz),note:'',tone:'mixed'},
+    {label:'Moon',value:`${RASHI[signIdx(mo)]} · ${nakOf(mo).name} ${nakOf(mo).pada}`,note:`${dms(mo)} sidereal`,tone:'mixed'},
+    {label:'In your chart',value:`${ORD(hL)} house`,note:BHAVA[hL-1].split(' — ')[1],tone:toneOfHouse(hL)},
+    {label:'From your Moon',value:`${ORD(hM)}`,note:chandrashtama?'Chandrashtama: the 8th from your Moon, a time to go gently':'',tone:chandrashtama?'hard':toneOfHouse(hM)},
+    {label:'Tara',value:tr.name,note:tr.q,tone:/good/.test(tr.q)?'good':/avoid|caution/.test(tr.q)?'hard':'mixed'},
+    ...(kind==='full_moon'?[{label:'Sun opposite',value:RASHI[signIdx(su)],note:`your ${ORD(houseIn(A,su))} house: the axis lit up is ${ORD(houseIn(A,su))}–${ORD(hL)}`,tone:'mixed'}]:[]),
+    ...(da?[{label:'Your dasha then',value:`${da.md.lord} / ${da.ad.lord}`,note:'',tone:'mixed'}]:[])];
+  const facts=label+'.\n'+rows.map(r=>r.label+': '+(r.value?r.value+' — ':'')+r.note).join('\n')+`\nNatal Lagna ${RASHI[A.ls]}, natal Moon ${RASHI[A.moonSign]} in ${A.G.Moon.nak.name}.`;
+  return{kind,title:label,when:when.toISOString(),sections:[{title:label+' in your chart',rows}],facts,
+    prompt:VOICE+' Read how '+(kind==='full_moon'?'the coming Full Moon':'the coming New Moon')+' meets a person’s chart, from the facts below. '+
+      'Write 200–280 words in second person: what it lights up, what to '+(kind==='full_moon'?'release or bring to completion':'begin or set as an intention')+', and one simple practice for the day. '+
+      'No headings or lists.\n\n'+facts};
+}
+
+const partner={
+  kinds:['person','business','new_moon','full_moon','year'],
+  // you, other: computed charts (other only for person/business). opts: {role, year, lat, lon, tz, now}
+  read(you,other,kind,opts={}){
+    if(kind==='person')return partnerPerson(you,other,opts.role||'');
+    if(kind==='business')return partnerBusiness(you,other);
+    return partnerMoment(you,kind,opts);
+  },
+  tables:{YONI_PTS,VASHYA_PTS,GANA_PTS,YONI_OF,GANA_OF,ashtakoota},
+};
+
 window.SYSTEM={
   id:'vedic',pageTitle:'Vedic Astrology Chart',title:'Vedic Chart',noun:'Chart',
   formTitle:'Vedic Astrology (Jyotish)',formSub:'Sidereal zodiac · Lahiri ayanamsa · whole-sign houses · Vimshottari dasha.',
   needsLocation:true,locationUse:'Lagna',
   accent:{accent:'#b4561a','accent-dk':'#8f4210',deep:'#5a2a10'},
-  compute,
+  compute,partner,
   header:c=>`Lahiri ayanamsa ${dms(c.ayan)}`,
   badges:c=>{const da=dashaAt(c.v,new Date());return[
     {n:RASHI[c.ls].slice(0,3),h:'Lagna',p:sidPos(c.lagna)},{n:'☽︎',h:'Moon · Rashi',p:`${RASHI[c.moonSign]} · ${c.G.Moon.nak.name} ${c.G.Moon.nak.pada}`},

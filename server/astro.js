@@ -189,4 +189,39 @@ export function chartFactCards(inp) {
 
 export const systemMeta = () => Object.fromEntries(Object.entries(engines).map(([id, e]) =>
   [id, { title: e.SYSTEM.formTitle, sub: e.SYSTEM.formSub, needsLocation: !!e.SYSTEM.needsLocation,
-    needsBirthName: !!e.SYSTEM.needsBirthName, dateOnly: !!e.SYSTEM.dateOnly }]));
+    needsBirthName: !!e.SYSTEM.needsBirthName, dateOnly: !!e.SYSTEM.dateOnly, partner: !!e.SYSTEM.partner }]));
+
+// ── Partner readings (paid) ───────────────────────────────────────────────────
+// Your chart beside another person's, a business's founding chart, or a moment
+// (the next New or Full Moon, or a solar year). Systems that support it carry a
+// `partner` module; Vedic first. Everything is recalculated here from inputs.
+export const PARTNER_KINDS = ["person", "business", "new_moon", "full_moon", "year"];
+export const partnerSystems = () => Object.keys(engines).filter(id => engines[id].SYSTEM.partner);
+
+export function parsePartnerInput(body) {
+  const b = body || {};
+  const you = parseChartInput(b.chart);
+  if (!engines[you.system].SYSTEM.partner) throw new ChartInputError("partner readings aren't available for this chart yet");
+  const p = b.partner || {};
+  const kind = String(p.kind || "");
+  if (!PARTNER_KINDS.includes(kind)) throw new ChartInputError("invalid partner kind");
+  const out = { you, kind, role: ["bride", "groom"].includes(b.role) ? b.role : "" };
+  if (kind === "person" || kind === "business") out.other = parseChartInput({ ...p, system: you.system });
+  if (kind === "year") {
+    const y = Number(p.year), born = Number(you.date.slice(0, 4));
+    if (!Number.isInteger(y) || y < born || y > born + 120) throw new ChartInputError("invalid year");
+    out.year = y;
+  }
+  return out;
+}
+
+// The partner reading's facts and sections. Names never reach the prompt: the
+// computed charts carry none (forAI), and the module only uses positions.
+export function partnerReading(parsed, now = new Date()) {
+  const { engine, chart: you } = computeChart(forAI(parsed.you));
+  const other = parsed.other ? computeChart(forAI(parsed.other)).chart : null;
+  return engine.SYSTEM.partner.read(you, other, parsed.kind, {
+    role: parsed.role, year: parsed.year, lat: parsed.you.lat, lon: parsed.you.lon, tz: parsed.you.tz, now,
+  });
+}
+export const partnerTables = system => engines[system].SYSTEM.partner.tables;

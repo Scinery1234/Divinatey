@@ -5,6 +5,7 @@ import { findPlaces, makeChart, chartErrorText, saveChartSlot } from "../api.js"
 import { useAstroStyles } from "../astroStyles.js";
 import { PREVIEW } from "../preview.js";
 import { AdSlot } from "./AdSlot.jsx";
+import { PartnerPanel } from "./PartnerPanel.jsx";
 import { ChartChat } from "./ChartChat.jsx";
 import { GuidePanel, ChartReading } from "./ChartGuide.jsx";
 import { loadSession, saveSession } from "../session.js";
@@ -284,6 +285,7 @@ export function ChartScreen({ system, meta, auth, canChat, aiReading, ads, onUpg
           Free account: an AI reading of one chart a week (this week: {auth.me.free.chartReadings.used} of {auth.me.free.chartReadings.max} used). <button className="link-btn" onClick={onUpgrade} style={{ fontSize: 12, color: T.purple, fontWeight: 600 }}>every chart with paid</button></p>}
         {aiReading ? <div className="astro" style={{ ...vars, marginTop: 16 }}><ChartReading reading={result.reading} chart={result.body} texts={texts} setText={setText} /></div>
           : <LockedAI signedOut={auth && auth.enabled && !auth.session} onSignUp={onSignIn} />}
+        {meta && meta[system] && meta[system].partner && <PartnerPanel chart={result.body} allowed={canChat} signedOut={auth && auth.enabled && !auth.session} onUpgrade={auth && auth.session ? onUpgrade : onSignIn} />}
         <ChartChat chart={result.body} canChat={canChat} auth={auth} onSignIn={onSignIn} onAccount={onAccount || onSignIn} onCrisis={onCrisis} />
         {showRef && <GuidePanel reference={result.reference} chart={result.body} canExplain={aiReading} texts={texts} setText={setText}
           lockedCard={!PREVIEW && <LockedAI compact />} onClose={() => setShowRef(false)} />}

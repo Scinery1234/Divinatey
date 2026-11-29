@@ -1,0 +1,90 @@
+// Partner readings: the Vedic scoring tables, each kind of partner, and the paid gate.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { spawn } from "node:child_process";
+import { parsePartnerInput, partnerReading, partnerTables, ChartInputError } from "../server/astro.js";
+
+const you = { system: "vedic", name: "Ava Quill", date: "1990-07-15", time: "14:30", tz: "Australia/Sydney", lat: -33.87, lon: 151.21 };
+const them = { name: "Zebedee", date: "1988-02-01", time: "08:00", tz: "Europe/London", lat: 51.5, lon: -0.12 };
+const read = (partner, extra = {}) => partnerReading(parsePartnerInput({ chart: you, partner, ...extra }), new Date("2026-11-29T00:00:00Z"));
+
+test("Yoni table: symmetric, 4 for the same animal, 0 for the seven sworn-enemy pairs", () => {
+  const { YONI_PTS } = partnerTables("vedic");
+  YONI_PTS.forEach((row, i) => { assert.equal(row[i], 4); row.forEach((v, j) => assert.equal(v, YONI_PTS[j][i], `yoni ${i},${j}`)); });
+  const zeros = [];
+  YONI_PTS.forEach((row, i) => row.forEach((v, j) => { if (v === 0 && i < j) zeros.push([i, j]); }));
+  // Horse–Buffalo, Elephant–Lion, Sheep–Monkey, Serpent–Mongoose, Dog–Deer, Cat–Rat, Cow–Tiger
+  assert.deepEqual(zeros, [[0, 8], [1, 13], [2, 11], [3, 12], [4, 10], [5, 6], [7, 9]]);
+});
+
+test("each nakshatra maps to a yoni and a gana; every animal appears twice except two", () => {
+  const { YONI_OF, GANA_OF } = partnerTables("vedic");
+  assert.equal(YONI_OF.length, 27); assert.equal(GANA_OF.length, 27);
+  assert.deepEqual([0, 1, 2].map(g => GANA_OF.filter(x => x === g).length), [9, 9, 9], "nine nakshatras per gana");
+  const counts = Array(14).fill(0); YONI_OF.forEach(y => counts[y]++);
+  assert.ok(counts.every(c => c >= 1 && c <= 2));
+});
+
+test("person: eight kootas within their maxima, totalling out of 36; the same chart twice scores 28", () => {
+  const r = read({ kind: "person", ...them });
+  const rows = r.sections[0].rows;
+  assert.deepEqual(rows.map(x => x.label), ["Varna", "Vashya", "Tara", "Yoni", "Graha Maitri", "Gana", "Bhakoot", "Nadi"]);
+  rows.forEach(x => { const [s, m] = x.value.split(" / ").map(Number); assert.ok(s >= 0 && s <= m); });
+  assert.equal(r.score.max, 36);
+  assert.equal(r.score.total, rows.reduce((a, x) => a + Number(x.value.split(" / ")[0]), 0));
+  // Same Moon: Nadi 0 (same nadi), everything else full or Janma tara → 1+2+3+4+5+6+7+0
+  const self = read({ kind: "person", ...you });
+  assert.equal(self.score.total, 28);
+});
+
+test("business, new moon, full moon and year each give their own sections", () => {
+  assert.equal(read({ kind: "business", ...them }).sections.length, 3);
+  const nm = read({ kind: "new_moon" }), fm = read({ kind: "full_moon" });
+  assert.ok(new Date(nm.when) > new Date("2026-11-29") && new Date(nm.when) < new Date("2027-01-01"));
+  assert.ok(fm.sections[0].rows.some(r => r.label === "Sun opposite"));
+  const y = read({ kind: "year", year: 2027 });
+  assert.equal(y.when.slice(0, 7), "2027-07", "the solar year starts near the birthday");
+  assert.ok(y.sections[0].rows.some(r => r.label === "Muntha"));
+});
+
+test("names never reach the prompt; bad input is refused", () => {
+  const r = read({ kind: "person", ...them });
+  assert.doesNotMatch(r.prompt, /Ava|Quill|Zebedee/);
+  assert.throws(() => parsePartnerInput({ chart: you, partner: { kind: "pet" } }), ChartInputError);
+  assert.throws(() => parsePartnerInput({ chart: you, partner: { kind: "year", year: 1800 } }), ChartInputError);
+  assert.throws(() => parsePartnerInput({ chart: { ...you, system: "natal" }, partner: { kind: "new_moon" } }), /aren't available/);
+});
+
+// ── Routes ───────────────────────────────────────────────────────────────────
+let mock, server, base, prompts = [];
+before(async () => {
+  mock = http.createServer((req, res) => { let d = ""; req.on("data", c => d += c); req.on("end", () => {
+    const b = JSON.parse(d); prompts.push(b.messages[0].content);
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ id: "m", type: "message", role: "assistant", model: b.model, usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: "end_turn", content: [{ type: "text", text: "A partner reading." }] }));
+  }); });
+  await new Promise(r => mock.listen(0, r));
+  const port = 24000 + Math.floor(Math.random() * 1000);
+  base = "http://localhost:" + port;
+  server = spawn(process.execPath, ["server/index.js"], { env: { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: "http://localhost:" + mock.address().port, AUTH_TEST_TOKENS: "1", PAID_PREVIEW: "0" }, stdio: ["ignore", "pipe", "inherit"] });
+  await new Promise(r => server.stdout.on("data", r));
+});
+after(() => { server.kill(); mock.close(); });
+const post = (path, body, token) => fetch(base + path, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify(body) })
+  .then(async r => ({ status: r.status, body: await r.json() }));
+
+test("partner routes are paid-only; the calculation comes back without the prompt", async () => {
+  const body = { chart: you, partner: { kind: "person", ...them } };
+  assert.equal((await post("/api/partner", body)).status, 401);
+  assert.equal((await post("/api/partner", body, "test:u-f:f@example.com:free")).body.error, "paid_required");
+  const ok = await post("/api/partner", body, "test:u-p:p@example.com:paid");
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.score.max, 36);
+  assert.equal(ok.body.prompt, undefined); assert.equal(ok.body.facts, undefined);
+  const txt = await post("/api/partner-reading", body, "test:u-p:p@example.com:paid");
+  assert.equal(txt.body.text, "A partner reading.");
+  assert.match(prompts.at(-1), /Ashtakoota total: [\d.]+ \/ 36/);
+  assert.doesNotMatch(prompts.at(-1), /Ava|Zebedee/);
+  assert.equal((await post("/api/partner", { chart: you, partner: { kind: "x" } }, "test:u-p:p@example.com:paid")).status, 400);
+});

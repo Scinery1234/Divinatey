@@ -12,6 +12,7 @@ export const PAID_FEATURES = [
   "Bring your birth charts into your questions: 5 a week, $5 for each extra",
   "AI explanations of every placement, and a reading of your chart against today's sky",
   "Chat about your charts",
+  "Partner readings: you beside another person, a business, the next New or Full Moon, or a year (Vedic first)",
   "Two saved charts and no daily chart limit",
   "No ads",
 ];

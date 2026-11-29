@@ -11,7 +11,7 @@ import { freeChartLimit } from "./free-limit.js";
 import { createStore, SLOTS } from "./store.js";
 import { createBilling, BillingError } from "./billing.js";
 import { securityHeaders } from "./headers.js";
-import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError } from "./astro.js";
+import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading } from "./astro.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, "..", "dist");
@@ -545,6 +545,30 @@ app.post("/api/chart-explain", explainLimit, paidAccess, (req, res) =>
 
 app.post("/api/chart-reading", explainLimit, paidAccess, (req, res) =>
   respondWithText(res, () => readingPrompt(parseChartInput(req.body.chart), req.body.section, !!req.body.technical)));
+
+// ── Partner readings (paid) ──────────────────────────────────────────────────
+// Your chart beside another person, a business or a moment. The calculation is
+// returned straight away; the written reading is a separate call.
+const premiumAccess = (req, res, next) => req.preview ? next()
+  : identify(req, res, () => requireUser(req, res, () => req.user.plan === "paid" ? next() : res.status(403).json({ error: "paid_required" })));
+function partnerFrom(req, res) {
+  try { const parsed = parsePartnerInput(req.body); return { parsed, out: partnerReading(parsed) }; }
+  catch (err) {
+    if (err instanceof ChartInputError) res.status(400).json({ error: err.message });
+    else sendError(res, err);
+    return null;
+  }
+}
+app.post("/api/partner", chartLimit, premiumAccess, (req, res) => {
+  const r = partnerFrom(req, res);
+  if (!r) return;
+  const { prompt, facts, ...shown } = r.out;
+  res.json(shown);
+});
+app.post("/api/partner-reading", explainLimit, premiumAccess, (req, res) => {
+  const r = partnerFrom(req, res);
+  if (r) respondWithText(res, () => r.out.prompt);
+});
 
 // ── Billing ──────────────────────────────────────────────────────────────────
 // Return pages Stripe may send people back to (relative to the site).
