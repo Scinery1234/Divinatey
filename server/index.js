@@ -5,13 +5,13 @@ import { fileURLToPath } from "node:url";
 import Anthropic from "@anthropic-ai/sdk";
 import { divineReading, isValidSeed, describeReading } from "../shared/oracle.js";
 import { getQuantumSeed } from "./seed.js";
-import { interpretReading, chat, chartChat, writeText, linkedChat, OracleRefusal } from "./oracle-ai.js";
+import { interpretReading, chat, chartChat, partnerChat, writeText, linkedChat, OracleRefusal } from "./oracle-ai.js";
 import { rateLimit } from "./rate-limit.js";
 import { freeChartLimit } from "./free-limit.js";
 import { createStore, SLOTS } from "./store.js";
 import { createBilling, BillingError } from "./billing.js";
 import { securityHeaders } from "./headers.js";
-import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading } from "./astro.js";
+import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext } from "./astro.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, "..", "dist");
@@ -485,9 +485,11 @@ app.post("/api/chart", chartLimit, identifyOptional, async (req, res) => {
 // Chat about one chart (paid / preview). The chart is recalculated from the
 // birth details, so the browser never supplies prompt text.
 app.post("/api/chart-chat", aiLimit, chatAccess, async (req, res) => {
+  // With `partner`, the chat is about the pairing (partner readings are paid, like chart chat).
+  const pairing = !!(req.body && req.body.partner);
   let ctx;
   try {
-    ctx = chartChatContext(parseChartInput(req.body.chart));
+    ctx = pairing ? partnerChatContext(parsePartnerInput(req.body)) : chartChatContext(parseChartInput(req.body.chart));
   } catch (err) {
     if (err instanceof ChartInputError) return res.status(400).json({ error: err.message });
     return sendError(res, err);
@@ -495,7 +497,7 @@ app.post("/api/chart-chat", aiLimit, chatAccess, async (req, res) => {
   const { history } = req.body;
   if (!validHistory(history)) return res.status(400).json({ error: "invalid history" });
   try {
-    res.json({ reply: await chartChat(ctx, history.slice(-MAX_HISTORY)) });
+    res.json({ reply: await (pairing ? partnerChat : chartChat)(ctx, history.slice(-MAX_HISTORY)) });
   } catch (err) {
     sendError(res, err);
   }

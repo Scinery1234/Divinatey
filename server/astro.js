@@ -237,3 +237,15 @@ export function partnerReading(parsed, now = new Date()) {
   });
 }
 export const partnerTables = system => engines[system].SYSTEM.partner.tables;
+
+// What the chart chat is told about a pairing: your chart, the other chart (a
+// person or business; moments have none), and the calculated pairing facts.
+// Facts only, never the written partner reading; names stripped.
+export function partnerChatContext(parsed) {
+  const you = chartChatContext(parsed.you);
+  const other = parsed.other ? chartChatContext(parsed.other) : null;
+  const out = partnerReading(parsed);
+  const about = { person: "their chart and another person's", business: "their chart and a business's founding chart" }[parsed.kind]
+    || "their chart and a moment in time (" + out.title + ")";
+  return { voice: you.voice, title: out.title, about, kind: parsed.kind, you: you.facts, other: other && other.facts, pairing: out.facts, today: you.today };
+}

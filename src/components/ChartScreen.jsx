@@ -192,6 +192,10 @@ export function ChartScreen({ system, meta, auth, canChat, aiReading, ads, onUpg
   // Generated explanations and readings, per chart, kept for this browser tab.
   const [allTexts, setAllTexts] = useState(() => loadSession().texts || {});
   const ck = result ? chartKeyOf(result.body) : "";
+  // The partner reading on screen (if any) and what the chat is about: this chart or the pairing.
+  const [pairing, setPairing] = useState(null);
+  const [topic, setTopic] = useState("chart");
+  useEffect(() => { setPairing(null); setTopic("chart"); }, [ck, system]);
   const texts = allTexts[ck] || {};
   const setText = (id, text) => setAllTexts(all => {
     const next = { ...all, [ck]: { ...(all[ck] || {}), [id]: text } };
@@ -285,8 +289,9 @@ export function ChartScreen({ system, meta, auth, canChat, aiReading, ads, onUpg
           Free account: an AI reading of one chart a week (this week: {auth.me.free.chartReadings.used} of {auth.me.free.chartReadings.max} used). <button className="link-btn" onClick={onUpgrade} style={{ fontSize: 12, color: T.purple, fontWeight: 600 }}>every chart with paid</button></p>}
         {aiReading ? <div className="astro" style={{ ...vars, marginTop: 16 }}><ChartReading reading={result.reading} chart={result.body} texts={texts} setText={setText} /></div>
           : <LockedAI signedOut={auth && auth.enabled && !auth.session} onSignUp={onSignIn} />}
-        {meta && meta[system] && meta[system].partner && <PartnerPanel chart={result.body} allowed={canChat} signedOut={auth && auth.enabled && !auth.session} onUpgrade={auth && auth.session ? onUpgrade : onSignIn} />}
-        <ChartChat chart={result.body} canChat={canChat} auth={auth} onSignIn={onSignIn} onAccount={onAccount || onSignIn} onCrisis={onCrisis} />
+        {meta && meta[system] && meta[system].partner && <PartnerPanel key={ck} chart={result.body} allowed={canChat} signedOut={auth && auth.enabled && !auth.session} onUpgrade={auth && auth.session ? onUpgrade : onSignIn}
+          onResult={p => { setPairing(p); setTopic("partner"); }} onAsk={() => { setTopic("partner"); const el = document.getElementById("chart-chat"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
+        <ChartChat chart={result.body} pairing={pairing} topic={pairing ? topic : "chart"} onTopic={setTopic} canChat={canChat} auth={auth} onSignIn={onSignIn} onAccount={onAccount || onSignIn} onCrisis={onCrisis} />
         {showRef && <GuidePanel reference={result.reference} chart={result.body} canExplain={aiReading} texts={texts} setText={setText}
           lockedCard={!PREVIEW && <LockedAI compact />} onClose={() => setShowRef(false)} />}
       </div>

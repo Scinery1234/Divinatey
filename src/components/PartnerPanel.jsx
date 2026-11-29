@@ -46,7 +46,7 @@ function Score({ score }) {
   );
 }
 
-function Result({ out, onRead, text, reading, readError }) {
+function Result({ out, onRead, text, reading, readError, onAsk }) {
   return (
     <div style={{ marginTop: 16 }}>
       <h4 style={{ fontFamily: "Georgia,serif", fontWeight: 400, fontSize: 19, margin: "0 0 4px", color: T.text }}>{out.title}</h4>
@@ -69,13 +69,16 @@ function Result({ out, onRead, text, reading, readError }) {
       <div style={{ marginTop: 14 }}>
         {text ? <div style={{ padding: 16, borderRadius: 14, background: "linear-gradient(135deg,#f6f1ff,#fdf2f8)", border: "1px solid " + T.purple + "33", fontFamily: "Georgia,serif", fontSize: 15, lineHeight: 1.85, color: T.text, whiteSpace: "pre-wrap" }}>{text}</div>
           : <button onClick={onRead} disabled={reading} style={primary}>{reading ? "reading the pairing…" : "read this ✦"}</button>}
+        {onAsk && <button onClick={onAsk} style={{ ...primary, background: "none", color: T.purple, border: "1px solid " + T.purple + "66", marginLeft: text ? 0 : 8, marginTop: text ? 12 : 0 }}>ask about this ✦</button>}
         {readError && <p role="alert" style={{ fontSize: 13, color: T.pink, margin: "8px 0 0" }}>{readError}</p>}
       </div>
     </div>
   );
 }
 
-export function PartnerPanel({ chart, allowed, signedOut, onUpgrade }) {
+// onResult({kind, title, partner, role}) reports the pairing on screen, so the
+// chat below can talk about it; onAsk opens that conversation.
+export function PartnerPanel({ chart, allowed, signedOut, onUpgrade, onResult, onAsk }) {
   const [kind, setKind] = useState(null);
   const [date, setDate] = useState(""), [time, setTime] = useState("12:00"), [place, setPlace] = useState(null);
   const [role, setRole] = useState("");
@@ -98,7 +101,12 @@ export function PartnerPanel({ chart, allowed, signedOut, onUpgrade }) {
     if (which === "date" && !mdate) return setError("Choose a date.");
     if ((which === "person" || which === "business") && (!date || !place)) return setError("Enter a date and choose a place.");
     setBusy(true); setError(null); setOut(null); setText(null); setReadError(null);
-    try { setOut(await partnerChart(chart, partner, which === "person" ? role : "")); setSent({ partner, role: which === "person" ? role : "" }); }
+    try {
+      const res = await partnerChart(chart, partner, which === "person" ? role : "");
+      const pairing = { partner, role: which === "person" ? role : "" };
+      setOut(res); setSent(pairing);
+      onResult && onResult({ kind: which, title: res.title, ...pairing });
+    }
     catch (e) { setError(e.code && e.code !== "internal" && e.status === 400 ? "Check the details: " + e.code + "." : chartErrorText(e)); }
     setBusy(false);
   };
@@ -154,7 +162,7 @@ export function PartnerPanel({ chart, allowed, signedOut, onUpgrade }) {
         </form>}
         {busy && lunation && <p role="status" style={{ fontSize: 13, color: T.dim, margin: "12px 0 0" }}>finding the {kind === "new_moon" ? "New" : "Full"} Moon…</p>}
         {error && <p role="alert" style={{ fontSize: 13, color: T.pink, margin: "12px 0 0" }}>{error}</p>}
-        {out && <Result out={out} onRead={readIt} text={text} reading={reading} readError={readError} />}
+        {out && <Result out={out} onRead={readIt} text={text} reading={reading} readError={readError} onAsk={onAsk} />}
       </>}
     </section>
   );

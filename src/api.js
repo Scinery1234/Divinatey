@@ -47,8 +47,10 @@ const get = path => call("GET", path, undefined, false);
 export const getSystems = () => get("/api/systems");
 export const findPlaces = q => get("/api/places?q=" + encodeURIComponent(q));
 export const makeChart = body => call("POST", "/api/chart", body, true);
-export const askChart = (chart, history) =>
-  call("POST", "/api/chart-chat", { chart, history: history.map(m => ({ role: m.role, text: m.text })) }, true);
+// With `pairing` ({partner, role}), the chat is about the partner reading.
+export const askChart = (chart, history, pairing) =>
+  call("POST", "/api/chart-chat", { chart, ...(pairing ? { partner: pairing.partner, role: pairing.role } : {}),
+    history: history.map(m => ({ role: m.role, text: m.text })) }, true);
 export const partnerChart = (chart, partner, role) => call("POST", "/api/partner", { chart, partner, role }, true);
 export const partnerText = (chart, partner, role) => call("POST", "/api/partner-reading", { chart, partner, role }, true);
 export const explainChart = (chart, tab, item) => call("POST", "/api/chart-explain", { chart, tab, item }, true);

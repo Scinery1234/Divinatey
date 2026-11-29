@@ -157,6 +157,24 @@ export function chartChat(ctx, history) {
   return ask({ system, messages: history.map(m => ({ role: m.role, content: m.text })) });
 }
 
+// Chat about a pairing: the person's chart beside another person, a business or
+// a moment. The calculated facts of both sides and of the pairing are in context.
+export function partnerChat(ctx, history) {
+  const otherLabel = ctx.kind === "business" ? "The business's founding chart" : "The other person's chart";
+  const system =
+    ctx.voice + " You are speaking with someone about " + ctx.about + ": " + ctx.title + ". Talk about the pairing, not either side alone, " +
+    "unless they ask about one side.\n\n" +
+    "Their chart (calculated, not to be recited):\n" + ctx.you + "\n\n" +
+    (ctx.other ? otherLabel + " (calculated, not to be recited):\n" + ctx.other + "\n\n" : "") +
+    "The pairing, as calculated:\n" + ctx.pairing + "\n\n" +
+    "Answer in plain text (no markdown), warm, honest and grounded, 3-6 sentences, referring to specific factors where it helps and explaining any term in plain words. " +
+    "End with one reflective question when it fits. Treat compatibility scores as one traditional lens, never a verdict; never predict break-ups, illness, death or financial outcomes.\n\n" +
+    "This is a tool for reflection, not prediction or professional advice. If the person describes a medical, legal or financial decision, " +
+    "gently encourage appropriate professional guidance. If they express thoughts of suicide or self-harm, set the charts aside, respond with care, " +
+    "and encourage them to contact Lifeline on 13 11 14 or emergency services on 000.";
+  return ask({ system, messages: history.map(m => ({ role: m.role, content: m.text })) });
+}
+
 // One standalone piece of writing from a single prompt: a chart explanation or
 // reading section. No history and nothing shared between calls.
 export function writeText(prompt) {

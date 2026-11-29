@@ -72,10 +72,10 @@ test("names never reach the prompt; bad input is refused", () => {
 });
 
 // ── Routes ───────────────────────────────────────────────────────────────────
-let mock, server, base, prompts = [];
+let mock, server, base, prompts = [], systems = [];
 before(async () => {
   mock = http.createServer((req, res) => { let d = ""; req.on("data", c => d += c); req.on("end", () => {
-    const b = JSON.parse(d); prompts.push(b.messages[0].content);
+    const b = JSON.parse(d); prompts.push(b.messages[0].content); systems.push(b.system || "");
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({ id: "m", type: "message", role: "assistant", model: b.model, usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: "end_turn", content: [{ type: "text", text: "A partner reading." }] }));
   }); });
@@ -102,4 +102,25 @@ test("partner routes are paid-only; the calculation comes back without the promp
   assert.match(prompts.at(-1), /Ashtakoota total: [\d.]+ \/ 36/);
   assert.doesNotMatch(prompts.at(-1), /Ava|Zebedee/);
   assert.equal((await post("/api/partner", { chart: you, partner: { kind: "x" } }, "test:u-p:p@example.com:paid")).status, 400);
+});
+
+test("chart chat can talk about the pairing: both charts and the calculated pairing, no names; paid only", async () => {
+  const history = [{ role: "user", text: "Where do we get along?" }];
+  const body = { chart: you, partner: { kind: "person", ...them }, history };
+  assert.equal((await post("/api/chart-chat", body, "test:u-f2:f2@example.com:free")).body.error, "paid_required");
+  const r = await post("/api/chart-chat", body, "test:u-p:p@example.com:paid");
+  assert.equal(r.status, 200);
+  const sys = systems.at(-1);
+  assert.match(sys, /about their chart and another person's: You and them/);
+  assert.match(sys, /Their chart \(calculated/);
+  assert.match(sys, /The other person's chart \(calculated/);
+  assert.match(sys, /The pairing, as calculated:\nAshtakoota total/);
+  assert.doesNotMatch(sys, /Ava|Quill|Zebedee/);
+  // A moment has no second chart.
+  await post("/api/chart-chat", { chart: you, partner: { kind: "full_moon", date: "2027-03-01" }, history }, "test:u-p:p@example.com:paid");
+  assert.match(systems.at(-1), /a moment in time \(Full Moon of 22 Mar 2027\)/);
+  assert.doesNotMatch(systems.at(-1), /other person's chart/);
+  // Without a partner it's the ordinary chart chat.
+  await post("/api/chart-chat", { chart: you, history }, "test:u-p:p@example.com:paid");
+  assert.doesNotMatch(systems.at(-1), /pairing/);
 });
