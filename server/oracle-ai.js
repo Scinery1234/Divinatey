@@ -168,7 +168,8 @@ export function partnerChat(ctx, history) {
     (ctx.other ? otherLabel + " (calculated, not to be recited):\n" + ctx.other + "\n\n" : "") +
     "The pairing, as calculated:\n" + ctx.pairing + "\n\n" +
     (ctx.days
-      ? "They asked about timing. " + ctx.days + "\nName a few of the best dates with the main reason for each in plain words, mention any to avoid if relevant, " +
+      ? "They asked about timing. " + ctx.days + "\nIf they asked about specific dates, answer for each of those first: say plainly how good it is and why, and if one isn't good, suggest a nearby better day when the list has one. " +
+        "Otherwise name a few of the best dates with the main reason for each in plain words, and mention any to avoid if relevant. Always " +
         "and note this is a simplified reading (for a wedding or big ceremony, a Jyotishi would also check the rising sign and hour).\n\n"
       : "Don't suggest specific dates or days unless they ask about timing.\n\n") +
     "Answer in plain text (no markdown), warm, honest and grounded, 3-6 sentences, referring to specific factors where it helps and explaining any term in plain words. " +

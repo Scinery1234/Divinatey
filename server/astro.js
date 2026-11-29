@@ -255,14 +255,71 @@ export function coupleDays(parsed, { from, days = 30, purpose = "together" } = {
 
 // Good days are offered only when the person asks about timing. These patterns
 // look at their latest message (and the one before, for follow-ups).
-const ASKS_TIMING = /\b(good|best|auspicious|lucky|right|ideal|favou?rable|bad|worst)\s+(day|days|date|dates|time|times|timing|week|weeks)\b|\bwhich (day|days|date|dates|week)\b|\bwhat (day|days|date|dates)\b|\bwhen (should|could|can|is|are|would|do|might)\b|\bmuhurt|\btiming\b|\bdate night\b/i;
+const ASKS_TIMING = /\bauspicious\b|\b(good|best|auspicious|lucky|right|ideal|favou?rable|bad|worst)\s+(day|days|date|dates|time|times|timing|week|weeks)\b|\bwhich (day|days|date|dates|week)\b|\bwhat (day|days|date|dates)\b|\bwhen (should|could|can|is|are|would|do|might)\b|\bmuhurt|\btiming\b|\bdate night\b/i;
 const purposeOf = t => /\b(wedd|marr|engag|propos|move in|moving in|ceremony|start|begin|launch|travel|trip|holiday|commit|sign)/i.test(t) ? "begin"
   : /\b(talk|conversation|discuss|raise|bring (it|this|that) up|sort (it|this|things) out|argument|apolog)/i.test(t) ? "talk" : "together";
 const rangeOf = t => /\b(three|3) months|\b90 days|this year|next few months/i.test(t) ? 90 : /\b(two|2) months|\b60 days|\bmonths\b/i.test(t) ? 60 : 30;
+// Specific dates mentioned in a message, resolved against today (YYYY-MM-DD) in
+// the asker's time zone: ISO dates, 14/2 or 14/2/2027 (day first), "14 Feb",
+// "Feb 14th 2027", "the 14th", weekdays ("this Saturday", "next Friday"),
+// "today" and "tomorrow". A date without a year (or month) is the next one coming.
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const MONTH_RE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const iso = (y, m, d) => {
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? t.toISOString().slice(0, 10) : null;
+};
+export function datesIn(text, today) {
+  const t = String(text).toLowerCase(), [ty, tm, td] = today.split("-").map(Number), out = [];
+  const next = (m, d, y) => {                       // the next such date on or after today
+    if (y) return iso(y, m, d);
+    const thisYear = iso(ty, m, d);
+    return thisYear && thisYear >= today ? thisYear : iso(ty + 1, m, d);
+  };
+  const push = v => { if (v && !out.includes(v)) out.push(v); };
+  let m;
+  const isoRe = /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g;
+  while ((m = isoRe.exec(t))) push(iso(+m[1], +m[2], +m[3]));
+  const slash = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/g;
+  while ((m = slash.exec(t))) push(next(+m[2], +m[1], m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : 0));
+  const dm = new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)?(?: of)? " + MONTH_RE + "\\b(?:,? (\\d{4}))?", "g");
+  let named = false;                                // a day-and-month was written, even an impossible one
+  while ((m = dm.exec(t))) { named = true; push(next(MONTHS.indexOf(m[2].slice(0, 3)) + 1, +m[1], m[3] ? +m[3] : 0)); }
+  const md = new RegExp("\\b" + MONTH_RE + " (\\d{1,2})(?:st|nd|rd|th)?\\b(?:,? (\\d{4}))?", "g");
+  while ((m = md.exec(t))) { named = true; push(next(MONTHS.indexOf(m[1].slice(0, 3)) + 1, +m[2], m[3] ? +m[3] : 0)); }
+  if (!out.length && !named) {                                 // "the 14th": this month, or next if it's passed
+    const th = /\bthe (\d{1,2})(?:st|nd|rd|th)\b/g;
+    while ((m = th.exec(t))) { const d = +m[1]; push(iso(ty, tm, d) && iso(ty, tm, d) >= today ? iso(ty, tm, d) : iso(tm === 12 ? ty + 1 : ty, tm === 12 ? 1 : tm + 1, d)); }
+  }
+  const base = new Date(today + "T12:00:00Z");
+  const plus = n => new Date(+base + n * 864e5).toISOString().slice(0, 10);
+  if (/\btoday\b|\btonight\b/.test(t)) push(today);
+  if (/\btomorrow\b/.test(t)) push(plus(1));
+  const wd = /\b(this |next |on )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)s?\b/g;
+  while ((m = wd.exec(t))) {
+    let ahead = (DAYS.indexOf(m[2]) - base.getUTCDay() + 7) % 7;
+    if (m[1] === "next " && ahead < 7) ahead += ahead === 0 ? 7 : 7;
+    push(plus(ahead));
+  }
+  if (/\b(this |the )?weekend\b/.test(t)) { const sat = (6 - base.getUTCDay() + 7) % 7; push(plus(sat)); push(plus(sat + 1)); }
+  return out.slice(0, 5);
+}
+const ASKS_ABOUT_DATE = /\b(how|what) about\b|\b(auspicious|inauspicious|good|bad|ok|okay|fine|favou?rable|lucky|unlucky|right|ideal|suit|suitable|work|well|avoid|best)\b/i;
+
 export function timingAsked(history) {
   const asks = (Array.isArray(history) ? history : []).filter(m => m && m.role === "user").slice(-2).map(m => String(m.text || ""));
   const hit = asks.slice().reverse().find(t => ASKS_TIMING.test(t));
   return hit ? { purpose: purposeOf(hit), days: rangeOf(hit) } : null;
+}
+// Specific dates asked about in the latest message (or the one before): {dates, purpose}.
+export function datesAsked(history, today) {
+  const asks = (Array.isArray(history) ? history : []).filter(m => m && m.role === "user").slice(-2).map(m => String(m.text || ""));
+  for (const t of asks.slice().reverse()) {
+    const dates = datesIn(t, today);
+    if (dates.length && (ASKS_ABOUT_DATE.test(t) || ASKS_TIMING.test(t) || /\?\s*$/.test(t))) return { dates, purpose: purposeOf(t) };
+  }
+  return null;
 }
 
 export function partnerChatContext(parsed, history) {
@@ -282,6 +339,16 @@ export function partnerChatContext(parsed, history) {
     days = `Good days for ${g.label.toLowerCase()} over the next ${asked.days} days, from ${g.from} (a simplified muhurta read at midday in the asker's time zone: ` +
       `Tara and Chandra Bala for both, tithi, weekday${asked.purpose === "begin" ? ", marriage nakshatras, Venus/Jupiter combustion, Mercury retrograde" : ""}):\n` +
       (best.map(line).join("\n") || "No strongly supported days in this stretch.") + "\nDays to avoid: " + (avoid.slice(0, 12).join("; ") || "none");
+  }
+  // Specific dates they asked about, each scored for the two of them.
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: parsed.you.tz }).format(new Date());
+  const named = parsed.kind === "person" && datesAsked(history, today);
+  if (named) {
+    const checked = named.dates.filter(d => d >= "1900-01-01" && d <= "2199-12-31").map(d => coupleDays(parsed, { from: d, days: 7, purpose: named.purpose }).days[0]);
+    const line = x => `${x.date} (${x.weekday}): ${x.band}; Moon in ${x.moon}, ${x.tithi}; ${x.reasons.map(r => (r.tone === "good" ? "+" : "-") + r.text).join(", ")}`;
+    const part = `The specific dates they asked about, checked for ${({ together: "time together", talk: "an important conversation", begin: "starting something together" })[named.purpose]} ` +
+      `(bands: excellent, good, fair, not ideal, avoid):\n` + checked.map(line).join("\n");
+    days = days ? days + "\n\n" + part : part;
   }
   return { voice: you.voice, title: out.title, about, kind: parsed.kind, you: you.facts, other: other && other.facts, pairing: out.facts, days, today: you.today };
 }

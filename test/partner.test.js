@@ -3,7 +3,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { spawn } from "node:child_process";
-import { parsePartnerInput, partnerReading, partnerTables, coupleDays, ChartInputError } from "../server/astro.js";
+import { parsePartnerInput, partnerReading, partnerTables, coupleDays, datesIn, datesAsked, ChartInputError } from "../server/astro.js";
 
 const you = { system: "vedic", name: "Ava Quill", date: "1990-07-15", time: "14:30", tz: "Australia/Sydney", lat: -33.87, lon: 151.21 };
 const them = { name: "Zebedee", date: "1988-02-01", time: "08:00", tz: "Europe/London", lat: 51.5, lon: -0.12 };
@@ -163,4 +163,32 @@ test("good days come up in the pairing chat only when asked about timing", async
   await post("/api/chart-chat", { chart: you, partner: { kind: "full_moon" }, history: [{ role: "user", text: "Which days are good?" }] }, P);
   assert.doesNotMatch(systems.at(-1), /Good days for/);
   assert.equal((await post("/api/partner-days", { chart: you, partner }, P)).status, 404, "no separate route any more");
+});
+
+test("dates in a message: written forms, relative days, the next one coming, impossible dates ignored", () => {
+  const today = "2026-11-30";                       // a Monday
+  const cases = {
+    "Is the 14th auspicious?": ["2026-12-14"], "is 14 Feb good for us": ["2027-02-14"], "What about February 14th 2027?": ["2027-02-14"],
+    "is 14/2 ok?": ["2027-02-14"], "2027-02-14 any good?": ["2027-02-14"], "is this Saturday good": ["2026-12-05"],
+    "tomorrow ok?": ["2026-12-01"], "is the weekend good for a talk?": ["2026-12-05", "2026-12-06"],
+    "Is the 31st of November fine?": [], "is 5 March good?": ["2027-03-05"], "is 30 Nov ok?": ["2026-11-30"],
+  };
+  for (const [t, want] of Object.entries(cases)) assert.deepEqual(datesIn(t, today), want, t);
+  assert.equal(datesAsked([{ role: "user", text: "We met on 5 March 2019" }], today), null, "a date mentioned in passing isn't a question");
+  assert.deepEqual(datesAsked([{ role: "user", text: "how about 3 Dec for moving in" }], today), { dates: ["2026-12-03"], purpose: "begin" });
+});
+
+test("asking if a date is auspicious checks that date for both people", async () => {
+  const P = "test:u-p:p@example.com:paid", partner = { kind: "person", ...them };
+  const ask = async text => { await post("/api/chart-chat", { chart: you, partner, history: [{ role: "user", text }] }, P); return systems.at(-1); };
+  const s1 = await ask("Is 14 Feb 2027 auspicious for us?");
+  assert.match(s1, /The specific dates they asked about, checked for time together/);
+  assert.match(s1, /2027-02-14 \(Sunday\): (excellent|good|fair|not ideal|avoid); Moon in /);
+  assert.match(s1, /answer for each of those first/);
+  const s2 = await ask("Would 2027-03-06 be a good day to get engaged?");
+  assert.match(s2, /checked for starting something together/);
+  assert.match(s2, /Good days for starting something together/, "an open timing question also gets the best days");
+  // Business and moment pairings never get dates.
+  await post("/api/chart-chat", { chart: you, partner: { kind: "business", ...them }, history: [{ role: "user", text: "Is 14 Feb auspicious?" }] }, P);
+  assert.doesNotMatch(systems.at(-1), /specific dates they asked about/);
 });
