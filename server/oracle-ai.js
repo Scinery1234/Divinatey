@@ -167,6 +167,10 @@ export function partnerChat(ctx, history) {
     "Their chart (calculated, not to be recited):\n" + ctx.you + "\n\n" +
     (ctx.other ? otherLabel + " (calculated, not to be recited):\n" + ctx.other + "\n\n" : "") +
     "The pairing, as calculated:\n" + ctx.pairing + "\n\n" +
+    (ctx.days
+      ? "They asked about timing. " + ctx.days + "\nName a few of the best dates with the main reason for each in plain words, mention any to avoid if relevant, " +
+        "and note this is a simplified reading (for a wedding or big ceremony, a Jyotishi would also check the rising sign and hour).\n\n"
+      : "Don't suggest specific dates or days unless they ask about timing.\n\n") +
     "Answer in plain text (no markdown), warm, honest and grounded, 3-6 sentences, referring to specific factors where it helps and explaining any term in plain words. " +
     "End with one reflective question when it fits. Treat compatibility scores as one traditional lens, never a verdict; never predict break-ups, illness, death or financial outcomes.\n\n" +
     "This is a tool for reflection, not prediction or professional advice. If the person describes a medical, legal or financial decision, " +

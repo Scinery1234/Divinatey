@@ -143,12 +143,24 @@ test("chart chat can talk about the pairing: both charts and the calculated pair
   assert.doesNotMatch(systems.at(-1), /pairing/);
 });
 
-test("good days route is paid-only, and the pairing chat knows the best days", async () => {
-  const body = { chart: you, partner: { kind: "person", ...them }, purpose: "talk", days: 14, from: "2027-01-01" };
-  assert.equal((await post("/api/partner-days", body, "test:u-f3:f3@example.com:free")).body.error, "paid_required");
-  const r = await post("/api/partner-days", body, "test:u-p:p@example.com:paid");
-  assert.equal(r.status, 200);
-  assert.equal(r.body.days.length, 14); assert.equal(r.body.purpose, "talk");
-  await post("/api/chart-chat", { chart: you, partner: { kind: "person", ...them }, history: [{ role: "user", text: "Best days?" }] }, "test:u-p:p@example.com:paid");
-  assert.match(systems.at(-1), /Best days for time together in the next 30 days/);
+test("good days come up in the pairing chat only when asked about timing", async () => {
+  const P = "test:u-p:p@example.com:paid", partner = { kind: "person", ...them };
+  const sys = async (...texts) => {
+    const history = [];
+    texts.forEach((t, i) => { history.push({ role: "user", text: t }); if (i < texts.length - 1) history.push({ role: "assistant", text: "A reply." }); });
+    assert.equal((await post("/api/chart-chat", { chart: you, partner, history }, P)).status, 200);
+    return systems.at(-1);
+  };
+  const plain = await sys("Where do we get along?");
+  assert.doesNotMatch(plain, /Good days for/);
+  assert.match(plain, /Don't suggest specific dates or days unless they ask about timing/);
+  assert.match(await sys("Which days are good for a date night?"), /Good days for time together over the next 30 days/);
+  assert.match(await sys("When should we move in together?"), /Good days for starting something together over the next 30 days/);
+  assert.match(await sys("When can we have the big talk in the next two months?"), /Good days for important conversations over the next 60 days/);
+  assert.match(await sys("What are the best days for us?", "And is the weekend any good?"), /Good days for/, "a follow-up keeps the timing");
+  assert.doesNotMatch(await sys("What are the best days for us?", "Thanks", "How do we handle money?"), /Good days for/, "older asks drop out");
+  // Moments never get good days.
+  await post("/api/chart-chat", { chart: you, partner: { kind: "full_moon" }, history: [{ role: "user", text: "Which days are good?" }] }, P);
+  assert.doesNotMatch(systems.at(-1), /Good days for/);
+  assert.equal((await post("/api/partner-days", { chart: you, partner }, P)).status, 404, "no separate route any more");
 });

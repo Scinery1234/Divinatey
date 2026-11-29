@@ -253,18 +253,35 @@ export function coupleDays(parsed, { from, days = 30, purpose = "together" } = {
   return engine.SYSTEM.partner.days(you, other, { from: start, days: n, purpose, tz: parsed.you.tz });
 }
 
-export function partnerChatContext(parsed) {
+// Good days are offered only when the person asks about timing. These patterns
+// look at their latest message (and the one before, for follow-ups).
+const ASKS_TIMING = /\b(good|best|auspicious|lucky|right|ideal|favou?rable|bad|worst)\s+(day|days|date|dates|time|times|timing|week|weeks)\b|\bwhich (day|days|date|dates|week)\b|\bwhat (day|days|date|dates)\b|\bwhen (should|could|can|is|are|would|do|might)\b|\bmuhurt|\btiming\b|\bdate night\b/i;
+const purposeOf = t => /\b(wedd|marr|engag|propos|move in|moving in|ceremony|start|begin|launch|travel|trip|holiday|commit|sign)/i.test(t) ? "begin"
+  : /\b(talk|conversation|discuss|raise|bring (it|this|that) up|sort (it|this|things) out|argument|apolog)/i.test(t) ? "talk" : "together";
+const rangeOf = t => /\b(three|3) months|\b90 days|this year|next few months/i.test(t) ? 90 : /\b(two|2) months|\b60 days|\bmonths\b/i.test(t) ? 60 : 30;
+export function timingAsked(history) {
+  const asks = (Array.isArray(history) ? history : []).filter(m => m && m.role === "user").slice(-2).map(m => String(m.text || ""));
+  const hit = asks.slice().reverse().find(t => ASKS_TIMING.test(t));
+  return hit ? { purpose: purposeOf(hit), days: rangeOf(hit) } : null;
+}
+
+export function partnerChatContext(parsed, history) {
   const you = chartChatContext(parsed.you);
   const other = parsed.other ? chartChatContext(parsed.other) : null;
   const out = partnerReading(parsed);
   const about = { person: "their chart and another person's", business: "their chart and a business's founding chart" }[parsed.kind]
     || "their chart and a moment in time (" + out.title + ")";
-  // For two people, the chat also knows the best days for time together in the next month.
-  let pairing = out.facts;
-  if (parsed.kind === "person") {
-    const g = coupleDays(parsed, { days: 30, purpose: "together" });
-    const best = g.best.slice(0, 5).map(d => g.days.find(x => x.date === d)).map(x => `${x.date} (${x.weekday}): ${x.band}; ${x.reasons.filter(r => r.tone === "good").map(r => r.text).join(", ")}`);
-    pairing += "\n\nBest days for time together in the next 30 days (simplified muhurta):\n" + (best.join("\n") || "none stand out");
+  // For two people who ask about timing, good days are worked out for what they asked.
+  let days = null;
+  const asked = parsed.kind === "person" && timingAsked(history);
+  if (asked) {
+    const g = coupleDays(parsed, asked);
+    const line = x => `${x.date} (${x.weekday}): ${x.band}; ${x.reasons.map(r => (r.tone === "good" ? "+" : "-") + r.text).join(", ")}`;
+    const best = g.best.map(d => g.days.find(x => x.date === d)).sort((a, b) => a.date.localeCompare(b.date));
+    const avoid = g.days.filter(x => x.band === "avoid").map(x => x.date + " (" + x.reasons.filter(r => r.tone === "hard").map(r => r.text).join(", ") + ")");
+    days = `Good days for ${g.label.toLowerCase()} over the next ${asked.days} days, from ${g.from} (a simplified muhurta read at midday in the asker's time zone: ` +
+      `Tara and Chandra Bala for both, tithi, weekday${asked.purpose === "begin" ? ", marriage nakshatras, Venus/Jupiter combustion, Mercury retrograde" : ""}):\n` +
+      (best.map(line).join("\n") || "No strongly supported days in this stretch.") + "\nDays to avoid: " + (avoid.slice(0, 12).join("; ") || "none");
   }
-  return { voice: you.voice, title: out.title, about, kind: parsed.kind, you: you.facts, other: other && other.facts, pairing, today: you.today };
+  return { voice: you.voice, title: out.title, about, kind: parsed.kind, you: you.facts, other: other && other.facts, pairing: out.facts, days, today: you.today };
 }
