@@ -5,7 +5,7 @@ import { useState } from "react";
 import { T, GRAD } from "../theme.js";
 import { DateFields } from "./DateFields.jsx";
 import { PlacePicker } from "./ChartScreen.jsx";
-import { partnerChart, partnerText, chartErrorText, oracleErrorText } from "../api.js";
+import { partnerChart, partnerText, partnerDays, chartErrorText, oracleErrorText } from "../api.js";
 
 const KINDS = [
   ["person", "🤝", "A person", "Partner, friend or family: the classical Ashtakoota match"],
@@ -46,7 +46,67 @@ function Score({ score }) {
   );
 }
 
-function Result({ out, onRead, text, reading, readError, onAsk }) {
+// Good days for two people: a simplified muhurta over the coming weeks.
+const BAND = { excellent: ["#059669", "excellent"], good: ["#10b981", "good"], fair: [T.gold, "fair"], "not ideal": ["#f59e0b", "not ideal"], avoid: [T.pink, "avoid"] };
+const fmtDay = iso => new Date(iso + "T12:00:00Z").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+function DayCard({ d }) {
+  const [col, label] = BAND[d.band];
+  return (
+    <div data-day={d.date} style={{ border: "1px solid " + T.border, borderLeft: "4px solid " + col, borderRadius: 12, padding: "10px 12px", background: T.bg }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
+        <strong style={{ fontSize: 14, color: T.text }}>{fmtDay(d.date)}</strong>
+        <span style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: col }}>{label}</span>
+      </div>
+      <div style={{ fontSize: 12, color: T.dim, margin: "2px 0 6px" }}>Moon in {d.moon} · {d.tithi}</div>
+      <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 2 }}>
+        {d.reasons.map((r, i) => <li key={i} style={{ fontSize: 12.5, color: T.muted, lineHeight: 1.5 }}><span aria-hidden="true" style={{ color: r.tone === "good" ? "#059669" : T.pink, fontWeight: 800 }}>{r.tone === "good" ? "+ " : "− "}</span>{r.text}</li>)}
+      </ul>
+    </div>
+  );
+}
+function CoupleDays({ chart, pairing }) {
+  const [purpose, setPurpose] = useState("together"), [range, setRange] = useState(30);
+  const [busy, setBusy] = useState(false), [error, setError] = useState(null), [res, setRes] = useState(null), [all, setAll] = useState(false);
+  const find = async () => {
+    setBusy(true); setError(null);
+    try { setRes(await partnerDays(chart, pairing.partner, { purpose, days: range })); setAll(false); }
+    catch (e) { setError(chartErrorText(e)); }
+    setBusy(false);
+  };
+  const best = res ? res.best.map(d => res.days.find(x => x.date === d)).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  return (
+    <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid " + T.border }}>
+      <h4 style={{ fontFamily: "Georgia,serif", fontWeight: 400, fontSize: 19, margin: "0 0 4px", color: T.text }}>Good days for the two of you</h4>
+      <p style={{ fontSize: 12.5, color: T.muted, margin: "0 0 12px", lineHeight: 1.6 }}>A simplified muhurta: the Moon's star and sign for both of you, the lunar day and the weekday, read at midday in your time zone.</p>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
+        <div style={{ flex: "1 1 200px" }}><label style={lbl} htmlFor="dpurpose">For</label>
+          <select id="dpurpose" style={field} value={purpose} onChange={e => setPurpose(e.target.value)}>
+            <option value="together">Time together</option><option value="talk">Important conversations</option><option value="begin">Starting something together</option>
+          </select></div>
+        <div style={{ flex: "0 1 140px" }}><label style={lbl} htmlFor="drange">Over the next</label>
+          <select id="drange" style={field} value={range} onChange={e => setRange(Number(e.target.value))}>
+            <option value={30}>30 days</option><option value={60}>60 days</option><option value={90}>90 days</option>
+          </select></div>
+        <button onClick={find} disabled={busy} style={primary}>{busy ? "searching…" : "find good days ✦"}</button>
+      </div>
+      {error && <p role="alert" style={{ fontSize: 13, color: T.pink, margin: "10px 0 0" }}>{error}</p>}
+      {res && <div style={{ marginTop: 14 }}>
+        <div style={{ ...lbl, color: T.purple }}>Best days for {res.label.toLowerCase()}</div>
+        {best.length ? <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))", gap: 8 }}>{best.map(d => <DayCard key={d.date} d={d} />)}</div>
+          : <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>No strongly supported days in this stretch. Try a longer range or another purpose.</p>}
+        <button className="link-btn" onClick={() => setAll(a => !a)} style={{ fontSize: 12.5, color: T.purple, fontWeight: 600, marginTop: 12 }}>{all ? "hide the other days" : `show all ${res.days.length} days`}</button>
+        {all && <div role="list" aria-label="Every day" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(96px,1fr))", gap: 6, marginTop: 8 }}>
+          {res.days.map(d => <div role="listitem" key={d.date} title={d.reasons.map(r => (r.tone === "good" ? "+ " : "− ") + r.text).join("\n")}
+            style={{ border: "1px solid " + T.border, borderTop: "3px solid " + BAND[d.band][0], borderRadius: 8, padding: "6px 8px", fontSize: 11.5, background: T.surface }}>
+            <div style={{ fontWeight: 700, color: T.text }}>{fmtDay(d.date)}</div><div style={{ color: BAND[d.band][0], fontWeight: 700 }}>{BAND[d.band][1]}</div></div>)}
+        </div>}
+        <p style={{ fontSize: 11, color: T.dim, margin: "10px 0 0", lineHeight: 1.6 }}>For a wedding or other big ceremony, a Jyotishi will also check the rising sign and hour of the day itself.</p>
+      </div>}
+    </div>
+  );
+}
+
+function Result({ out, onRead, text, reading, readError, onAsk, chart, pairing }) {
   return (
     <div style={{ marginTop: 16 }}>
       <h4 style={{ fontFamily: "Georgia,serif", fontWeight: 400, fontSize: 19, margin: "0 0 4px", color: T.text }}>{out.title}</h4>
@@ -72,6 +132,7 @@ function Result({ out, onRead, text, reading, readError, onAsk }) {
         {onAsk && <button onClick={onAsk} style={{ ...primary, background: "none", color: T.purple, border: "1px solid " + T.purple + "66", marginLeft: text ? 0 : 8, marginTop: text ? 12 : 0 }}>ask about this ✦</button>}
         {readError && <p role="alert" style={{ fontSize: 13, color: T.pink, margin: "8px 0 0" }}>{readError}</p>}
       </div>
+      {out.kind === "person" && pairing && <CoupleDays key={JSON.stringify(pairing)} chart={chart} pairing={pairing} />}
     </div>
   );
 }
@@ -162,7 +223,7 @@ export function PartnerPanel({ chart, allowed, signedOut, onUpgrade, onResult, o
         </form>}
         {busy && lunation && <p role="status" style={{ fontSize: 13, color: T.dim, margin: "12px 0 0" }}>finding the {kind === "new_moon" ? "New" : "Full"} Moon…</p>}
         {error && <p role="alert" style={{ fontSize: 13, color: T.pink, margin: "12px 0 0" }}>{error}</p>}
-        {out && <Result out={out} onRead={readIt} text={text} reading={reading} readError={readError} onAsk={onAsk} />}
+        {out && <Result out={out} onRead={readIt} text={text} reading={reading} readError={readError} onAsk={onAsk} chart={chart} pairing={sent} />}
       </>}
     </section>
   );

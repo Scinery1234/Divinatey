@@ -3,7 +3,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { spawn } from "node:child_process";
-import { parsePartnerInput, partnerReading, partnerTables, ChartInputError } from "../server/astro.js";
+import { parsePartnerInput, partnerReading, partnerTables, coupleDays, ChartInputError } from "../server/astro.js";
 
 const you = { system: "vedic", name: "Ava Quill", date: "1990-07-15", time: "14:30", tz: "Australia/Sydney", lat: -33.87, lon: 151.21 };
 const them = { name: "Zebedee", date: "1988-02-01", time: "08:00", tz: "Europe/London", lat: 51.5, lon: -0.12 };
@@ -61,6 +61,24 @@ test("moments on any date: the first lunation on or after it, or the sky at a ch
   assert.ok(day.sections[0].rows.some(r => r.label === "Tithi"));
   assert.throws(() => parsePartnerInput({ chart: you, partner: { kind: "date" } }), /invalid date/);
   assert.throws(() => parsePartnerInput({ chart: you, partner: { kind: "full_moon", date: "1700-01-01" } }), /invalid date/);
+});
+
+test("good days for a couple: one entry per day, Chandrashtama for either rules a day out, best days are good or better", () => {
+  const p = parsePartnerInput({ chart: you, partner: { kind: "person", ...them } });
+  for (const purpose of ["together", "talk", "begin"]) {
+    const g = coupleDays(p, { from: "2026-12-01", days: 30, purpose });
+    assert.equal(g.days.length, 30);
+    assert.equal(g.days[0].date, "2026-12-01"); assert.equal(g.days[29].date, "2026-12-30");
+    g.days.filter(d => d.reasons.some(r => /Chandrashtama/.test(r.text))).forEach(d => assert.equal(d.band, "avoid"));
+    g.best.forEach(date => assert.ok(["good", "excellent"].includes(g.days.find(d => d.date === date).band)));
+    assert.ok(g.best.length <= 8);
+  }
+  const begin = coupleDays(p, { from: "2026-12-01", days: 30, purpose: "begin" });
+  assert.ok(begin.days.some(d => d.reasons.some(r => /classical nakshatra for unions/.test(r.text))));
+  // Weekday is read in the asker's timezone: 1 Dec 2026 is a Tuesday in Sydney.
+  assert.equal(begin.days[0].weekday, "Tuesday");
+  assert.throws(() => coupleDays(p, { days: 400 }), /invalid range/);
+  assert.throws(() => coupleDays(parsePartnerInput({ chart: you, partner: { kind: "new_moon" } }), {}), /person partner/);
 });
 
 test("names never reach the prompt; bad input is refused", () => {
@@ -123,4 +141,14 @@ test("chart chat can talk about the pairing: both charts and the calculated pair
   // Without a partner it's the ordinary chart chat.
   await post("/api/chart-chat", { chart: you, history }, "test:u-p:p@example.com:paid");
   assert.doesNotMatch(systems.at(-1), /pairing/);
+});
+
+test("good days route is paid-only, and the pairing chat knows the best days", async () => {
+  const body = { chart: you, partner: { kind: "person", ...them }, purpose: "talk", days: 14, from: "2027-01-01" };
+  assert.equal((await post("/api/partner-days", body, "test:u-f3:f3@example.com:free")).body.error, "paid_required");
+  const r = await post("/api/partner-days", body, "test:u-p:p@example.com:paid");
+  assert.equal(r.status, 200);
+  assert.equal(r.body.days.length, 14); assert.equal(r.body.purpose, "talk");
+  await post("/api/chart-chat", { chart: you, partner: { kind: "person", ...them }, history: [{ role: "user", text: "Best days?" }] }, "test:u-p:p@example.com:paid");
+  assert.match(systems.at(-1), /Best days for time together in the next 30 days/);
 });

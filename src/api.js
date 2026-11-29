@@ -52,6 +52,7 @@ export const askChart = (chart, history, pairing) =>
   call("POST", "/api/chart-chat", { chart, ...(pairing ? { partner: pairing.partner, role: pairing.role } : {}),
     history: history.map(m => ({ role: m.role, text: m.text })) }, true);
 export const partnerChart = (chart, partner, role) => call("POST", "/api/partner", { chart, partner, role }, true);
+export const partnerDays = (chart, partner, opts) => call("POST", "/api/partner-days", { chart, partner, ...opts }, true);
 export const partnerText = (chart, partner, role) => call("POST", "/api/partner-reading", { chart, partner, role }, true);
 export const explainChart = (chart, tab, item) => call("POST", "/api/chart-explain", { chart, tab, item }, true);
 export const chartReading = (chart, section, technical) => call("POST", "/api/chart-reading", { chart, section, technical }, true);

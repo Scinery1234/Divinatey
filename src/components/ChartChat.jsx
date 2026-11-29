@@ -23,7 +23,7 @@ const PAIR_PLACEHOLDER = { person: "ask about the two of you…", business: "ask
   full_moon: "ask about this Full Moon…", date: "ask about this day…", year: "ask about this year…" };
 // Starting questions for each kind of pairing.
 const PAIR_QUESTIONS = {
-  person: ["Where do we naturally get along?", "What might cause friction, and how can we handle it?", "How can we support each other right now?"],
+  person: ["Where do we naturally get along?", "What might cause friction, and how can we handle it?", "Which days this month suit time together?"],
   business: ["Is this business a good fit for me?", "Where might it strain me?", "How do I work with it at its best?"],
   new_moon: ["What should I begin at this New Moon?", "What intention fits this New Moon for me?", "Where in my life does it land?"],
   full_moon: ["What is this Full Moon bringing to light for me?", "What's ready to be released?", "How should I spend that day?"],

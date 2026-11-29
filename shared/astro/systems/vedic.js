@@ -511,6 +511,60 @@ function partnerDay(A,opts){
       'Write 180–260 words in second person: the day’s tone for them, what it favours, what to handle gently, and one simple suggestion. No headings or lists.\n\n'+facts};
 }
 
+// ─── Good days for a couple (a simplified muhurta) ──────────────────────────
+// Each day is read at midday in the asker's timezone: Tara Bala and Chandra Bala
+// for both people (Chandrashtama for either rules a day out), the tithi (Rikta
+// tithis and Amavasya avoided), the weekday, and per purpose the classical
+// marriage nakshatras, Venus/Jupiter combustion and Mercury retrograde.
+// Not a full muhurta: no Lagna shuddhi or hora.
+const CHANDRA_GOOD=new Set([1,3,6,7,10,11]);
+const RIKTA=new Set([4,9,14]);
+const VIVAHA_NAK=new Set([3,4,9,11,12,14,16,18,20,25,26]); // Rohini, Mrigashira, Magha, U.Phalguni, Hasta, Swati, Anuradha, Mula, U.Ashadha, U.Bhadrapada, Revati
+const DAY_PURPOSES={
+  together:{label:'Time together',goodDays:[5,1,3,4],hardDays:[2,6],about:'dates, closeness and simply enjoying each other'},
+  talk:{label:'Important conversations',goodDays:[3,4,1],hardDays:[2,6],about:'honest talks, plans and clearing the air'},
+  begin:{label:'Starting something together',goodDays:[1,3,4,5],hardDays:[2,6,0],about:'moving in, travel, a commitment or ceremony'},
+};
+const WEEKDAY=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const weekdayIn=(d,tz)=>{try{return WEEKDAY.indexOf(new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'long'}).format(d));}catch(e){return d.getUTCDay();}};
+const combust=(g,d,orb)=>{const x=Math.abs(norm(sidLon(g,d)-sidLon('Sun',d)));return Math.min(x,360-x)<orb;};
+function coupleDay(A,B,date,tz,purpose){
+  const P=DAY_PURPOSES[purpose],d=toUTC(date,'12:00',tz);
+  const mo=sidLon('Moon',d),su=sidLon('Sun',d),ti=Math.floor(norm(mo-su)/12),nk=nakOf(mo);
+  const reasons=[];let score=0,blocked=false;
+  const add=(pts,text,tone)=>{score+=pts;reasons.push({text,tone});};
+  [[A,'you'],[B,'them']].forEach(([c,who])=>{
+    const t=taraIdx(c.G.Moon.nak.i,nk.i),h=houseFromMoon(c,mo);
+    if(h===8){blocked=true;add(-10,`Chandrashtama for ${who} (the Moon 8th from ${who==='you'?'your':'their'} Moon)`,'hard');}
+    else if(CHANDRA_GOOD.has(h))add(1,`Moon well placed for ${who} (${ORD(h)} from ${who==='you'?'your':'their'} Moon)`,'good');
+    if(BAD_TARA.has(t))add(-3,`${TARA[t]} tara for ${who}`,'hard');
+    else if(t!==0)add(2,`${TARA[t]} tara for ${who}`,'good');
+  });
+  const paksha=ti<15?'Shukla':'Krishna',tnum=ti%15+1,tname=ti===14?'Purnima':ti===29?'Amavasya':TITHI[ti%15];
+  if(ti===29){add(-4,'Amavasya (New Moon day)','hard');}
+  else if(RIKTA.has(tnum))add(-2,`${tname}, a Rikta (empty) tithi`,'hard');
+  if(paksha==='Shukla'&&ti!==29)add(1,'waxing Moon (Shukla paksha)','good');
+  if(ti===14&&purpose==='together')add(1,'Purnima, the Full Moon','good');
+  const wd=weekdayIn(d,tz);
+  if(P.goodDays.includes(wd))add(1,`${WEEKDAY[wd]} suits ${P.label.toLowerCase()}`,'good');
+  else if(P.hardDays.includes(wd))add(-1,`${WEEKDAY[wd]} is traditionally less favoured for this`,'hard');
+  if(purpose==='begin'){
+    if(VIVAHA_NAK.has(nk.i))add(2,`${nk.name}, a classical nakshatra for unions`,'good');
+    if(combust('Venus',d,10))add(-3,'Venus combust (too close to the Sun)','hard');
+    if(combust('Jupiter',d,11))add(-3,'Jupiter combust (too close to the Sun)','hard');
+  }
+  if((purpose==='talk'||purpose==='begin')&&isRetro('Mercury',d,sidLon))add(-1,'Mercury retrograde','hard');
+  const band=blocked||score<=-4?'avoid':score<0?'not ideal':score>=6?'excellent':score>=3?'good':'fair';
+  return{date,weekday:WEEKDAY[wd],score,band,moon:`${RASHI[signIdx(mo)]} · ${nk.name}`,tithi:`${paksha} ${tname}`,reasons};
+}
+function coupleDays(A,B,opts){
+  const purpose=DAY_PURPOSES[opts.purpose]?opts.purpose:'together',tz=opts.tz,out=[];
+  const start=new Date(opts.from+'T12:00:00Z');
+  for(let i=0;i<opts.days;i++){const day=new Date(+start+i*DAY_MS).toISOString().slice(0,10);out.push(coupleDay(A,B,day,tz,purpose));}
+  const best=out.filter(x=>x.band==='excellent'||x.band==='good').sort((a,b)=>b.score-a.score||a.date.localeCompare(b.date)).slice(0,8).map(x=>x.date);
+  return{purpose,label:DAY_PURPOSES[purpose].label,about:DAY_PURPOSES[purpose].about,from:opts.from,days:out,best};
+}
+
 const partner={
   kinds:['person','business','new_moon','full_moon','date','year'],
   // you, other: computed charts (other only for person/business). opts: {role, year, lat, lon, tz, now}
@@ -519,6 +573,9 @@ const partner={
     if(kind==='business')return partnerBusiness(you,other);
     return partnerMoment(you,kind,opts);
   },
+  // Good days for two people: opts {from 'YYYY-MM-DD', days, purpose, tz}.
+  days:coupleDays,
+  purposes:Object.fromEntries(Object.entries(DAY_PURPOSES).map(([k,v])=>[k,v.label])),
   tables:{YONI_PTS,VASHYA_PTS,GANA_PTS,YONI_OF,GANA_OF,ashtakoota},
 };
 

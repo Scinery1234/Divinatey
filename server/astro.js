@@ -241,11 +241,30 @@ export const partnerTables = system => engines[system].SYSTEM.partner.tables;
 // What the chart chat is told about a pairing: your chart, the other chart (a
 // person or business; moments have none), and the calculated pairing facts.
 // Facts only, never the written partner reading; names stripped.
+// Good days for two people (a person partner), over the coming days.
+export function coupleDays(parsed, { from, days = 30, purpose = "together" } = {}) {
+  if (parsed.kind !== "person") throw new ChartInputError("good days need a person partner");
+  const n = Number(days);
+  if (!Number.isInteger(n) || n < 7 || n > 90) throw new ChartInputError("invalid range");
+  const start = from || new Intl.DateTimeFormat("en-CA", { timeZone: parsed.you.tz }).format(new Date());
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || start < "1900-01-01" || start > "2199-12-31") throw new ChartInputError("invalid date");
+  const { engine, chart: you } = computeChart(forAI(parsed.you));
+  const other = computeChart(forAI(parsed.other)).chart;
+  return engine.SYSTEM.partner.days(you, other, { from: start, days: n, purpose, tz: parsed.you.tz });
+}
+
 export function partnerChatContext(parsed) {
   const you = chartChatContext(parsed.you);
   const other = parsed.other ? chartChatContext(parsed.other) : null;
   const out = partnerReading(parsed);
   const about = { person: "their chart and another person's", business: "their chart and a business's founding chart" }[parsed.kind]
     || "their chart and a moment in time (" + out.title + ")";
-  return { voice: you.voice, title: out.title, about, kind: parsed.kind, you: you.facts, other: other && other.facts, pairing: out.facts, today: you.today };
+  // For two people, the chat also knows the best days for time together in the next month.
+  let pairing = out.facts;
+  if (parsed.kind === "person") {
+    const g = coupleDays(parsed, { days: 30, purpose: "together" });
+    const best = g.best.slice(0, 5).map(d => g.days.find(x => x.date === d)).map(x => `${x.date} (${x.weekday}): ${x.band}; ${x.reasons.filter(r => r.tone === "good").map(r => r.text).join(", ")}`);
+    pairing += "\n\nBest days for time together in the next 30 days (simplified muhurta):\n" + (best.join("\n") || "none stand out");
+  }
+  return { voice: you.voice, title: out.title, about, kind: parsed.kind, you: you.facts, other: other && other.facts, pairing, today: you.today };
 }

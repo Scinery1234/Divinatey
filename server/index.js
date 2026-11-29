@@ -11,7 +11,7 @@ import { freeChartLimit } from "./free-limit.js";
 import { createStore, SLOTS } from "./store.js";
 import { createBilling, BillingError } from "./billing.js";
 import { securityHeaders } from "./headers.js";
-import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext } from "./astro.js";
+import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, coupleDays } from "./astro.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, "..", "dist");
@@ -566,6 +566,16 @@ app.post("/api/partner", chartLimit, premiumAccess, (req, res) => {
   if (!r) return;
   const { prompt, facts, ...shown } = r.out;
   res.json(shown);
+});
+// Good days for the two of you (person partners), over 7–90 days from a date.
+app.post("/api/partner-days", chartLimit, premiumAccess, (req, res) => {
+  try {
+    const b = req.body || {};
+    res.json(coupleDays(parsePartnerInput(b), { from: b.from, days: b.days, purpose: b.purpose }));
+  } catch (err) {
+    if (err instanceof ChartInputError) return res.status(400).json({ error: err.message });
+    sendError(res, err);
+  }
 });
 app.post("/api/partner-reading", explainLimit, premiumAccess, (req, res) => {
   const r = partnerFrom(req, res);
