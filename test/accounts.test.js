@@ -148,5 +148,5 @@ test("security headers on pages and API", async () => {
 });
 
 test("health check reports the chart server", async () => {
-  assert.deepEqual((await call("GET", "/api/health")).body, { ok: true, charts: true });
+  assert.deepEqual((await call("GET", "/api/health")).body, { ok: true, charts: true, database: { ok: true, missingMigrations: [] } });
 });
