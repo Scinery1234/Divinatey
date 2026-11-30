@@ -9,6 +9,17 @@ import { createClient } from "@supabase/supabase-js";
 import { createVault, withVault } from "./vault.js";
 
 const SLOTS = [1, 2];
+// What each migration adds, checked at startup so a missing one is reported plainly.
+const SCHEMA = [
+  ["0001_accounts_and_charts.sql", "profiles", "id, plan"], ["0001_accounts_and_charts.sql", "charts", "user_id"],
+  ["0001_accounts_and_charts.sql", "free_chart_usage", "day"], ["0002_linked_questions.sql", "linked_questions", "user_id"],
+  ["0003_billing.sql", "profiles", "subscription_id, extra_questions"], ["0003_billing.sql", "stripe_events", "id"],
+  ["0005_free_accounts_and_history.sql", "account_usage", "user_id"], ["0005_free_accounts_and_history.sql", "readings", "user_id"],
+  ["0006_chart_chats.sql", "chart_chats", "user_id"],
+];
+// A database error caused by a migration that hasn't been run.
+export const isMissingSchema = err => !!err && (["42P01", "42703", "PGRST205", "PGRST204"].includes(err.code) ||
+  /does not exist|Could not find the (table|.*column)/i.test(err.message || ""));
 const PROFILE_FIELDS = "plan, plan_renews_at, stripe_customer_id, subscription_id, subscription_status, billing_interval, cancel_at_period_end, extra_questions";
 const EMPTY_PROFILE = { plan: "free", plan_renews_at: null, stripe_customer_id: null, subscription_id: null, subscription_status: null,
   billing_interval: null, cancel_at_period_end: false, extra_questions: 0 };
@@ -20,6 +31,15 @@ function supabaseStore(url, serviceKey) {
 
   return {
     accounts: true,
+    // Which migrations haven't been run: each table (or column) that's missing.
+    async checkSchema() {
+      const missing = [];
+      for (const [migration, table, cols] of SCHEMA) {
+        const { error } = await sb.from(table).select(cols).limit(0);
+        if (error) missing.push({ migration, table, error: error.message });
+      }
+      return missing;
+    },
     async getUser(token) {
       const { data, error } = await sb.auth.getUser(token);
       if (error || !data || !data.user) return null;

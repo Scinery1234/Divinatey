@@ -117,6 +117,7 @@ export function oracleErrorText(err) {
     if (err.code === "internal") return "Something went wrong on our side. Try again in a moment. (Error 500)";
     if (err.code === "signed_out") return "Create a free account (or sign in) to chat with the oracle.";
     if (err.code === "paid_required") return "That's part of the paid plan.";
+    if (err.code === "setup_needed") return "The oracle can't answer while the site's database setup is unfinished. (Site owner: run the Supabase migrations; /api/health lists which.)";
     if (err.code === "chat_limit") return "You've used this week's free questions. They come back on Monday, or go unlimited with the paid plan.";
     if (err.code === "reading_limit") return "Your free chart reading this week has gone to another chart. It resets on Monday, or the paid plan opens every chart.";
     if (err.code === "question_limit") return "You've asked this week's 5 questions with your charts linked. Unlink your charts to keep chatting, come back next week, or ask anyway for $5.";

@@ -354,7 +354,12 @@ export function AccountScreen({ auth, onOpenChart, onOpenReading, onOpenChat, in
         <h2 style={h2}>Your account</h2>
         <p style={{ fontSize: 13, color: T.muted, margin: 0 }}>{auth.session.user.email}</p>
       </div>
-      {!me ? <p style={{ color: T.dim, margin: 0 }} role="status">Loading your plan…</p> : <>
+      {!me && auth.meError ? <div style={{ display: "grid", gap: 8 }}>
+          <Notice kind="error">{auth.meError === "setup_needed" ? "Your account details can't load because the site's database setup isn't finished. (Site owner: run the Supabase migrations; /api/health lists which.)"
+            : auth.meError === "network" || auth.meError === "timeout" ? "Couldn't reach Divinatey to load your plan. Check your connection." : "Your plan couldn't be loaded just now."}</Notice>
+          <div><button style={ghostBtn} onClick={auth.refreshMe}>Try again</button></div>
+        </div>
+      : !me ? <p style={{ color: T.dim, margin: 0 }} role="status">Loading your plan…</p> : <>
         <BillingPanel me={me} refreshMe={auth.refreshMe} />
         <FreeAllowance free={me.free} />
         <SavedCharts me={me} onOpen={onOpenChart} onChanged={auth.refreshMe} />

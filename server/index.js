@@ -8,7 +8,7 @@ import { getQuantumSeed } from "./seed.js";
 import { interpretReading, chat, chartChat, partnerChat, writeText, linkedChat, OracleRefusal } from "./oracle-ai.js";
 import { rateLimit } from "./rate-limit.js";
 import { freeChartLimit } from "./free-limit.js";
-import { createStore, SLOTS } from "./store.js";
+import { createStore, SLOTS, isMissingSchema } from "./store.js";
 import { createBilling, BillingError } from "./billing.js";
 import { securityHeaders } from "./headers.js";
 import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, chatIdentity } from "./astro.js";
@@ -89,11 +89,29 @@ function sendError(res, err) {
     console.error("Anthropic API error", err.status, err.message);
     return res.status(502).json({ error: "upstream", reason: upstreamReason(err), status: err.status || null });
   }
+  if (isMissingSchema(err)) {
+    console.error("Database table or column missing — run the Supabase migrations (see /api/health):", err.message);
+    return res.status(503).json({ error: "setup_needed" });
+  }
   console.error(err);
   return res.status(500).json({ error: "internal" });
 }
 
-app.get("/api/health", (req, res) => res.json({ ok: true, charts: true }));
+// Missing migrations, checked at startup (and on request) so they're easy to spot.
+let schemaMissing = [];
+async function checkSchema() {
+  if (!store.checkSchema) return [];
+  try {
+    schemaMissing = await store.checkSchema();
+    if (schemaMissing.length) console.error("Supabase migrations not run yet: " + [...new Set(schemaMissing.map(m => m.migration))].join(", ") +
+      ". Run them in order in the Supabase SQL editor (supabase/migrations/).");
+  } catch (err) { console.error("Couldn't check the database:", err.message || err); }
+  return schemaMissing;
+}
+app.get("/api/health", async (req, res) => {
+  const missing = store.accounts ? await checkSchema() : [];
+  res.json({ ok: true, charts: true, database: store.accounts ? { ok: !missing.length, missingMigrations: [...new Set(missing.map(m => m.migration))] } : "off" });
+});
 
 app.post("/api/draw", async (req, res) => {
   const { seed, source } = await getQuantumSeed();
@@ -204,12 +222,17 @@ app.post("/api/chat", aiLimit, chatAccess, async (req, res) => {
   if (!charts.length) {
     try {
       let chats = null;
-      if (req.freeChat) {
-        const used = await store.usageKeys(req.user.id, weekStart(), "chat");
-        if (used.size >= FREE_CHATS) return res.status(429).json({ error: "chat_limit", used: used.size, max: FREE_CHATS });
+      // Free accounts' weekly count. If its table hasn't been created yet, chat
+      // still works (uncounted) and the log says which migration to run.
+      let counting = !!req.freeChat;
+      if (counting) {
+        try {
+          const used = await store.usageKeys(req.user.id, weekStart(), "chat");
+          if (used.size >= FREE_CHATS) return res.status(429).json({ error: "chat_limit", used: used.size, max: FREE_CHATS });
+        } catch (err) { if (!isMissingSchema(err)) throw err; console.error("Free chat count unavailable (run migration 0005):", err.message); counting = false; }
       }
       const reply = await chat(reading, synth, trimmed, interp, memory);
-      if (req.freeChat) {
+      if (counting) {
         await store.recordUse(req.user.id, weekStart(), "chat", crypto.randomUUID());
         chats = { used: (await store.usageKeys(req.user.id, weekStart(), "chat")).size, max: FREE_CHATS };
       }
@@ -320,11 +343,14 @@ app.get("/api/config", (req, res) => {
 app.get("/api/me", accountLimit, identify, requireUser, async (req, res) => {
   try {
     const p = await store.getProfile(req.user.id, req.user);
-    const asked = await store.linkedSeeds(req.user.id, weekStart());
+    // Counts come from tables added by later migrations: if one is missing, the
+    // account page still loads (without that count) and the log says what to run.
+    const tolerant = async (fn, fallback) => { try { return await fn(); } catch (err) { if (!isMissingSchema(err)) throw err; console.error("Missing table:", err.message); return fallback; } };
+    const asked = await tolerant(() => store.linkedSeeds(req.user.id, weekStart()), new Set());
     const paid = req.user.plan === "paid";
     const free = paid ? null : {
-      chats: { used: (await store.usageKeys(req.user.id, weekStart(), "chat")).size, max: FREE_CHATS },
-      chartReadings: { used: (await store.usageKeys(req.user.id, weekStart(), "chart_reading")).size, max: FREE_CHART_READINGS },
+      chats: { used: (await tolerant(() => store.usageKeys(req.user.id, weekStart(), "chat"), new Set())).size, max: FREE_CHATS },
+      chartReadings: { used: (await tolerant(() => store.usageKeys(req.user.id, weekStart(), "chart_reading"), new Set())).size, max: FREE_CHART_READINGS },
     };
     res.json({
       email: req.user.email, plan: req.user.plan, slots: paid ? SLOTS.length : 1, charts: await store.listCharts(req.user.id), free,
@@ -661,4 +687,5 @@ app.listen(PORT, () => {
   console.log("Divinatey listening on http://localhost:" + PORT);
   // Build the place index now so the first birth-place search is instant.
   setImmediate(() => { const t = Date.now(); warmPlaces(); console.log("Place index ready in " + (Date.now() - t) + " ms"); });
+  if (store.accounts) checkSchema();
 });
