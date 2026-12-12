@@ -1,7 +1,7 @@
 // Partner readings (paid): your chart beside another person, a business, or a
 // moment (the next New or Full Moon, or a year). The server calculates; the
 // written reading is a separate, optional step.
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { T, GRAD } from "../theme.js";
 import { DateFields } from "./DateFields.jsx";
 import { PlacePicker } from "./ChartScreen.jsx";
@@ -78,7 +78,7 @@ function Result({ out, onRead, text, reading, readError, onAsk }) {
 
 // onResult({kind, title, partner, role}) reports the pairing on screen, so the
 // chat below can talk about it; onAsk opens that conversation.
-export function PartnerPanel({ chart, allowed, signedOut, onUpgrade, onResult, onAsk }) {
+export function PartnerPanel({ chart, allowed, signedOut, onUpgrade, onResult, onAsk, restore }) {
   const [kind, setKind] = useState(null);
   const [date, setDate] = useState(""), [time, setTime] = useState("12:00"), [place, setPlace] = useState(null);
   const [role, setRole] = useState("");
@@ -92,18 +92,34 @@ export function PartnerPanel({ chart, allowed, signedOut, onUpgrade, onResult, o
   const lunation = kind === "new_moon" || kind === "full_moon";
   const needsChart = kind === "person" || kind === "business";
 
-  const run = async k => {
+  // Reopening a kept chat: fill in the partner it was about and calculate again.
+  useEffect(() => {
+    if (!restore || !restore.partner || !allowed) return;
+    const p = restore.partner;
+    setKind(p.kind);
+    if (p.kind === "person" || p.kind === "business") {
+      setDate(p.date); setTime(p.time || "12:00");
+      setPlace({ label: p.place || (p.tz || "").replace(/_/g, " "), tz: p.tz, lat: p.lat, lon: p.lon });
+      if (p.kind === "person") setRole(restore.role || "");
+    }
+    if (p.date && (p.kind === "new_moon" || p.kind === "full_moon" || p.kind === "date")) { setMdate(p.date); if (p.time) setMtime(p.time); }
+    if (p.year) setYear(p.year);
+    run(p.kind, p, restore.role || "");
+  }, [restore]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const run = async (k, given, givenRole) => {
     const which = k || kind;
-    const partner = which === "year" ? { kind: which, year: Number(year) }
-      : (which === "person" || which === "business") ? { kind: which, date, time, tz: place && place.tz, lat: place && place.lat, lon: place && place.lon }
+    const partner = given ? given : which === "year" ? { kind: which, year: Number(year) }
+      : (which === "person" || which === "business") ? { kind: which, date, time, tz: place && place.tz, lat: place && place.lat, lon: place && place.lon, place: place && place.label }
       : which === "date" ? { kind: which, date: mdate, time: mtime }
       : { kind: which, ...(mdate && mdate !== today ? { date: mdate } : {}) };     // a lunation: the next one, or the first after a chosen date
-    if (which === "date" && !mdate) return setError("Choose a date.");
-    if ((which === "person" || which === "business") && (!date || !place)) return setError("Enter a date and choose a place.");
+    if (!given && which === "date" && !mdate) return setError("Choose a date.");
+    if (!given && (which === "person" || which === "business") && (!date || !place)) return setError("Enter a date and choose a place.");
+    const who = which === "person" ? (givenRole !== undefined ? givenRole : role) : "";
     setBusy(true); setError(null); setOut(null); setText(null); setReadError(null);
     try {
-      const res = await partnerChart(chart, partner, which === "person" ? role : "");
-      const pairing = { partner, role: which === "person" ? role : "" };
+      const res = await partnerChart(chart, partner, who);
+      const pairing = { partner, role: who };
       setOut(res); setSent(pairing);
       onResult && onResult({ kind: which, title: res.title, ...pairing });
     }

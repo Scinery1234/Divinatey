@@ -26,12 +26,12 @@ export const accountRedirect = () => window.location.origin + href("account");
 
 // {ready, enabled, session, me, recovery, refreshMe, signOut, client}
 export function useAuth() {
-  const [state, setState] = useState({ ready: false, enabled: false, session: null, me: null, recovery: false });
+  const [state, setState] = useState({ ready: false, enabled: false, session: null, me: null, meError: null, recovery: false });
   const [client, setClient] = useState(null);
 
   const refreshMe = useCallback(async () => {
-    try { const me = await getMe(); setState(s => ({ ...s, me })); }
-    catch (e) { setState(s => ({ ...s, me: null })); }
+    try { const me = await getMe(); setState(s => ({ ...s, me, meError: null })); }
+    catch (e) { setState(s => ({ ...s, me: null, meError: e && e.code || "error" })); }
   }, []);
 
   useEffect(() => {

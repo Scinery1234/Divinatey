@@ -92,7 +92,7 @@ If a request is declined on policy grounds, it's automatically retried on Anthro
 
 Accounts are optional: drawing and free charts work without them. With Supabase configured, people can sign up with email and password or use a magic link, reset their password, and (on the paid plan) save two charts.
 
-1. Create a Supabase project and run the files in `supabase/migrations/` in order (0001 to 0006) in the SQL editor. 0004 lets saved charts use Numerology; 0005 adds free-account allowances and kept readings; 0006 counts preview usage.
+1. Create a Supabase project and run the files in `supabase/migrations/` in order (0001 to 0007) in the SQL editor. 0004 lets saved charts use Numerology; 0005 adds free-account allowances and kept readings; 0006 keeps paid accounts' chart and partner chats; 0007 counts preview usage.
 2. In **Authentication → URL Configuration**, set the Site URL to your domain and add `https://<your-domain>/account` to the redirect URLs. Sign-in links, confirmations and password resets land there.
 3. In **Authentication → Providers → Email**, keep email confirmation on, set the minimum password length to 8 and turn on leaked-password protection.
 4. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `FREE_LIMIT_SECRET` on the server.
@@ -133,7 +133,7 @@ Changing the linked charts (adding, removing, editing or unlinking) re-answers t
 
 ## Paid preview
 
-Until payments are switched on, every paid feature is open under `/preview` to anyone with the preview password, set in `PREVIEW_PASSWORD` on the server. There's no default (this repository is public), so until it's set the preview can't be opened. The password is exchanged at `POST /api/preview/unlock` for a signed token that lasts 30 days in that browser; without it, preview requests get `401 preview_locked` and the page shows the password screen. Every preview use is counted per day and feature (readings, chats, charts, explanations, partner readings, correct and wrong passwords, and devices) in the `preview_usage` table (run `supabase/migrations/0006_preview_usage.sql`; without Supabase the counts are in memory). See them at `/preview/usage`, which also needs the password.
+Until payments are switched on, every paid feature is open under `/preview` to anyone with the preview password, set in `PREVIEW_PASSWORD` on the server. There's no default (this repository is public), so until it's set the preview can't be opened. The password is exchanged at `POST /api/preview/unlock` for a signed token that lasts 30 days in that browser; without it, preview requests get `401 preview_locked` and the page shows the password screen. Every preview use is counted per day and feature (readings, chats, charts, explanations, partner readings, correct and wrong passwords, and devices) in the `preview_usage` table (run `supabase/migrations/0007_preview_usage.sql`; without Supabase the counts are in memory). See them at `/preview/usage`, which also needs the password.
 
 Under `/preview` (for example `/preview/natal`): no daily chart limit, chat with the oracle without an account, and saving charts when signed in. The main site stays on the free tier. The app sends an `X-Paid-Preview: 1` header from `/preview` pages and the server honours it while `PAID_PREVIEW` isn't `0`. Preview chat has its own per-IP limit (`PREVIEW_CHAT_PER_10MIN`, 20). If accounts are on, add `https://<your-domain>/preview/account` to Supabase's redirect URLs too.
 

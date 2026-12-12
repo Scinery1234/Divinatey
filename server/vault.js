@@ -60,6 +60,11 @@ export function withVault(store, vault) {
     const data = vault.open(userId, "reading:" + row.seed, row.data);
     return data ? { ...row, data } : null;
   };
+  const openChat = (userId, row) => {
+    if (!sealed(row.data)) return row;
+    const data = vault.open(userId, "chat:" + row.key, row.data);
+    return data ? { ...row, data } : null;
+  };
   return {
     ...store,
     async saveChart(userId, slot, chart) {
@@ -76,6 +81,17 @@ export function withVault(store, vault) {
     },
     async listReadings(userId, limit) {
       return (await store.listReadings(userId, limit)).map(row => openRow(userId, row)).filter(Boolean);
+    },
+    // Chart chats too, bound to their key.
+    async saveChat(userId, key, data) {
+      return store.saveChat(userId, key, vault.seal(userId, "chat:" + key, data));
+    },
+    async getChat(userId, key) {
+      const row = await store.getChat(userId, key);
+      return row && openChat(userId, row);
+    },
+    async listChats(userId, limit) {
+      return (await store.listChats(userId, limit)).map(row => openChat(userId, row)).filter(Boolean);
     },
     async listCharts(userId) {
       return (await store.listCharts(userId)).map(row => {

@@ -1,5 +1,5 @@
 -- Divinatey: usage counts for the password-protected paid preview (/preview).
--- Run after 0001–0005 in the Supabase SQL editor.
+-- Run after 0001–0006 in the Supabase SQL editor.
 -- One row per UTC day and feature (interpret, chat, chart, chart-reading, …),
 -- plus 'unlock' (correct password), 'unlock_failed' and 'visitor' (a device's
 -- first preview request of the day). Counts only: no IPs, accounts or content.
