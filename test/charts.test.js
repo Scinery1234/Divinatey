@@ -9,7 +9,7 @@ before(async () => {
   const port = 19000 + Math.floor(Math.random() * 1000);
   base = "http://localhost:" + port;
   server = spawn(process.execPath, ["server/index.js"], {
-    env: { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", FREE_CHARTS_PER_DAY: "2" },
+    env: { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", FREE_CHARTS_PER_DAY: "2", PREVIEW_PASSWORD: "test-password" },
     stdio: ["ignore", "pipe", "inherit"],
   });
   await new Promise(r => server.stdout.on("data", r));
@@ -76,7 +76,8 @@ test("numerology: needs the full name at birth, but not the place; the name neve
   assert.equal((await post("/api/chart", { ...birth, system: "numerology", birthName: "1234 !!" })).status, 400, "no letters");
   assert.equal((await post("/api/chart", { ...birth, system: "numerology", birthName: "x".repeat(101) })).status, 400, "too long");
   assert.equal((await post("/api/chart", { system: "natal", date: "1990-07-15", lat: 1, lon: 1 })).status, 400, "other systems still need a place");
-  const r = await post("/api/chart", { system: "numerology", date: "1990-07-15", birthName: "Mary Lynn <b>Smith</b>" }, { "x-paid-preview": "1" });
+  const { body: { token } } = await post("/api/preview/unlock", { password: "test-password" });
+  const r = await post("/api/chart", { system: "numerology", date: "1990-07-15", birthName: "Mary Lynn <b>Smith</b>" }, { "x-paid-preview": "1", "x-preview-token": token });
   assert.equal(r.status, 200);
   assert.match(r.body.html, /Life Path/);
   assert.match(r.body.html, /Born 1990-07-15 · Mary Lynn &lt;b&gt;Smith/);

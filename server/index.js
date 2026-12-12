@@ -6,7 +6,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { divineReading, isValidSeed, describeReading } from "../shared/oracle.js";
 import { getQuantumSeed } from "./seed.js";
 import { interpretReading, chat, chartChat, partnerChat, writeText, linkedChat, OracleRefusal } from "./oracle-ai.js";
-import { rateLimit } from "./rate-limit.js";
+import { rateLimit, dailyDraws } from "./rate-limit.js";
 import { freeChartLimit } from "./free-limit.js";
 import { createStore, SLOTS } from "./store.js";
 import { createBilling, BillingError } from "./billing.js";
@@ -49,11 +49,70 @@ app.use((req, res, next) => {
   next();
 });
 
-// Paid preview (/preview in the app): every paid feature unlocked for anyone,
-// for testing before payments exist. PAID_PREVIEW=0 switches it off.
+// Paid preview (/preview in the app): every paid feature unlocked for anyone
+// with the preview password, for testing before payments exist.
+// PAID_PREVIEW=0 switches it off.
+//
+// The password (PREVIEW_PASSWORD) is exchanged at /api/preview/unlock for a
+// token that's good for 30 days; requests send it as X-Preview-Token. Tokens
+// are signed with a key made from the password, so changing the password
+// locks everyone out again.
 const PREVIEW_ON = process.env.PAID_PREVIEW !== "0";
+// No default: the repository is public. Without PREVIEW_PASSWORD the preview stays locked.
+const PREVIEW_PASSWORD = (process.env.PREVIEW_PASSWORD || "").trim();
+if (PREVIEW_ON && !PREVIEW_PASSWORD) console.warn("PREVIEW_PASSWORD is not set: the paid preview at /preview can't be opened.");
+const PREVIEW_KEY = crypto.createHash("sha256").update("divinatey-preview|" + PREVIEW_PASSWORD + "|" + (process.env.FREE_LIMIT_SECRET || "")).digest();
+const PREVIEW_TOKEN_DAYS = 30;
+const previewSig = exp => crypto.createHmac("sha256", PREVIEW_KEY).update("preview|" + exp).digest("base64url");
+const newPreviewToken = () => { const exp = Date.now() + PREVIEW_TOKEN_DAYS * 864e5; return exp + "." + previewSig(exp); };
+function previewTokenOk(t) {
+  if (!PREVIEW_PASSWORD) return false;
+  const m = /^(\d{10,16})\.([\w-]{43})$/.exec(t || "");
+  if (!m || Number(m[1]) < Date.now()) return false;
+  const want = Buffer.from(previewSig(m[1])), got = Buffer.from(m[2]);
+  return got.length === want.length && crypto.timingSafeEqual(got, want);
+}
+const sameText = (a, b) => {
+  const x = crypto.createHash("sha256").update(String(a)).digest(), y = crypto.createHash("sha256").update(String(b)).digest();
+  return crypto.timingSafeEqual(x, y);
+};
+// Usage counts per UTC day and feature, kept in the store (Supabase table
+// preview_usage) and readable at /preview/usage. Counting never blocks a request.
+const today = () => new Date().toISOString().slice(0, 10);
+let previewDay = "", previewVisitors = new Set();
+function countPreview(kind) {
+  store.bumpPreview(today(), kind).catch(err => console.error("Couldn't count preview use (run supabase/migrations/0006_preview_usage.sql?):", err.message || err));
+}
 const previewChatLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: Number(process.env.PREVIEW_CHAT_PER_10MIN) || 20 });
-app.use("/api", (req, res, next) => { req.preview = PREVIEW_ON && req.get("x-paid-preview") === "1"; next(); });
+const unlockLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 10 });
+app.post("/api/preview/unlock", unlockLimit, (req, res) => {
+  if (!PREVIEW_ON) return res.status(404).json({ error: "preview_off" });
+  if (!PREVIEW_PASSWORD) return res.status(503).json({ error: "no_password" });
+  const ok = typeof (req.body && req.body.password) === "string" && sameText(req.body.password.trim().toLowerCase(), PREVIEW_PASSWORD.toLowerCase());
+  countPreview(ok ? "unlock" : "unlock_failed");
+  if (!ok) return res.status(401).json({ error: "wrong_password" });
+  res.json({ token: newPreviewToken(), days: PREVIEW_TOKEN_DAYS });
+});
+app.use("/api", (req, res, next) => {
+  req.preview = false;
+  if (!PREVIEW_ON || req.get("x-paid-preview") !== "1") return next();
+  const token = req.get("x-preview-token");
+  // /api/config is read before the password screen; everything else needs the password.
+  if (!previewTokenOk(token)) return req.path === "/config" ? next() : res.status(401).json({ error: "preview_locked" });
+  req.preview = true;
+  if (req.method === "POST") {
+    const day = today();
+    if (day !== previewDay) { previewDay = day; previewVisitors = new Set(); }
+    if (!previewVisitors.has(token)) { previewVisitors.add(token); countPreview("visitor"); }
+    countPreview(req.path.replace(/^\/+/, "").replace(/\/\d+$/, "") || "other");
+  }
+  next();
+});
+app.get("/api/preview/usage", (req, res) => {
+  if (!req.preview) return res.status(401).json({ error: "preview_locked" });
+  const since = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+  store.previewUsage(since).then(rows => res.json({ rows }), err => sendError(res, err));
+});
 
 const aiLimit = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -102,9 +161,10 @@ app.post("/api/draw", async (req, res) => {
 
 // The interpretation the server wrote for each draw, so the chat can stay
 // consistent with what the page shows (kept a day, newest 2000 draws).
+// quick: written with the fast model.
 const interpretations = new Map();
-function rememberInterpretation(seed, interp) {
-  interpretations.set(String(seed), { interp, at: Date.now() });
+function rememberInterpretation(seed, interp, quick) {
+  interpretations.set(String(seed), { interp, at: Date.now(), quick: !!quick });
   if (interpretations.size > 2000) interpretations.delete(interpretations.keys().next().value);
 }
 const cap = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
@@ -124,12 +184,37 @@ function interpretationFor(seed, reading, fromClient) {
   };
 }
 
+// What a reading costs is kept in check for people who aren't paying: their
+// readings are written by the fast model (FREE_READINGS_FAST=0 turns that off),
+// and each gets a number of new draws a day: GUEST_READINGS_PER_DAY (5) per IP
+// signed out, FREE_READINGS_PER_DAY (10) per free account. Asking again about a
+// draw already written reuses it at no cost. Paid accounts and the preview use
+// the main model with no daily limit.
+const GUEST_READINGS = Number(process.env.GUEST_READINGS_PER_DAY) || 5;
+const FREE_READINGS = Number(process.env.FREE_READINGS_PER_DAY) || 10;
+const FAST_FREE_READINGS = process.env.FREE_READINGS_FAST !== "0";
+const drawsToday = dailyDraws({ secret: process.env.FREE_LIMIT_SECRET });
 app.post("/api/interpret", aiLimit, (req, res, next) => identifyOptional(req, res, next), async (req, res) => {
   const reading = readingFrom(req, res);
   if (!reading) return;
+  const seed = req.body.seed;
+  const paid = req.preview || (req.user && req.user.plan === "paid");
+  const quick = !paid && FAST_FREE_READINGS;
+  const kept = interpretations.get(String(seed));
+  // A free reading may reuse a main-model one, not the other way round.
+  if (kept && Date.now() - kept.at < 864e5 && (!kept.quick || quick)) {
+    if (req.user) await keepReading(req.user.id, seed, { interp: kept.interp });
+    return res.json(kept.interp);
+  }
+  const who = req.user ? "user|" + req.user.id : "ip|" + req.ip;
+  if (!paid) {
+    const c = drawsToday.check(who, seed, req.user ? FREE_READINGS : GUEST_READINGS);
+    if (!c.ok) return res.status(429).json({ error: "draw_limit", signedIn: !!req.user, used: c.used, max: c.max });
+  }
   try {
-    const out = await interpretReading(reading);
-    rememberInterpretation(req.body.seed, out);
+    const out = await interpretReading(reading, { quick });
+    if (!paid) drawsToday.record(who, seed);
+    rememberInterpretation(seed, out, quick);
     if (req.user) await keepReading(req.user.id, req.body.seed, { interp: out });
     res.json(out);
   } catch (err) {

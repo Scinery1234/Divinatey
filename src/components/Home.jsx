@@ -3,7 +3,7 @@ import { T, SCRIPT, GRAD } from "../theme.js";
 import { CHART_SYSTEMS } from "./ChartScreen.jsx";
 import { PlanCards, PAID_FEATURES, goToCheckout } from "./Billing.jsx";
 import { AdSlot } from "./AdSlot.jsx";
-import { FooterLinks, VikLink } from "./common.jsx";
+import { FooterLinks, ContactLink } from "./common.jsx";
 import { PREVIEW } from "../preview.js";
 
 const primary = { background: GRAD, border: "none", borderRadius: 999, color: "#fff", fontWeight: 700, cursor: "pointer", letterSpacing: 0.5 };
@@ -175,7 +175,7 @@ export function Home({ onDraw, onContinue, onChart, onAccount, onSignUp, ads, au
       </section>
 
       <div style={{ ...section, paddingTop: 48, paddingBottom: 8, textAlign: "center" }}>
-        <p style={{ fontSize: 12, color: T.dim, lineHeight: 1.8, margin: 0 }}>Prefer a human? Get coaching, psychotherapy and intuitive guidance with <VikLink/>.</p>
+        <p style={{ fontSize: 12, color: T.dim, lineHeight: 1.8, margin: 0 }}>Questions or feedback? Email <ContactLink/>.</p>
       </div>
       <FooterLinks onPage={onPage} onCrisis={onCrisis} />
     </div>

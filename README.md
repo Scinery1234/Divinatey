@@ -1,6 +1,6 @@
 # Divinatey
 
-I Ching + Tarot drawn from this exact moment in time, interpreted by Claude, plus five charts: Gene Keys, Human Design, Western natal, Vedic and Numerology. Built by [Vikashan](https://www.vikashan.org).
+I Ching + Tarot drawn from this exact moment in time, interpreted by Claude, plus five charts: Gene Keys, Human Design, Western natal, Vedic and Numerology. Built and run by Made Happen (hello@madehappen.com).
 
 ## Partner readings (paid)
 
@@ -17,7 +17,9 @@ On a Vedic chart, paid accounts (and the preview) can set the chart beside anoth
 
 The client only ever sends the **seed** back. The server rebuilds the reading from it, so a client can't get arbitrary content into the prompts, and the API key never reaches the browser. The three interpretations (I Ching, Tarot, synthesis) run in parallel and return structured JSON.
 
-Nothing is stored unless someone creates an account (see below). Rate limiting is an in-memory, per-IP counter (`RATE_LIMIT_PER_10MIN`, 40 by default).
+Nothing is stored unless someone creates an account (see below).
+
+**What readings cost.** Readings for signed-out visitors and free accounts are written by the fast model; paid accounts and the preview get the main model. Each I Ching interpretation depends only on the hexagram and its changing lines, so it's written once and reused, and asking again about a draw that's already been interpreted returns the same reading at no cost. People who aren't paying get `GUEST_READINGS_PER_DAY` (5, per IP) or `FREE_READINGS_PER_DAY` (10, per free account) new readings a day; those counts are kept in memory and reset at midnight UTC or on restart. Rate limiting is an in-memory, per-IP counter (`RATE_LIMIT_PER_10MIN`, 40 by default).
 
 ## Running locally
 
@@ -55,6 +57,9 @@ If the app runs behind a reverse proxy or load balancer, set `TRUST_PROXY=1` so 
 | `ANU_API_KEY` | (unset) | Key for ANU's quantum API. Without it, the app tries ANU's legacy endpoint and then falls back to `crypto`. |
 | `PORT` | `8787` | |
 | `RATE_LIMIT_PER_10MIN` | `40` | Interpret and chat requests per IP |
+| `GUEST_READINGS_PER_DAY` | `5` | New readings a day per IP when signed out |
+| `FREE_READINGS_PER_DAY` | `10` | New readings a day per free account |
+| `FREE_READINGS_FAST` | on | Readings for signed-out visitors and free accounts use `ANTHROPIC_QUICK_MODEL`. Set to `0` to use the main model |
 | `TRUST_PROXY` | (unset) | Set to `1` behind a proxy |
 | `FREE_CHARTS_PER_DAY` | `2` | Different people (birth details) each IP may open per UTC day, each in every system |
 | `SUPABASE_URL` | (unset) | Turns accounts on, with the two keys below |
@@ -70,6 +75,7 @@ If the app runs behind a reverse proxy or load balancer, set `TRUST_PROXY=1` so 
 | `FREE_CHART_READINGS_PER_WEEK` | 1 | Charts a week that get their AI reading and explanations on a free account |
 | `COMP_EMAILS` | (none) | Comma-separated emails whose accounts get the paid plan without paying (owner, testers) |
 | `PAID_PREVIEW` | on | Set to `0` to close the paid preview at `/preview` |
+| `PREVIEW_PASSWORD` | (none: preview locked) | Password for the paid preview. Changing it signs everyone out of the preview |
 | `PREVIEW_CHAT_PER_10MIN` | `20` | Chat messages per IP in the preview |
 | `EXPLAIN_PER_10MIN` | `60` | Chart explanations and reading sections per IP (paid and preview) |
 | `ANTHROPIC_QUICK_MODEL` | `claude-haiku-5-5` | Fast model for picking chart facts and polishing linked replies |
@@ -86,7 +92,7 @@ If a request is declined on policy grounds, it's automatically retried on Anthro
 
 Accounts are optional: drawing and free charts work without them. With Supabase configured, people can sign up with email and password or use a magic link, reset their password, and (on the paid plan) save two charts.
 
-1. Create a Supabase project and run the files in `supabase/migrations/` in order (0001 to 0005) in the SQL editor. 0004 lets saved charts use Numerology; 0005 adds free-account allowances and kept readings.
+1. Create a Supabase project and run the files in `supabase/migrations/` in order (0001 to 0006) in the SQL editor. 0004 lets saved charts use Numerology; 0005 adds free-account allowances and kept readings; 0006 counts preview usage.
 2. In **Authentication → URL Configuration**, set the Site URL to your domain and add `https://<your-domain>/account` to the redirect URLs. Sign-in links, confirmations and password resets land there.
 3. In **Authentication → Providers → Email**, keep email confirmation on, set the minimum password length to 8 and turn on leaked-password protection.
 4. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `FREE_LIMIT_SECRET` on the server.
@@ -127,7 +133,9 @@ Changing the linked charts (adding, removing, editing or unlinking) re-answers t
 
 ## Paid preview
 
-Until payments are switched on, every paid feature is open to everyone under `/preview` (for example `/preview/natal`): no daily chart limit, chat with the oracle without an account, and saving charts when signed in. The main site stays on the free tier. The app sends an `X-Paid-Preview: 1` header from `/preview` pages and the server honours it while `PAID_PREVIEW` isn't `0`. Preview chat has its own per-IP limit (`PREVIEW_CHAT_PER_10MIN`, 20). If accounts are on, add `https://<your-domain>/preview/account` to Supabase's redirect URLs too.
+Until payments are switched on, every paid feature is open under `/preview` to anyone with the preview password, set in `PREVIEW_PASSWORD` on the server. There's no default (this repository is public), so until it's set the preview can't be opened. The password is exchanged at `POST /api/preview/unlock` for a signed token that lasts 30 days in that browser; without it, preview requests get `401 preview_locked` and the page shows the password screen. Every preview use is counted per day and feature (readings, chats, charts, explanations, partner readings, correct and wrong passwords, and devices) in the `preview_usage` table (run `supabase/migrations/0006_preview_usage.sql`; without Supabase the counts are in memory). See them at `/preview/usage`, which also needs the password.
+
+Under `/preview` (for example `/preview/natal`): no daily chart limit, chat with the oracle without an account, and saving charts when signed in. The main site stays on the free tier. The app sends an `X-Paid-Preview: 1` header from `/preview` pages and the server honours it while `PAID_PREVIEW` isn't `0`. Preview chat has its own per-IP limit (`PREVIEW_CHAT_PER_10MIN`, 20). If accounts are on, add `https://<your-domain>/preview/account` to Supabase's redirect URLs too.
 
 Set `PAID_PREVIEW=0` to close the preview once Stripe is live.
 

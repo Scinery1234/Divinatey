@@ -8,7 +8,7 @@ let server, base;
 before(async () => {
   const port = 20000 + Math.floor(Math.random() * 1000);
   base = "http://localhost:" + port;
-  const env = { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", AUTH_TEST_TOKENS: "1", FREE_CHARTS_PER_DAY: "1", COMP_EMAILS: " Owner@Example.com ,tester@example.com", CHART_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64") };
+  const env = { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", AUTH_TEST_TOKENS: "1", FREE_CHARTS_PER_DAY: "1", PREVIEW_PASSWORD: "test-password", COMP_EMAILS: " Owner@Example.com ,tester@example.com", CHART_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64") };
   delete env.SUPABASE_URL; delete env.SUPABASE_SERVICE_ROLE_KEY; delete env.SUPABASE_SERVICE_KEY;
   server = spawn(process.execPath, ["server/index.js"], { env, stdio: ["ignore", "pipe", "inherit"] });
   await new Promise(r => server.stdout.on("data", r));
@@ -71,9 +71,19 @@ test("paid accounts skip the free daily limit; free accounts don't", async () =>
   assert.equal(paid.body.quota, null);
 });
 
-test("paid preview: anyone can chat and skip the chart limit, only with the header", async () => {
-  const pv = (method, path, body, token) => fetch(base + path, {
-    method, headers: { "content-type": "application/json", "x-paid-preview": "1", ...(token ? { authorization: "Bearer " + token } : {}) },
+test("paid preview: with the password, anyone can chat and skip the chart limit", async () => {
+  const unlock = password => fetch(base + "/api/preview/unlock", { method: "POST", headers: { "content-type": "application/json", "x-paid-preview": "1" }, body: JSON.stringify({ password }) })
+    .then(async r => ({ status: r.status, body: await r.json() }));
+  assert.equal((await unlock("wrong")).status, 401);
+  const locked = await fetch(base + "/api/chart", { method: "POST", headers: { "content-type": "application/json", "x-paid-preview": "1" }, body: JSON.stringify(natal) });
+  assert.equal(locked.status, 401, "no password, no preview");
+  assert.equal((await locked.json()).error, "preview_locked");
+  const forged = await fetch(base + "/api/chart", { method: "POST", headers: { "content-type": "application/json", "x-paid-preview": "1", "x-preview-token": "9999999999999.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }, body: JSON.stringify(natal) });
+  assert.equal(forged.status, 401, "a made-up token doesn't open it");
+  const { status, body: { token } } = await unlock(" Test-Password ");
+  assert.equal(status, 200, "case and spaces don't matter");
+  const pv = (method, path, body, auth) => fetch(base + path, {
+    method, headers: { "content-type": "application/json", "x-paid-preview": "1", "x-preview-token": token, ...(auth ? { authorization: "Bearer " + auth } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   }).then(async r => ({ status: r.status, body: await r.json() }));
   // FREE_CHARTS_PER_DAY is 1 here and this IP has used it already.
@@ -88,6 +98,13 @@ test("paid preview: anyone can chat and skip the chart limit, only with the head
   assert.equal(me.body.plan, "paid", "signed-in users count as paid in the preview");
   assert.equal((await pv("PUT", "/api/charts/1", natal, FREE)).status, 200);
   assert.equal((await pv("PUT", "/api/charts/1", natal)).status, 401, "saving still needs an account");
+  const usage = await pv("GET", "/api/preview/usage");
+  const n = kind => usage.body.rows.filter(r => r.kind === kind).reduce((a, r) => a + r.count, 0);
+  assert.equal(n("unlock"), 1);
+  assert.equal(n("unlock_failed"), 1);
+  assert.equal(n("visitor"), 1, "one device");
+  assert.ok(n("chart") >= 1 && n("draw") === 1 && n("chat") === 1);
+  assert.equal((await call("GET", "/api/preview/usage")).status, 401, "usage needs the password too");
 });
 
 test("COMP_EMAILS accounts get the paid plan without Stripe, wherever they are", async () => {

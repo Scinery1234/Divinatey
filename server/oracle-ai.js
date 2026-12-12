@@ -55,8 +55,14 @@ const ICHING_SCHEMA = obj({ primary: str, lines: str, resulting: str });
 const TAROT_SCHEMA = obj({ cards: { type: "array", items: obj({ pos: str, card: str, insight: str }) } });
 const SYNTH_SCHEMA = obj({ synthesis: str, invitation: str });
 
-function interpretIChing(r) {
-  return ask({
+// The I Ching part depends only on the hexagram and its changing lines (4,096
+// combinations), so each one is written once per model and reused.
+const ichingCache = new Map();
+function interpretIChing(r, quick) {
+  const key = (quick ? "q|" : "m|") + r.pHex + "|" + r.changing.join(",");
+  if (ichingCache.has(key)) return ichingCache.get(key);
+  const p = ask({
+    quick,
     system: "You are an I Ching oracle. Interpret through the lens of inner transformation. Plain, warm, grounded language.",
     schema: ICHING_SCHEMA,
     messages: [{ role: "user", content:
@@ -67,10 +73,15 @@ function interpretIChing(r) {
       "resulting: 1-2 sentences on the resulting hexagram, or an empty string if there is none."
     }],
   });
+  ichingCache.set(key, p);
+  p.catch(() => ichingCache.delete(key));       // a failure isn't remembered
+  if (ichingCache.size > 9000) ichingCache.delete(ichingCache.keys().next().value);
+  return p;
 }
 
-async function interpretTarot(r) {
+async function interpretTarot(r, quick) {
   const out = await ask({
+    quick,
     system: "You are a Tarot reader. Use grounded, plain Rider-Waite meanings.",
     schema: TAROT_SCHEMA,
     messages: [{ role: "user", content:
@@ -87,8 +98,9 @@ async function interpretTarot(r) {
   });
 }
 
-function synthesise(r) {
+function synthesise(r, quick) {
   return ask({
+    quick,
     system: "You are a contemplative oracle synthesising two independent readings.",
     schema: SYNTH_SCHEMA,
     messages: [{ role: "user", content:
@@ -101,8 +113,9 @@ function synthesise(r) {
 }
 
 // The three interpretations are independent, so they run concurrently.
-export async function interpretReading(r) {
-  const [iching, tarot, synth] = await Promise.all([interpretIChing(r), interpretTarot(r), synthesise(r)]);
+// quick: write them with the fast model (signed-out visitors and free accounts).
+export async function interpretReading(r, { quick = false } = {}) {
+  const [iching, tarot, synth] = await Promise.all([interpretIChing(r, quick), interpretTarot(r, quick), synthesise(r, quick)]);
   return { iching, tarot, synthesis: synth.synthesis, invitation: synth.invitation };
 }
 

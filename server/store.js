@@ -101,6 +101,13 @@ function supabaseStore(url, serviceKey) {
       const q = sb.from("readings").delete().eq("user_id", userId);
       must(await (seed == null ? q : q.eq("seed", String(seed))));
     },
+    // Paid preview: how many times each feature was used, per UTC day.
+    async bumpPreview(day, kind) {
+      must(await sb.rpc("bump_preview_usage", { d: day, k: kind }));
+    },
+    async previewUsage(sinceDay) {
+      return must(await sb.from("preview_usage").select("day, kind, count").gte("day", sinceDay).order("day", { ascending: false }));
+    },
     async listLinked(userId) {
       return must(await sb.from("linked_questions").select("week_start, seed").eq("user_id", userId).order("week_start"));
     },
@@ -128,6 +135,7 @@ function memoryStore({ testTokens }) {
   const deleted = new Set();
   const uses = new Map();         // userId|weekStart|kind → Set(key)
   const readings = new Map();     // userId → Map(seed → {data, created_at, updated_at})
+  const preview = new Map();      // day|kind → count
   let counter = 0;      // test accounts that were deleted stop signing in
   const prof = id => { if (!profiles.has(id)) profiles.set(id, {}); return profiles.get(id); };
   return {
@@ -202,6 +210,11 @@ function memoryStore({ testTokens }) {
     },
     async deleteReading(userId, seed) {
       if (seed == null) readings.delete(userId); else readings.get(userId)?.delete(String(seed));
+    },
+    async bumpPreview(day, kind) { const k = day + "|" + kind; preview.set(k, (preview.get(k) || 0) + 1); },
+    async previewUsage(sinceDay) {
+      return [...preview].map(([k, count]) => { const [day, kind] = k.split("|"); return { day, kind, count }; })
+        .filter(r => r.day >= sinceDay).sort((a, b) => b.day.localeCompare(a.day));
     },
     async listLinked(userId) {
       const out = [];

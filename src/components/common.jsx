@@ -5,18 +5,19 @@ import { PAGES } from "../content.js";
 import { SafetyPage } from "./SafetyPage.jsx";
 import { CRISIS_RES } from "../../shared/safety.js";
 
-export const VIK_URL = "https://www.vikashan.org";
+export const CONTACT_EMAIL = "hello@madehappen.com";
 export const FOOTER_PAGES = [["about","About"],["safety","Safety"],["terms","Terms"],["privacy","Privacy"]];
 
-export function VikLink({color}) {
-  return <a href={VIK_URL} target="_blank" rel="noopener noreferrer" style={{color:color||T.purple,textDecoration:"none",fontWeight:500}}>Vikashan</a>;
+export function ContactLink({color}) {
+  return <a href={"mailto:"+CONTACT_EMAIL} style={{color:color||T.purple,textDecoration:"none",fontWeight:500}}>{CONTACT_EMAIL}</a>;
 }
 
-function linkVik(text) {
-  const parts = text.split("Vikashan");
+// The contact address in page text becomes a mail link.
+function linkContact(text) {
+  const parts = text.split(CONTACT_EMAIL);
   return parts.reduce(function(acc, part, i) {
     if (i === 0) return [part];
-    return acc.concat([<VikLink key={i}/>, part]);
+    return acc.concat([<ContactLink key={i}/>, part]);
   }, []);
 }
 
@@ -42,11 +43,11 @@ export function PageOverlay({page, onClose, onPage}) {
           return (
             <div key={i} style={{marginBottom:28}}>
               <h3 style={{fontSize:10,fontWeight:700,letterSpacing:2,textTransform:"uppercase",color:T.purple,margin:"0 0 8px"}}>{s.h}</h3>
-              <p style={{fontSize:14,lineHeight:1.85,color:T.muted,margin:0}}>{linkVik(s.p)}</p>
+              <p style={{fontSize:14,lineHeight:1.85,color:T.muted,margin:0}}>{linkContact(s.p)}</p>
             </div>
           );
         })}
-        <p style={{fontSize:11,color:T.dim,marginTop:40}}>© <VikLink color={T.dim}/> {new Date().getFullYear()}</p>
+        <p style={{fontSize:11,color:T.dim,marginTop:40}}>© Made Happen {new Date().getFullYear()} · <ContactLink color={T.dim}/></p>
       </div>
     </div>
   );

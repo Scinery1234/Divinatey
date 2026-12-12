@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+
 // Minimal in-memory, per-IP fixed-window limiter. Good enough for a single
 // instance; put a shared store (or your platform's limiter) in front when
 // running several.
@@ -20,5 +22,32 @@ export function rateLimit({ windowMs, max }) {
       return res.status(429).json({ error: "rate limited" });
     }
     next();
+  };
+}
+
+// Readings a day for each visitor or account, counted once per draw: asking
+// again about a draw already counted is free. Kept in memory under keyed hashes
+// (so no raw IPs), and reset each UTC day and on restart.
+export function dailyDraws({ secret } = {}) {
+  const key = secret || crypto.randomBytes(32).toString("hex");
+  const mac = v => crypto.createHmac("sha256", key).update(v).digest("hex");
+  let day = "", seen = new Map();
+  const roll = () => {
+    const d = new Date().toISOString().slice(0, 10);
+    if (d !== day) { day = d; seen = new Map(); }
+  };
+  return {
+    check(who, seed, max) {
+      roll();
+      const s = seen.get(mac(who));
+      const used = s ? s.size : 0;
+      return { ok: used < max || (s && s.has(String(seed))), used, max };
+    },
+    record(who, seed) {
+      roll();
+      const k = mac(who);
+      if (!seen.has(k)) seen.set(k, new Set());
+      seen.get(k).add(String(seed));
+    },
   };
 }

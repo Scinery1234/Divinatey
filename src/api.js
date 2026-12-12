@@ -1,4 +1,4 @@
-import { PREVIEW } from "./preview.js";
+import { PREVIEW, previewToken, setPreviewToken } from "./preview.js";
 
 export class ApiError extends Error {
   constructor(status, code) { super(code || "HTTP " + status); this.status = status; this.code = code; }
@@ -10,7 +10,7 @@ export function setTokenSource(fn) { tokenSource = fn; }
 
 async function call(method, path, body, withAuth) {
   const headers = {};
-  if (PREVIEW) headers["X-Paid-Preview"] = "1";
+  if (PREVIEW) { headers["X-Paid-Preview"] = "1"; const t = previewToken(); if (t) headers["X-Preview-Token"] = t; }
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (withAuth) { const t = await tokenSource(); if (t) headers.Authorization = "Bearer " + t; }
   let res;
@@ -20,9 +20,12 @@ async function call(method, path, body, withAuth) {
   const data = isJson ? await res.json().catch(() => ({})) : {};
   // Non-JSON errors come from the host, not Divinatey: a gateway timeout (502/503/504)
   // or no API server at all (404).
+  // The preview password expired or was changed: back to the password screen.
+  if (res.status === 401 && data.error === "preview_locked" && PREVIEW) { setPreviewToken(""); window.location.reload(); }
   if (!res.ok) {
     const e = new ApiError(res.status, data.error || (isJson ? undefined : res.status >= 502 ? "timeout" : "no_server"));
     if (data.reason) { e.reason = data.reason; e.upstreamStatus = data.status; }
+    if (data.signedIn !== undefined) e.signedIn = data.signedIn;
     throw e;
   }
   // A web page instead of JSON means the site is being served without its API server.
@@ -32,6 +35,9 @@ async function call(method, path, body, withAuth) {
 const post = (path, body) => call("POST", path, body || {}, false);
 
 export const drawReading = () => post("/api/draw");
+// Paid preview: swap the password for a token; usage counts per day and feature.
+export const unlockPreview = password => post("/api/preview/unlock", { password });
+export const previewUsage = () => call("GET", "/api/preview/usage");
 // Signed in, the server keeps the reading with the account.
 export const interpret = seed => call("POST", "/api/interpret", { seed }, true);
 // `interp` is what the page shows about the reading; the server prefers its own copy.
@@ -115,6 +121,7 @@ export function oracleErrorText(err) {
     if (err.code === "chat_limit") return "You've used this week's free questions. They come back on Monday, or go unlimited with the paid plan.";
     if (err.code === "reading_limit") return "Your free chart reading this week has gone to another chart. It resets on Monday, or the paid plan opens every chart.";
     if (err.code === "question_limit") return "You've asked this week's 5 questions with your charts linked. Unlink your charts to keep chatting, come back next week, or ask anyway for $5.";
+    if (err.code === "draw_limit") return "That's today's free readings used. Readings open again tomorrow" + (err.signedIn ? ", or go unlimited with the paid plan." : ". Create a free account for more each day.");
     if (err.status === 429) return "The oracle needs a moment to rest. Try again in a few minutes.";
     if (err.code === "refused") return "The oracle can't speak to that one. Try asking another way.";
     if (err.code === "busy") return "Many seekers are asking right now. Try again shortly.";

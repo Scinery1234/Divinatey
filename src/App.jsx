@@ -4,7 +4,7 @@ import { PAGES } from "./content.js";
 import { detectCrisis } from "../shared/safety.js";
 import { drawReading, interpret, askOracle, oracleErrorText, getSystems, getConfig, getPastReading } from "./api.js";
 import { AdSlot } from "./components/AdSlot.jsx";
-import { PageOverlay, CrisisOverlay, CardMini, Divider, FooterLinks, VikLink } from "./components/common.jsx";
+import { PageOverlay, CrisisOverlay, CardMini, Divider, FooterLinks } from "./components/common.jsx";
 import { ChartScreen, ChartNav, CHART_SYSTEMS } from "./components/ChartScreen.jsx";
 import { AccountScreen } from "./components/AccountScreen.jsx";
 import { ChatTeaser, SuggestedChips } from "./components/ChatTeaser.jsx";

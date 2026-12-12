@@ -62,7 +62,7 @@ before(async () => {
   const port = 18000 + Math.floor(Math.random() * 1000);
   base = "http://localhost:" + port;
   server = spawn(process.execPath, ["server/index.js"], {
-    env: { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: "http://localhost:" + mock.address().port, AUTH_TEST_TOKENS: "1", RATE_LIMIT_PER_10MIN: "500", SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "", SUPABASE_SERVICE_KEY: "" },
+    env: { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: "http://localhost:" + mock.address().port, AUTH_TEST_TOKENS: "1", RATE_LIMIT_PER_10MIN: "500", GUEST_READINGS_PER_DAY: "50", FREE_READINGS_PER_DAY: "2", SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "", SUPABASE_SERVICE_KEY: "" },
     stdio: ["ignore", "pipe", "inherit"],
   });
   await new Promise(r => server.stdout.on("data", r));
@@ -97,6 +97,26 @@ test("draw + interpret", async () => {
     assert.match(r.headers["anthropic-beta"], /server-side-fallback-2026-07-01/);
     assert.equal(r.body.output_config.format.type, "json_schema");
   }
+});
+
+test("readings: fast model and a daily limit unless paid; a finished reading is reused for free", async () => {
+  const F = "test:u-draws:draws@example.com:free";
+  const seeds = [];
+  for (let i = 0; i < 3; i++) seeds.push((await post("/api/draw", {})).body.seed);
+  requests.length = 0;
+  assert.equal((await post("/api/interpret", { seed: seeds[0] }, F)).status, 200);
+  assert.ok(requests.length >= 2 && requests.every(r => /haiku/.test(r.body.model)), "free readings use the fast model");
+  requests.length = 0;
+  assert.equal((await post("/api/interpret", { seed: seeds[0] }, F)).status, 200);
+  assert.equal(requests.length, 0, "asking again about the same draw costs nothing");
+  assert.equal((await post("/api/interpret", { seed: seeds[1] }, F)).status, 200);
+  const over = await post("/api/interpret", { seed: seeds[2] }, F);
+  assert.equal(over.status, 429);
+  assert.deepEqual(over.body, { error: "draw_limit", signedIn: true, used: 2, max: 2 });
+  assert.equal((await post("/api/interpret", { seed: seeds[1] }, F)).status, 200, "draws already counted still open");
+  requests.length = 0;
+  assert.equal((await post("/api/interpret", { seed: seeds[2] }, PAID)).status, 200, "no daily limit on paid accounts");
+  assert.ok(requests.length >= 2 && requests.every(r => !/haiku/.test(r.body.model)), "paid readings use the main model");
 });
 
 test("chat needs an account; free accounts get 5 messages a week and can't link charts", async () => {
