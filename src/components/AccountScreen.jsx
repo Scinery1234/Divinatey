@@ -6,6 +6,7 @@ import { deviceChats } from "../session.js";
 import { Turnstile } from "./Turnstile.jsx";
 import { href } from "../preview.js";
 import { CHART_SYSTEMS } from "./ChartScreen.jsx";
+import { ContactLink } from "./common.jsx";
 import { BillingPanel } from "./Billing.jsx";
 
 const primaryBtn = { background: GRAD, border: "none", borderRadius: 999, color: "#fff", fontWeight: 700, cursor: "pointer", letterSpacing: 0.5, padding: "12px 28px", fontSize: 15 };
@@ -32,7 +33,9 @@ function SignIn({ client, initialMode }) {
   const [siteKey, setSiteKey] = useState(null);
   const [captcha, setCaptcha] = useState(null);
   const widget = useRef(null);
-  useEffect(() => { getConfig().then(c => setSiteKey(c.captcha || null)).catch(() => {}); }, []);
+  // emails: false when the site can't send sign-in emails: no sign-in links or resets.
+  const [emails, setEmails] = useState(true);
+  useEffect(() => { getConfig().then(c => { setSiteKey(c.captcha || null); setEmails(c.emails !== false); }).catch(() => {}); }, []);
   const withCaptcha = o => captcha ? { ...o, captchaToken: captcha } : o;
 
   const run = async fn => {
@@ -99,10 +102,11 @@ function SignIn({ client, initialMode }) {
         <Notice kind={msg && msg.kind}>{msg && msg.text}</Notice>
         <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
           <button type="submit" disabled={busy} style={primaryBtn}>{busy ? "one moment…" : { signin: "Sign in", signup: "Create account", forgot: "Send reset link" }[mode]}</button>
-          {mode !== "forgot" && <button type="button" disabled={busy} onClick={magicLink} style={ghostBtn}>Email me a sign-in link instead</button>}
+          {mode !== "forgot" && emails && <button type="button" disabled={busy} onClick={magicLink} style={ghostBtn}>Email me a sign-in link instead</button>}
         </div>
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap", fontSize: 13, color: T.muted }}>
-          {mode === "signin" && <button type="button" style={linkBtn} onClick={() => pick("forgot")}>Forgot password?</button>}
+          {mode === "signin" && emails && <button type="button" style={linkBtn} onClick={() => pick("forgot")}>Forgot password?</button>}
+          {mode === "signin" && !emails && <span>Forgot your password? Email <ContactLink /> from the address you signed up with.</span>}
           {mode === "forgot" && <button type="button" style={linkBtn} onClick={() => pick("signin")}>Back to sign in</button>}
         </div>
       </div>

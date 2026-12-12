@@ -422,6 +422,9 @@ app.get("/api/config", (req, res) => {
   const url = process.env.SUPABASE_URL, anonKey = process.env.SUPABASE_ANON_KEY;
   res.json({ auth: url && anonKey ? { url, anonKey } : null, preview: PREVIEW_ON, billing: !!billing,
     ...(process.env.TURNSTILE_SITE_KEY ? { captcha: process.env.TURNSTILE_SITE_KEY } : {}),
+    // AUTH_EMAILS=0: Supabase can't send email (no custom SMTP), so the page hides
+    // sign-in links and password resets. Turn off "Confirm email" in Supabase too.
+    ...(process.env.AUTH_EMAILS === "0" ? { emails: false } : {}),
     ...(ADSENSE ? { ads: ADSENSE } : {}) });
 });
 

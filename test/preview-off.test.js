@@ -7,7 +7,7 @@ let server, base;
 before(async () => {
   const port = 21000 + Math.floor(Math.random() * 1000);
   base = "http://localhost:" + port;
-  const env = { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", PAID_PREVIEW: "0", FREE_CHARTS_PER_DAY: "1" };
+  const env = { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", PAID_PREVIEW: "0", FREE_CHARTS_PER_DAY: "1", AUTH_EMAILS: "0" };
   delete env.SUPABASE_URL; delete env.SUPABASE_SERVICE_ROLE_KEY; delete env.SUPABASE_SERVICE_KEY; delete env.AUTH_TEST_TOKENS;
   server = spawn(process.execPath, ["server/index.js"], { env, stdio: ["ignore", "pipe", "inherit"] });
   await new Promise(r => server.stdout.on("data", r));
@@ -19,6 +19,7 @@ test("preview switched off", async () => {
     .then(async r => ({ status: r.status, body: await r.json() }));
   const cfg = await fetch(base + "/api/config").then(r => r.json());
   assert.equal(cfg.preview, false);
+  assert.equal(cfg.emails, false, "AUTH_EMAILS=0 tells the page not to offer sign-in links or resets");
   const { body: { seed } } = await pv("/api/draw", {});
   assert.equal((await pv("/api/chat", { seed, history: [{ role: "user", text: "hi" }] })).status, 401);
   const birth = { system: "vedic", date: "1990-07-15", time: "14:30", tz: "Australia/Sydney", lat: -33.87, lon: 151.21 };

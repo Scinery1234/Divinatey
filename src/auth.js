@@ -61,7 +61,7 @@ export function useAuth() {
 // Supabase error → plain words for the viewer.
 export function authErrorText(err) {
   const m = (err && (err.code || err.message) || "").toLowerCase();
-  if (m.includes("invalid_credentials") || m.includes("invalid login")) return "That email and password don't match. Try again, or use a sign-in link.";
+  if (m.includes("invalid_credentials") || m.includes("invalid login")) return "That email and password don't match. Try again.";
   if (m.includes("email_not_confirmed") || m.includes("not confirmed")) return "Confirm your email first. Check your inbox for the link we sent.";
   if (m.includes("weak_password") || m.includes("pwned") || m.includes("password")) return "Choose a stronger password: at least 8 characters, and not one that has appeared in a data leak.";
   if (m.includes("user_already_exists") || m.includes("already registered")) return "There's already an account with that email. Sign in instead.";
