@@ -71,10 +71,10 @@ function Flow() {
   const list = { listStyle: "none", padding: 0, margin: "6px 0 0", display: "grid", gap: 3 };
   return (
     <Section kick="Data flow" title="Where your birth details go" intro="From the moment you type them in, here is every place they travel, and where they stop.">
-      <div role="img" aria-label="Your birth details travel over an encrypted connection to Divinatey's server, which calculates the chart. The AI receives only the calculated chart. Saved charts are kept for your account only; unsaved ones are forgotten.">
+      <div role="img" aria-label="Your birth details travel over an encrypted connection to Divinaity's server, which calculates the chart. The AI receives only the calculated chart. Saved charts are kept for your account only; unsaved ones are forgotten.">
         <Node icon="📱" title="You">Birth date, time and place, typed into your browser.</Node>
         <Arrow label="encrypted connection (HTTPS)" />
-        <Node icon="⚙️" title="Divinatey's server">Calculates your chart from the birth details. Nothing is logged.</Node>
+        <Node icon="⚙️" title="Divinaity's server">Calculates your chart from the birth details. Nothing is logged.</Node>
         <Arrow />
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
           <Node icon="✦" title="The AI (Claude)" tone={T.cyan}>
@@ -226,7 +226,7 @@ export function SafetyPage({ onPage }) {
   return (
     <div>
       <p style={{ ...lead, fontSize: 15, fontFamily: serif }}>
-        Your birth details are personal. Here's exactly how Divinatey looks after them, and how the AI is kept in check.
+        Your birth details are personal. Here's exactly how Divinaity looks after them, and how the AI is kept in check.
       </p>
       <Glance />
       <Flow />

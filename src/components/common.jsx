@@ -112,7 +112,7 @@ export function FooterLinks({onPage, onCrisis}) {
         <p style={small}>{DISCLAIMER}</p>
         <p style={small}>
           Learn from the source: {OFFICIAL_LINKS.map(function(l, i){ return <span key={l[1]}>{i ? " · " : ""}<a href={l[1]} target="_blank" rel="noopener noreferrer" style={{color:T.muted,fontWeight:600}}>{l[0]}</a></span>; })}.
-          {" "}Divinatey isn't affiliated with or endorsed by Gene Keys or Jovian Archive.
+          {" "}Divinaity isn't affiliated with or endorsed by Gene Keys or Jovian Archive.
         </p>
       </div>
       <div style={{padding:"10px 20px",textAlign:"center",fontSize:11,color:T.dim}}>

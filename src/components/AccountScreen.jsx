@@ -300,7 +300,7 @@ function YourData({ auth }) {
       const data = await exportMyData();
       const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
       const a = document.createElement("a");
-      a.href = url; a.download = "divinatey-my-data.json"; document.body.appendChild(a); a.click(); a.remove();
+      a.href = url; a.download = "divinaity-my-data.json"; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) { setMsg({ kind: "error", text: "Your data couldn't be downloaded just now. Try again in a moment." }); }
     setBusy(null);
@@ -356,7 +356,7 @@ export function AccountScreen({ auth, onOpenChart, onOpenReading, onOpenChat, in
       </div>
       {!me && auth.meError ? <div style={{ display: "grid", gap: 8 }}>
           <Notice kind="error">{auth.meError === "setup_needed" ? "Your account details can't load because the site's database setup isn't finished. (Site owner: run the Supabase migrations; /api/health lists which.)"
-            : auth.meError === "network" || auth.meError === "timeout" ? "Couldn't reach Divinatey to load your plan. Check your connection." : "Your plan couldn't be loaded just now."}</Notice>
+            : auth.meError === "network" || auth.meError === "timeout" ? "Couldn't reach Divinaity to load your plan. Check your connection." : "Your plan couldn't be loaded just now."}</Notice>
           <div><button style={ghostBtn} onClick={auth.refreshMe}>Try again</button></div>
         </div>
       : !me ? <p style={{ color: T.dim, margin: 0 }} role="status">Loading your plan…</p> : <>

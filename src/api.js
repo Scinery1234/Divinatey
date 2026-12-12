@@ -18,7 +18,7 @@ async function call(method, path, body, withAuth) {
   catch (e) { throw new ApiError(0, "network"); }
   const isJson = (res.headers.get("content-type") || "").includes("application/json");
   const data = isJson ? await res.json().catch(() => ({})) : {};
-  // Non-JSON errors come from the host, not Divinatey: a gateway timeout (502/503/504)
+  // Non-JSON errors come from the host, not Divinaity: a gateway timeout (502/503/504)
   // or no API server at all (404).
   // The preview password expired or was changed: back to the password screen.
   if (res.status === 401 && data.error === "preview_locked" && PREVIEW) { setPreviewToken(""); window.location.reload(); }
@@ -94,8 +94,8 @@ export function chartErrorText(err) {
     if (err.code === "invalid location") return "Choose your birth place from the list so we know its coordinates.";
     if (err.code === "invalid timezone") return "Choose your birth place from the list so we know its timezone.";
     if (err.code === "invalid date" || err.code === "invalid time") return "Check the birth date and time.";
-    if (err.code === "network") return "Couldn't reach Divinatey. Check your connection, then try again.";
-    if (err.code === "no_server") return "The chart service isn't running on this site right now: the pages are being served without Divinatey's server. (Error: no_server)";
+    if (err.code === "network") return "Couldn't reach Divinaity. Check your connection, then try again.";
+    if (err.code === "no_server") return "The chart service isn't running on this site right now: the pages are being served without Divinaity's server. (Error: no_server)";
     if (err.status >= 500) return "Something went wrong on our side while calculating this chart. Try again in a moment. (Error " + err.status + (err.code ? ": " + err.code : "") + ")";
     return "The chart couldn't be calculated. (Error " + err.status + (err.code ? ": " + err.code : "") + ")";
   }
@@ -116,9 +116,9 @@ function upstreamText(err) {
 
 export function oracleErrorText(err) {
   if (err instanceof ApiError) {
-    if (err.code === "network") return "Couldn't reach Divinatey. Check your connection, then try again.";
+    if (err.code === "network") return "Couldn't reach Divinaity. Check your connection, then try again.";
     if (err.code === "timeout") return "The oracle took too long to answer and the connection was closed. Try again; with charts linked, answers can take up to half a minute. (Error " + err.status + ")";
-    if (err.code === "no_server") return "The oracle isn't reachable: this site is running without Divinatey's server. (Error: no_server)";
+    if (err.code === "no_server") return "The oracle isn't reachable: this site is running without Divinaity's server. (Error: no_server)";
     if (err.code === "upstream") return upstreamText(err);
     if (err.code === "internal") return "Something went wrong on our side. Try again in a moment. (Error 500)";
     if (err.code === "signed_out") return "Create a free account (or sign in) to chat with the oracle.";

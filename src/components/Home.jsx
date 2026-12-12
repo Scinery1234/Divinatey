@@ -23,7 +23,7 @@ const SYSTEM_BLURB = {
 };
 
 const FAQ = [
-  ["Does it predict the future?", "No. Divinatey is a tool for reflection: a prompt to look at your situation from a new angle. Take every interpretation with a grain of salt."],
+  ["Does it predict the future?", "No. Divinaity is a tool for reflection: a prompt to look at your situation from a new angle. Take every interpretation with a grain of salt."],
   ["Do I need an account?", "Not to draw or open free charts. A free account adds 5 questions to the oracle a week, an AI reading of one chart a week, your details saved, and readings the oracle remembers."],
   ["What happens to my birth details?", "They're used to calculate your chart and then discarded, unless you save the chart to your account. See the safety page for the details."],
   ["Are there ads?", "Visitors without an account and free accounts see a few ads. The paid plan is ad-free."],
@@ -49,7 +49,7 @@ export function Home({ onDraw, onContinue, onChart, onAccount, onSignUp, ads, au
     <div style={{ background: "radial-gradient(1200px 520px at 50% -120px, #ece4ff 0%, " + T.bg + " 62%)" }}>
       {/* ── Hero ─────────────────────────────────────────────────────────── */}
       <header style={{ ...section, paddingTop: 72, textAlign: "center" }}>
-        <h1 style={{ fontSize: "clamp(56px,11vw,88px)", fontWeight: 400, color: T.text, margin: "0 0 4px", lineHeight: 1.05, letterSpacing: 2, fontFamily: SCRIPT }}>Divinatey</h1>
+        <h1 style={{ fontSize: "clamp(56px,11vw,88px)", fontWeight: 400, color: T.text, margin: "0 0 4px", lineHeight: 1.05, letterSpacing: 2, fontFamily: SCRIPT }}>Divinaity</h1>
         <p style={{ fontSize: 15, color: T.muted, margin: "0 0 18px", letterSpacing: 0.5 }}>what does the universe know?</p>
         <p style={{ ...body, margin: "0 auto 30px", maxWidth: 520, fontFamily: serif, fontSize: 16.5 }}>
           An I Ching hexagram and seven Tarot cards, drawn from this exact moment and read together.

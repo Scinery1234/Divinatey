@@ -38,7 +38,7 @@ function PasswordScreen({ onUnlocked }) {
   return (
     <main style={page}>
       <form onSubmit={submit} style={box}>
-        <h1 style={{ fontFamily: SCRIPT, fontWeight: 400, fontSize: 34, color: T.text, margin: "0 0 6px" }}>Divinatey preview</h1>
+        <h1 style={{ fontFamily: SCRIPT, fontWeight: 400, fontSize: 34, color: T.text, margin: "0 0 6px" }}>Divinaity preview</h1>
         <p style={{ fontSize: 13, color: T.muted, lineHeight: 1.6, margin: "0 0 18px" }}>Enter the preview password to try every paid feature.</p>
         <input type="password" value={pw} onChange={function(e){ setPw(e.target.value); }} autoFocus autoComplete="current-password"
           aria-label="Preview password" placeholder="Password"

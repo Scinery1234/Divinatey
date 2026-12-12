@@ -1,9 +1,9 @@
-// One-time Stripe setup for Divinatey. Safe to run again: it reuses what exists.
+// One-time Stripe setup for Divinaity. Safe to run again: it reuses what exists.
 //
 //   STRIPE_SECRET_KEY=sk_test_... PUBLIC_URL=https://your-site node scripts/stripe-setup.mjs
 //
 // Creates (or finds, by lookup key):
-//   • "Divinatey paid plan": $20/month (divinatey_monthly) and $180/year (divinatey_yearly)
+//   • "Divinaity paid plan": $20/month (divinatey_monthly) and $180/year (divinatey_yearly)
 //   • "Extra question": $5 one-off (divinatey_extra_question)
 //   • a billing portal configuration (switch monthly/yearly, update card, cancel, invoices)
 //   • with PUBLIC_URL: a webhook endpoint at PUBLIC_URL/api/stripe/webhook, and prints its
@@ -28,7 +28,7 @@ async function price(lookup, make) {
 console.log(`Stripe setup (${mode} mode, ${CURRENCY.toUpperCase()})\n`);
 let planProduct = null;
 const planProductId = async () => (planProduct ||= await stripe.products.create({
-  name: "Divinatey paid plan", description: "Chart explanations and readings, chat, linked charts (5 questions a week), two saved charts, no daily limit." })).id;
+  name: "Divinaity paid plan", description: "Chart explanations and readings, chat, linked charts (5 questions a week), two saved charts, no daily limit." })).id;
 const monthly = await price("divinatey_monthly", async () => stripe.prices.create({
   product: await planProductId(), currency: CURRENCY, unit_amount: 2000, recurring: { interval: "month" }, lookup_key: "divinatey_monthly", nickname: "Monthly",
 }));
@@ -57,7 +57,7 @@ if (existing) {
   console.log(`✓ billing portal: ${existing.id} (updated)`);
 } else {
   const c = await stripe.billingPortal.configurations.create({
-    business_profile: { headline: "Manage your Divinatey plan" }, features: portalFeatures, metadata: { app: "divinatey" },
+    business_profile: { headline: "Manage your Divinaity plan" }, features: portalFeatures, metadata: { app: "divinatey" },
     default_return_url: process.env.PUBLIC_URL ? process.env.PUBLIC_URL.replace(/\/+$/, "") + "/account" : undefined,
   });
   await stripe.billingPortal.configurations.update(c.id, { active: true });
@@ -73,7 +73,7 @@ if (process.env.PUBLIC_URL) {
     await stripe.webhookEndpoints.update(hook.id, { enabled_events: events });
     console.log(`✓ webhook: ${url} (exists; its signing secret is in the Stripe dashboard)`);
   } else {
-    const h = await stripe.webhookEndpoints.create({ url, enabled_events: events, description: "Divinatey" });
+    const h = await stripe.webhookEndpoints.create({ url, enabled_events: events, description: "Divinaity" });
     console.log(`+ webhook: ${url}\n\n  Set STRIPE_WEBHOOK_SECRET=${h.secret}\n`);
   }
 } else {

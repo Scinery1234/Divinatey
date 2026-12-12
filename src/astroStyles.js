@@ -1,5 +1,5 @@
 // The chart engine's stylesheet, scoped under .astro so it can't affect the
-// rest of Divinatey. Injected once, the first time a chart screen mounts.
+// rest of Divinaity. Injected once, the first time a chart screen mounts.
 import raw from "../shared/astro/core/core.css?raw";
 
 // Prefixes every selector with `scope` (recursing into @media blocks).

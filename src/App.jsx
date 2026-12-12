@@ -42,8 +42,8 @@ function useChartRoute() {
   }, []);
   useEffect(function(){
     const c = CHART_SYSTEMS.find(x => x.id === chart);
-    if (c) document.title = c.label + " · Divinatey";
-    else if (chart === "account") document.title = "Account · Divinatey";
+    if (c) document.title = c.label + " · Divinaity";
+    else if (chart === "account") document.title = "Account · Divinaity";
   }, [chart]);
   // Keeps the URL hash: sign-in and password-reset links arrive on /account with tokens in it.
   const go = useCallback(function(id){ window.history.pushState(null, "", href(id)); setChart(id); }, []);
@@ -58,7 +58,7 @@ function usePage() {
     return function(){ window.removeEventListener("popstate", h); };
   }, []);
   useEffect(function(){
-    document.title = page ? PAGES[page].title + " · Divinatey" : "Divinatey — I Ching + Tarot";
+    document.title = page ? PAGES[page].title + " · Divinaity" : "Divinaity — I Ching + Tarot";
   }, [page]);
   const open = useCallback(function(p){ window.history.pushState(null, "", href(p)); setPage(p); }, []);
   const close = useCallback(function(){ window.history.pushState(null, "", href("")); setPage(null); }, []);
@@ -284,7 +284,7 @@ export default function App() {
     <div className="app-shell">
       {PREVIEW && <PreviewBanner/>}
       <header style={{padding:"12px 18px",borderBottom:"1px solid "+T.border,display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flexShrink:0,background:T.surface,flexWrap:"wrap"}}>
-        <button className="link-btn" onClick={function(){goChart(null);}} style={{fontSize:22,color:T.text,letterSpacing:1,fontFamily:SCRIPT}}>Divinatey</button>
+        <button className="link-btn" onClick={function(){goChart(null);}} style={{fontSize:22,color:T.text,letterSpacing:1,fontFamily:SCRIPT}}>Divinaity</button>
         <div style={{display:"flex",gap:8,alignItems:"center"}}>{accountBtn}<button onClick={function(){setCrisis(true);}} aria-label="Crisis support" style={{fontSize:11,color:"#f87171",background:"rgba(248,113,113,0.1)",border:"1px solid rgba(248,113,113,0.3)",borderRadius:999,padding:"4px 10px",cursor:"pointer"}}>🆘</button></div>
       </header>
       <main style={{flex:1,overflowY:"auto"}}>
@@ -305,7 +305,7 @@ export default function App() {
     <div className="app-shell">
       {PREVIEW && <PreviewBanner/>}
       <header style={{padding:"10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px))",borderBottom:"1px solid "+T.border,display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flexShrink:0,background:T.surface,flexWrap:"wrap"}}>
-        <span style={{fontSize:22,color:T.text,letterSpacing:1,fontFamily:SCRIPT}}>Divinatey</span>
+        <span style={{fontSize:22,color:T.text,letterSpacing:1,fontFamily:SCRIPT}}>Divinaity</span>
         <nav aria-label="Main" style={{display:"flex",gap:8,alignItems:"center",flexWrap:"wrap"}}>
           <button className="link-btn" onClick={function(){goChart("natal");}} style={{fontSize:13,color:T.muted,fontWeight:600}}>charts</button>
           <button className="link-btn" onClick={function(){ const el = document.getElementById("pricing"); if (el) el.scrollIntoView({behavior:"smooth"}); }} style={{fontSize:13,color:T.muted,fontWeight:600}}>pricing</button>
@@ -330,7 +330,7 @@ export default function App() {
       {PREVIEW && <PreviewBanner/>}
       <header style={{padding:"12px 18px",borderBottom:"1px solid "+T.border,display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0,background:T.surface}}>
         <div style={{display:"flex",alignItems:"center",gap:10}}>
-          <button className="link-btn" onClick={function(){ setPhase("splash"); }} title="Home" style={{fontSize:22,fontWeight:400,color:T.text,letterSpacing:1,fontFamily:SCRIPT}}>Divinatey</button>
+          <button className="link-btn" onClick={function(){ setPhase("splash"); }} title="Home" style={{fontSize:22,fontWeight:400,color:T.text,letterSpacing:1,fontFamily:SCRIPT}}>Divinaity</button>
           {draw && <div style={{fontSize:9,color:T.dim,fontWeight:600,letterSpacing:1,textTransform:"uppercase",paddingTop:1}} title={draw.source==="ANU"?"Seeded with quantum noise from ANU":"Seeded with hardware entropy"}>
             {draw.source==="ANU"?"⚛ quantum · ":""}#{String(draw.seed).slice(-6)}
           </div>}

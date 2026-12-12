@@ -73,7 +73,7 @@ export function PlacePicker({ value, onPick }) {
   const message = status === "searching" && !list.length ? "Searching places…"
     : status === "done" && !list.length ? "No places match. Try a nearby town, or check the spelling."
     : status === "error" ? "Couldn't search places just now. Try again in a moment."
-    : status === "no_server" ? "Place search isn't available: this site is running without Divinatey's server. (Error: no_server)" : null;
+    : status === "no_server" ? "Place search isn't available: this site is running without Divinaity's server. (Error: no_server)" : null;
   return (
     <div style={{ position: "relative" }}>
       <input id="place" style={field} value={q} placeholder="Start typing a town or city…" autoComplete="off"

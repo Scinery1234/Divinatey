@@ -1,4 +1,4 @@
-# Divinatey
+# Divinaity
 
 I Ching + Tarot drawn from this exact moment in time, interpreted by Claude, plus five charts: Gene Keys, Human Design, Western natal, Vedic and Numerology. Built and run by Made Happen (hello@madehappen.com).
 
@@ -41,8 +41,8 @@ npm start                 # serves the app and API on $PORT (8787 by default)
 Or use Docker:
 
 ```bash
-docker build -t divinatey .
-docker run -p 8787:8787 -e ANTHROPIC_API_KEY=sk-ant-... divinatey
+docker build -t divinaity .
+docker run -p 8787:8787 -e ANTHROPIC_API_KEY=sk-ant-... divinaity
 ```
 
 If the app runs behind a reverse proxy or load balancer, set `TRUST_PROXY=1` so rate limits apply to the real client IPs. The rate limiter keeps its counts in memory, so if you run several instances, enforce limits at the proxy instead.

@@ -465,9 +465,9 @@ app.get("/api/me/export", accountLimit, identify, requireUser, async (req, res) 
       linked_questions: await store.listLinked(req.user.id),
       readings: (await store.listReadings(req.user.id, 1000)).map(r => ({ seed: r.seed, drawn_at: r.created_at, ...r.data })),
       chart_chats: (await store.listChats(req.user.id, 1000)).map(r => ({ started_at: r.created_at, ...r.data })),
-      not_kept: "Unsaved charts are never stored. Payment cards are held by Stripe, not Divinatey.",
+      not_kept: "Unsaved charts are never stored. Payment cards are held by Stripe, not Divinaity.",
     };
-    res.set("Content-Disposition", 'attachment; filename="divinatey-my-data.json"');
+    res.set("Content-Disposition", 'attachment; filename="divinaity-my-data.json"');
     res.set("Cache-Control", "no-store");
     res.json(data);
   } catch (err) {
@@ -769,7 +769,7 @@ app.use((req, res, next) => {
 });
 
 app.listen(PORT, () => {
-  console.log("Divinatey listening on http://localhost:" + PORT);
+  console.log("Divinaity listening on http://localhost:" + PORT);
   // Build the place index now so the first birth-place search is instant.
   setImmediate(() => { const t = Date.now(); warmPlaces(); console.log("Place index ready in " + (Date.now() - t) + " ms"); });
   if (store.accounts) checkSchema();

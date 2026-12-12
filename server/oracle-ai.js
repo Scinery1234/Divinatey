@@ -140,7 +140,7 @@ const memoryNote = memory => memory
 export function chat(r, synthesis, history, interp, memory) {
   const shown = describeInterpretation(interp);
   const system =
-    "You are the Digital Oracle of Divinatey. The person has drawn this reading — "+describeReading(r)+
+    "You are the Digital Oracle of Divinaity. The person has drawn this reading — "+describeReading(r)+
     (synthesis ? ". The synthesis they were shown: \""+synthesis+"\"" : "")+".\n\n"+
     (shown ? "What their reading page says about each part (stay consistent with it, building on it rather than repeating it):\n"+shown+"\n\n" : "")+
     memoryNote(memory)+
@@ -298,7 +298,7 @@ export async function linkedChat(r, synthesis, history, charts, interp, memory) 
   // 2. Make sense (retried once: a malformed reply is the usual failure)
   const notesCall = () => ask({
     schema: NOTES_SCHEMA,
-    system: "You are the analyst behind the Digital Oracle of Divinatey. Write private working notes; technical terms are fine here.",
+    system: "You are the analyst behind the Digital Oracle of Divinaity. Write private working notes; technical terms are fine here.",
     messages: [{ role: "user", content:
       "Their draw: " + describeReading(r) + (synthesis ? "\nThe synthesis they were shown: \"" + synthesis + "\"" : "") +
       (shown ? "\nWhat their reading page says about each part (stay consistent with it):\n" + shown : "") +
@@ -320,7 +320,7 @@ export async function linkedChat(r, synthesis, history, charts, interp, memory) 
 
   // 3. Insight
   const draft = await step("insight", () => ask({
-    system: "You are the Digital Oracle of Divinatey. " + SAFETY,
+    system: "You are the Digital Oracle of Divinaity. " + SAFETY,
     messages: [{ role: "user", content:
       "Their latest message: \"" + question + "\"\n\nConversation so far:\n" + transcript(history) +
       "\n\nYour private notes:\n- Draw: " + notes.draw + "\n- Charts: " + notes.chart + "\n- Fit: " + notes.fit + "\n- Core insight: " + notes.core +
@@ -333,7 +333,7 @@ export async function linkedChat(r, synthesis, history, charts, interp, memory) 
   // 4. Polish (optional: skipped when time is short; the draft is used if it fails)
   const polish = () => ask({
     quick: true,
-    system: "You are an editor for the Digital Oracle of Divinatey. " + SAFETY,
+    system: "You are an editor for the Digital Oracle of Divinaity. " + SAFETY,
     messages: [{ role: "user", content:
       "The person asked: \"" + question + "\"\n\nDraft reply:\n" + draft +
       "\n\nEdit the draft so it: directly answers what they asked; reads naturally aloud; uses at most one specialist term (explained in plain words) " +

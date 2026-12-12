@@ -130,7 +130,7 @@ test("download my data: everything kept, for the signed-in account only", async 
   await call("PUT", "/api/charts/2", U, natal);
   const r = await fetch(base + "/api/me/export", { headers: { authorization: "Bearer " + U } });
   assert.equal(r.status, 200);
-  assert.match(r.headers.get("content-disposition"), /attachment; filename="divinatey-my-data.json"/);
+  assert.match(r.headers.get("content-disposition"), /attachment; filename="divinaity-my-data.json"/);
   const d = await r.json();
   assert.equal(d.account.email, "exp@example.com");
   assert.equal(d.saved_charts.length, 1);
