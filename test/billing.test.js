@@ -9,7 +9,7 @@ const SECRET = "whsec_test_secret";
 const calls = [];
 let fake, server, base;
 const subscription = (status, extra = {}) => ({
-  id: "sub_1", object: "subscription", customer: "cus_1", status, cancel_at_period_end: false, metadata: { user_id: "u-buyer" },
+  id: "sub_1", object: "subscription", customer: "cus_1", status, cancel_at_period_end: false, metadata: { user_id: "u-buyer", app: "divinaity" },
   items: { data: [{ current_period_end: 1893456000, price: { id: "price_m", recurring: { interval: "month" } } }] }, ...extra,
 });
 
@@ -88,7 +88,7 @@ test("checkout: signed in only, the right price, one Stripe customer per account
 test("webhooks: signature checked, subscription turns the plan on and off, duplicates ignored", async () => {
   assert.equal((await webhook("checkout.session.completed", {}, { signed: false })).status, 400);
 
-  const done = await webhook("checkout.session.completed", { id: "cs_1", mode: "subscription", customer: "cus_1", subscription: "sub_1", client_reference_id: "u-buyer", metadata: { user_id: "u-buyer", kind: "monthly" } });
+  const done = await webhook("checkout.session.completed", { id: "cs_1", mode: "subscription", customer: "cus_1", subscription: "sub_1", client_reference_id: "u-buyer", metadata: { user_id: "u-buyer", kind: "monthly", app: "divinaity" } });
   assert.equal(done.body.result, "subscribed");
   let me = (await call("GET", "/api/me", BUYER)).body;
   assert.equal(me.plan, "paid");
@@ -111,9 +111,15 @@ test("webhooks: signature checked, subscription turns the plan on and off, dupli
   assert.equal((await call("GET", "/api/me", BUYER)).body.plan, "paid", "a failed renewal keeps access while Stripe retries");
 
   // Bundles: 20 credits each, also for subscribers.
-  const unpaid = await webhook("checkout.session.completed", { id: "cs_3", mode: "payment", payment_status: "unpaid", customer: "cus_1", client_reference_id: "u-buyer", metadata: { user_id: "u-buyer", kind: "bundle" } });
+  const unpaid = await webhook("checkout.session.completed", { id: "cs_3", mode: "payment", payment_status: "unpaid", customer: "cus_1", client_reference_id: "u-buyer", metadata: { user_id: "u-buyer", kind: "bundle", app: "divinaity" } });
   assert.equal(unpaid.body.result, "ignored", "nothing until it's paid");
-  const bundle = await webhook("checkout.session.completed", { id: "cs_2", mode: "payment", payment_status: "paid", customer: "cus_1", client_reference_id: "u-buyer", metadata: { user_id: "u-buyer", kind: "bundle" } });
+  // Other sites share the Stripe account: their payments must not touch this app.
+  const foreign = await webhook("checkout.session.completed", { id: "cs_x", mode: "payment", payment_status: "paid", customer: "cus_1", client_reference_id: "u-buyer", metadata: { user_id: "u-buyer", kind: "bundle" } });
+  assert.equal(foreign.body.result, "ignored", "another site's checkout is ignored");
+  const foreignSub = await webhook("customer.subscription.deleted", { ...subscription("canceled"), id: "sub_x", metadata: { user_id: "u-buyer" } });
+  assert.equal(foreignSub.body.result, "ignored", "another site's subscription is ignored");
+  assert.equal((await call("GET", "/api/me", BUYER)).body.plan, "paid");
+  const bundle = await webhook("checkout.session.completed", { id: "cs_2", mode: "payment", payment_status: "paid", customer: "cus_1", client_reference_id: "u-buyer", metadata: { user_id: "u-buyer", kind: "bundle", app: "divinaity" } });
   assert.equal(bundle.body.result, "bundle");
   assert.equal((await call("GET", "/api/me", BUYER)).body.credits, 20);
   assert.equal((await call("POST", "/api/billing/checkout", BUYER, { kind: "bundle" })).status, 200);
@@ -130,7 +136,7 @@ test("webhooks: signature checked, subscription turns the plan on and off, dupli
 
 test("deleting an account ends its subscription with Stripe first", async () => {
   const U = "test:u-leaver:leaver@example.com:free";
-  await webhook("checkout.session.completed", { id: "cs_9", mode: "subscription", customer: "cus_1", subscription: "sub_1", client_reference_id: "u-leaver", metadata: { user_id: "u-leaver", kind: "monthly" } });
+  await webhook("checkout.session.completed", { id: "cs_9", mode: "subscription", customer: "cus_1", subscription: "sub_1", client_reference_id: "u-leaver", metadata: { user_id: "u-leaver", kind: "monthly", app: "divinaity" } });
   assert.equal((await call("GET", "/api/me", U)).body.plan, "paid");
   const r = await call("DELETE", "/api/me", U, { confirm: "DELETE" });
   assert.deepEqual(r.body, { deleted: true });

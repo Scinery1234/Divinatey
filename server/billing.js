@@ -7,6 +7,8 @@ import Stripe from "stripe";
 
 export const PRICE_KEYS = { monthly: "divinatey_monthly", yearly: "divinatey_yearly", bundle: "divinaity_bundle" };
 // What one $5 bundle adds: a reading uses 4 credits, a question 1.
+// Tag on every checkout, subscription and customer this app creates.
+export const APP = "divinaity";
 export const BUNDLE_CREDITS = 20;
 const PAID_STATUSES = new Set(["active", "trialing", "past_due"]);
 
@@ -38,7 +40,7 @@ export function createBilling({ store, env = process.env }) {
   async function customerFor(user) {
     const profile = await store.getProfile(user.id, user);
     if (profile.stripe_customer_id) return profile.stripe_customer_id;
-    const c = await stripe.customers.create({ email: user.email || undefined, metadata: { user_id: user.id } });
+    const c = await stripe.customers.create({ email: user.email || undefined, metadata: { user_id: user.id, app: APP } });
     await store.setCustomer(user.id, c.id);
     return c.id;
   }
@@ -71,8 +73,8 @@ export function createBilling({ store, env = process.env }) {
         customer,
         client_reference_id: user.id,
         line_items: [{ price: await priceId(kind), quantity: 1 }],
-        metadata: { user_id: user.id, kind },
-        ...(bundle ? {} : { subscription_data: { metadata: { user_id: user.id } } }),
+        metadata: { user_id: user.id, kind, app: APP },
+        ...(bundle ? {} : { subscription_data: { metadata: { user_id: user.id, app: APP } } }),
         allow_promotion_codes: true,
         success_url: returnUrl + (returnUrl.includes("?") ? "&" : "?") + "checkout=" + (bundle ? "bundle" : "success"),
         cancel_url: returnUrl + (returnUrl.includes("?") ? "&" : "?") + "checkout=cancelled",
@@ -106,7 +108,11 @@ export function createBilling({ store, env = process.env }) {
       if (await store.eventSeen(event.id)) return "duplicate";
       let result = "ignored";
       const o = event.data.object;
-      if (event.type === "checkout.session.completed") {
+      // The Stripe account is shared with other sites, whose events arrive here too:
+      // act only on checkouts and subscriptions this app created.
+      const ours = !!(o && o.metadata && o.metadata.app === APP);
+      if (!ours) { /* someone else's payment */ }
+      else if (event.type === "checkout.session.completed") {
         const userId = o.client_reference_id || (o.metadata && o.metadata.user_id);
         if (userId && o.customer) await store.setCustomer(userId, o.customer);
         if (o.mode === "subscription" && o.subscription && userId) {
@@ -116,12 +122,9 @@ export function createBilling({ store, env = process.env }) {
         } else if (o.mode === "payment" && o.metadata && o.metadata.kind === "bundle" && o.payment_status === "paid" && userId) {
           await store.addCredits(userId, BUNDLE_CREDITS);
           result = "bundle";
-        } else if (o.mode === "payment" && o.metadata && o.metadata.kind === "extra" && o.payment_status === "paid" && userId) {
-          await store.addCredits(userId, BUNDLE_CREDITS);     // paid under the old pricing
-          result = "bundle";
         }
       } else if (event.type.startsWith("customer.subscription.")) {
-        const userId = (o.metadata && o.metadata.user_id) || await store.userByCustomer(o.customer);
+        const userId = o.metadata.user_id || await store.userByCustomer(o.customer);
         if (userId) {
           await store.applySubscription(userId, subscriptionFields(event.type === "customer.subscription.deleted" ? { ...o, status: "canceled" } : o));
           result = "subscription_" + o.status;
