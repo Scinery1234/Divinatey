@@ -88,8 +88,8 @@ function SignIn({ client, initialMode }) {
         </div>}
       <p style={{ fontSize: 13, color: T.muted, margin: "0 0 18px", lineHeight: 1.6 }}>
         {mode === "forgot" ? "We'll email you a link to set a new password."
-          : mode === "signup" ? "An account keeps your plan and the charts you choose to save. Drawing and free charts don't need one."
-          : "Welcome back. Drawing and free charts don't need an account."}
+          : mode === "signup" ? "An account is where your bundle's credits or Premium live, along with the charts you save and your reading history. The 2 free readings a day and free charts don't need one."
+          : "Welcome back. The free readings and charts don't need an account."}
       </p>
       {mode === "signup" && <PrivacyNote />}
       <div style={{ display: "grid", gap: 14 }}>
@@ -168,8 +168,8 @@ function SavedCharts({ me, onOpen, onChanged }) {
   return (
     <div style={{ display: "grid", gap: 10 }}>
       <h3 style={{ ...lbl, margin: 0 }}>Saved charts</h3>
-      {me.plan !== "paid" && <p style={{ fontSize: 13, color: T.muted, margin: 0, lineHeight: 1.6 }}>Free accounts keep one person's details. The paid plan keeps two.</p>}
-      {Array.from({ length: me.slots }, (_, i) => i + 1).map(slot => {
+      {!me.member && <p style={{ fontSize: 13, color: T.muted, margin: 0, lineHeight: 1.6 }}>Saving charts comes with a bundle or Premium: two people's details, ready in every system.</p>}
+      {Array.from({ length: Math.max(me.slots || 0, ...(me.charts || []).map(c => c.slot)) }, (_, i) => i + 1).map(slot => {
         const c = bySlot[slot];
         const sys = c && CHART_SYSTEMS.find(s => s.id === c.system);
         return (
@@ -280,18 +280,6 @@ function PastChartChats({ onOpen }) {
   );
 }
 
-function FreeAllowance({ free }) {
-  if (!free) return null;
-  return (
-    <div style={{ display: "grid", gap: 6 }}>
-      <h3 style={{ ...lbl, margin: 0 }}>Free account this week</h3>
-      <p style={{ fontSize: 13, color: T.muted, margin: 0, lineHeight: 1.7 }}>
-        Questions to the oracle: {free.chats.used} of {free.chats.max} · AI chart readings: {free.chartReadings.used} of {free.chartReadings.max}. Resets every Monday.
-      </p>
-    </div>
-  );
-}
-
 // Download everything kept about the account, or delete it all.
 function YourData({ auth }) {
   const [busy, setBusy] = useState(null);          // "export" | "delete"
@@ -344,7 +332,7 @@ export function AccountScreen({ auth, onOpenChart, onOpenReading, onOpenChat, in
   if (!auth.ready) return <p style={{ textAlign: "center", color: T.dim, marginTop: 40 }} role="status">Loading…</p>;
   if (!auth.enabled) return (
     <div style={card}><h2 style={h2}>Accounts are coming soon</h2>
-      <p style={{ fontSize: 13, color: T.muted, margin: 0, lineHeight: 1.6 }}>Drawing and free charts work without an account.</p></div>
+      <p style={{ fontSize: 13, color: T.muted, margin: 0, lineHeight: 1.6 }}>The 2 free readings a day and free charts work without an account.</p></div>
   );
   if (auth.recovery && auth.session) return (
     <div style={card}><SetPassword client={auth.client} title="Set a new password" intro="Choose a new password for your account." onDone={auth.endRecovery} /></div>
@@ -365,9 +353,8 @@ export function AccountScreen({ auth, onOpenChart, onOpenReading, onOpenChat, in
         </div>
       : !me ? <p style={{ color: T.dim, margin: 0 }} role="status">Loading your plan…</p> : <>
         <BillingPanel me={me} refreshMe={auth.refreshMe} />
-        <FreeAllowance free={me.free} />
         <SavedCharts me={me} onOpen={onOpenChart} onChanged={auth.refreshMe} />
-        {onOpenChat && me.plan === "paid" && <PastChartChats onOpen={onOpenChat} />}
+        {onOpenChat && me.member && <PastChartChats onOpen={onOpenChat} />}
         {onOpenReading && <PastReadings onOpen={onOpenReading} />}
       </>}
       <YourData auth={auth} />

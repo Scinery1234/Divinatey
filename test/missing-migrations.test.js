@@ -1,5 +1,5 @@
 // A Supabase project where migrations 0005/0006 haven't been run: the account
-// page must still load, free chat must still work, and /api/health says what's missing.
+// page must still load, the free question must still work, and /api/health says what's missing.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
@@ -14,13 +14,14 @@ before(async () => {
     if (u.pathname === "/auth/v1/user") return res.end(JSON.stringify({ id: "11111111-1111-1111-1111-111111111111", email: "free@example.com", aud: "authenticated" }));
     const table = u.pathname.replace("/rest/v1/", "");
     if (MISSING.has(table)) { res.statusCode = 404; return res.end(JSON.stringify({ code: "PGRST205", message: `Could not find the table 'public.${table}' in the schema cache` })); }
-    if (table === "profiles" && req.method === "GET") return res.end(JSON.stringify([{ plan: "free", plan_renews_at: null, stripe_customer_id: null, subscription_id: null, subscription_status: null, billing_interval: null, cancel_at_period_end: false, extra_questions: 0 }]));
+    if (table === "profiles" && req.method === "GET") return res.end(JSON.stringify([{ plan: "free", plan_renews_at: null, stripe_customer_id: null, subscription_id: null, subscription_status: null, billing_interval: null, cancel_at_period_end: false, credits: 0, credits_bought: 0 }]));
     if (req.method === "GET" || req.method === "HEAD") return res.end("[]");
     res.statusCode = 201; res.end("");
   });
   ai = http.createServer((req, res) => { let d = ""; req.on("data", c => d += c); req.on("end", () => {
     const b = JSON.parse(d); res.setHeader("content-type", "application/json");
-    res.end(JSON.stringify({ id: "m", type: "message", role: "assistant", model: b.model, usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: "end_turn", content: [{ type: "text", text: "A reply." }] }));
+    res.end(JSON.stringify({ id: "m", type: "message", role: "assistant", model: b.model, usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: "end_turn", content: [{ type: "text", text: b.output_config && b.output_config.format
+      ? JSON.stringify({ primary: "p", lines: "l", resulting: "r", cards: [], synthesis: "s", invitation: "i" }) : "A reply." }] }));
   }); });
   await new Promise(r => supa.listen(0, r)); await new Promise(r => ai.listen(0, r));
   const port = 25000 + Math.floor(Math.random() * 1000);
@@ -46,11 +47,12 @@ test("the account page still loads its plan", async () => {
   assert.equal(r.status, 200);
   const me = await r.json();
   assert.equal(me.plan, "free");
-  assert.deepEqual(me.free.chats, { used: 0, max: 5 });
+  assert.equal(me.member, false);
 });
 
-test("free chat still answers (uncounted) instead of a 500", async () => {
+test("the free question about a free reading still answers instead of a 500", async () => {
   const { seed } = await (await fetch(base + "/api/draw", { method: "POST" })).json();
+  assert.equal((await fetch(base + "/api/interpret", { method: "POST", headers: auth, body: JSON.stringify({ seed }) })).status, 200);
   const r = await fetch(base + "/api/chat", { method: "POST", headers: auth, body: JSON.stringify({ seed, history: [{ role: "user", text: "hi" }] }) });
   assert.equal(r.status, 200);
   assert.equal((await r.json()).reply, "A reply.");

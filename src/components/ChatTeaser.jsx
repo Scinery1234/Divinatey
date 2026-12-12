@@ -1,4 +1,5 @@
 import { T, GRAD } from "../theme.js";
+import { Paywall } from "./Billing.jsx";
 
 // Follow-up questions shaped by the draw (changing lines or not) without
 // naming any card or hexagram, so nothing of the reading is given away.
@@ -12,7 +13,7 @@ export function suggestedQuestions(r) {
   ];
 }
 
-// For paid accounts: tap-to-ask chips before the first message.
+// Tap-to-ask chips before the first message.
 export function SuggestedChips({ reading, questions, label, onAsk, disabled }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8, margin: "4px 0 16px" }}>
@@ -26,7 +27,7 @@ export function SuggestedChips({ reading, questions, label, onAsk, disabled }) {
 
 const chip = { textAlign: "left", fontSize: 13, lineHeight: 1.5, padding: "10px 14px", borderRadius: 14, border: "1px solid " + T.purple + "44", background: T.surface, color: T.text, cursor: "pointer", fontFamily: "Georgia,serif" };
 
-// For everyone else: the chat, visible but locked.
+// For people without a bundle or Premium: the chat, visible but locked.
 // `questions` and `preview` ([visible start, blurred rest]) default to the draw's.
 export function ChatTeaser({ reading, questions, preview, auth, onSignIn, onAccount, pulse, innerRef }) {
   const qs = questions || suggestedQuestions(reading);
@@ -34,23 +35,15 @@ export function ChatTeaser({ reading, questions, preview, auth, onSignIn, onAcco
     " pointing to something you already sense but haven't said out loud. Notice where you hold back, and what it would cost you to stop."];
   const signedIn = auth && auth.session;
   const accountsOn = auth && auth.enabled;
-  let cta;
-  if (!accountsOn) cta = <p style={note}>Chat opens with the paid plan, coming soon.</p>;
-  else if (!signedIn) cta = <>
-    <button onClick={onSignIn} style={{ ...primary, padding: "12px 28px", fontSize: 15 }}>create a free account ✦</button>
-    <p style={note}>Free accounts ask the oracle 5 questions a week. Unlimited and ad-free with the paid plan.</p>
-  </>;
-  else cta = <>
-    <button onClick={onAccount} style={{ ...primary, padding: "12px 28px", fontSize: 15 }}>see the paid plan ✦</button>
-    <p style={note}>$20/month or $180/year · upgrading opens soon</p>
-  </>;
+  const cta = accountsOn ? <Paywall auth={auth} what="chat" onSignUp={onSignIn} returnTo="account" style={{ margin: 0, padding: 0, border: "none", background: "none" }} />
+    : <p style={note}>Chat about your chart opens with a bundle or Premium, coming soon.</p>;
 
   return (
     <section ref={innerRef} aria-label="Chat with the oracle" className={pulse ? "teaser-pulse" : undefined}
       style={{ margin: "4px 0 20px", padding: 18, borderRadius: 18, border: "1px solid " + T.purple + "44", background: "linear-gradient(180deg,#ffffff,#f4efff)" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 12 }}>
         <div style={{ fontSize: 9, letterSpacing: 2, color: T.purple, textTransform: "uppercase", fontWeight: 700 }}>continue the conversation</div>
-        <div style={{ fontSize: 10, color: T.dim, fontWeight: 600 }}>{accountsOn && !signedIn ? "🔒 free account" : "🔒 paid plan"}</div>
+        <div style={{ fontSize: 10, color: T.dim, fontWeight: 600 }}>🔒 bundle or premium</div>
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>

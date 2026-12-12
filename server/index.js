@@ -9,7 +9,7 @@ import { interpretReading, chat, chartChat, partnerChat, writeText, linkedChat, 
 import { rateLimit, dailyDraws } from "./rate-limit.js";
 import { freeChartLimit } from "./free-limit.js";
 import { createStore, SLOTS, isMissingSchema } from "./store.js";
-import { createBilling, BillingError } from "./billing.js";
+import { createBilling, BillingError, BUNDLE_CREDITS } from "./billing.js";
 import { securityHeaders } from "./headers.js";
 import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, chatIdentity } from "./astro.js";
 
@@ -202,39 +202,91 @@ function interpretationFor(seed, reading, fromClient) {
   };
 }
 
-// What a reading costs is kept in check for people who aren't paying: their
-// readings are written by the fast model (FREE_READINGS_FAST=0 turns that off),
-// and each gets a number of new draws a day: GUEST_READINGS_PER_DAY (5) per IP
-// signed out, FREE_READINGS_PER_DAY (10) per free account. Asking again about a
-// draw already written reuses it at no cost. Paid accounts and the preview use
-// the main model with no daily limit.
-const GUEST_READINGS = Number(process.env.GUEST_READINGS_PER_DAY) || 5;
-const FREE_READINGS = Number(process.env.FREE_READINGS_PER_DAY) || 10;
+// ── What's free and what's paid ─────────────────────────────────────────────
+// Free (no account needed; an account that hasn't paid counts as free):
+// GUEST_READINGS_PER_DAY (2) new draws a day per IP, written by the fast model,
+// each with one free question.
+// Paid, written by the main (deepest) model:
+//   • Premium ($20/month or $180/year): PREMIUM_READINGS_PER_MONTH (100) readings
+//     and PREMIUM_QUESTIONS_PER_MONTH (300) questions a month (calendar month, UTC),
+//     then credits.
+//   • Credits ($5 bundle = 20): a reading uses 4, a question 1. Never expire.
+// A "reading" is a draw, a chart's AI reading (with its explanations, all month)
+// or a partner reading. A "question" is any chat message. Asking again about a
+// draw or chart already paid for this month is free.
+const GUEST_READINGS = Number(process.env.GUEST_READINGS_PER_DAY) || 2;
+const PLAN_LIMITS = {
+  reading: Number(process.env.PREMIUM_READINGS_PER_MONTH) || 100,
+  question: Number(process.env.PREMIUM_QUESTIONS_PER_MONTH) || 300,
+};
+const COST = { reading: 4, question: 1 };
 const FAST_FREE_READINGS = process.env.FREE_READINGS_FAST !== "0";
 const drawsToday = dailyDraws({ secret: process.env.FREE_LIMIT_SECRET });
+const monthStart = (d = new Date()) => d.toISOString().slice(0, 8) + "01";
+const guestKey = req => "ip|" + req.ip;
+
+// Can this request be paid for? {ok, how}: how is "preview", "again" (already
+// paid for this month), "plan" (Premium's monthly allowance) or "credits".
+async function allowance(req, kind, key) {
+  if (req.preview) return { ok: true, how: "preview" };
+  const u = req.user;
+  if (!u) return { ok: false };
+  const month = monthStart();
+  const used = (u.subscriber || key) ? await store.usageKeys(u.id, month, kind) : new Set();
+  if (key && used.has(key)) return { ok: true, how: "again" };
+  if (u.subscriber && used.size < PLAN_LIMITS[kind]) return { ok: true, how: "plan" };
+  if (u.credits >= COST[kind]) return { ok: true, how: "credits" };
+  return { ok: false };
+}
+// Charges for it once the answer is ready (so a failed answer costs nothing).
+async function settle(req, kind, key, a) {
+  if (!a || !["plan", "credits"].includes(a.how)) return;
+  if (a.how === "credits") {
+    const left = await store.spendCredits(req.user.id, COST[kind]);
+    if (left >= 0) req.user.credits = left;
+  }
+  await store.recordUse(req.user.id, monthStart(), kind, key || crypto.randomUUID());
+}
+// What's left, sent back after each paid answer so the page can show it.
+async function balanceFor(req) {
+  if (!req.user || req.preview) return null;
+  const out = { credits: req.user.credits };
+  if (req.user.subscriber) {
+    const m = monthStart();
+    out.month = Object.fromEntries(await Promise.all(Object.keys(PLAN_LIMITS).map(async k =>
+      [k === "reading" ? "readings" : "questions", { used: (await store.usageKeys(req.user.id, m, k)).size, max: PLAN_LIMITS[k] }])));
+  }
+  return out;
+}
+const paymentRequired = (req, res, what) => res.status(402).json({
+  error: "payment_required", what, signedIn: !!req.user, subscriber: !!(req.user && req.user.subscriber),
+  credits: req.user ? req.user.credits : 0, cost: COST[what],
+});
+
 app.post("/api/interpret", aiLimit, (req, res, next) => identifyOptional(req, res, next), async (req, res) => {
   const reading = readingFrom(req, res);
   if (!reading) return;
-  const seed = req.body.seed;
-  const paid = req.preview || (req.user && req.user.plan === "paid");
-  const quick = !paid && FAST_FREE_READINGS;
-  const kept = interpretations.get(String(seed));
-  // A free reading may reuse a main-model one, not the other way round.
-  if (kept && Date.now() - kept.at < 864e5 && (!kept.quick || quick)) {
-    if (req.user) await keepReading(req.user.id, seed, { interp: kept.interp });
-    return res.json(kept.interp);
-  }
-  const who = req.user ? "user|" + req.user.id : "ip|" + req.ip;
-  if (!paid) {
-    const c = drawsToday.check(who, seed, req.user ? FREE_READINGS : GUEST_READINGS);
-    if (!c.ok) return res.status(429).json({ error: "draw_limit", signedIn: !!req.user, used: c.used, max: c.max });
-  }
+  const seed = String(req.body.seed);
   try {
+    const a = req.preview || (req.user && (req.user.subscriber || req.user.credits > 0)) ? await allowance(req, "reading", seed) : null;
+    const premium = !!(a && a.ok);
+    const quick = !premium && FAST_FREE_READINGS;
+    const kept = interpretations.get(seed);
+    // A free reading may reuse a deep one, not the other way round.
+    if (kept && Date.now() - kept.at < 864e5 && (!kept.quick || quick)) {
+      if (req.user) await keepReading(req.user.id, seed, { interp: kept.interp });
+      return res.json({ ...kept.interp, premium: !kept.quick, ...(premium ? {} : { freeQuestion: true }) });
+    }
+    if (!premium) {
+      const c = drawsToday.check(guestKey(req), seed, GUEST_READINGS);
+      if (!c.ok) return res.status(429).json({ error: "draw_limit", signedIn: !!req.user, used: c.used, max: c.max, credits: req.user ? req.user.credits : 0 });
+    }
     const out = await interpretReading(reading, { quick });
-    if (!paid) drawsToday.record(who, seed);
+    if (premium) await settle(req, "reading", seed, a);
+    else drawsToday.record(guestKey(req), seed);
     rememberInterpretation(seed, out, quick);
-    if (req.user) await keepReading(req.user.id, req.body.seed, { interp: out });
-    res.json(out);
+    if (req.user) await keepReading(req.user.id, seed, { interp: out });
+    res.json({ ...out, premium, ...(premium ? { balance: await balanceFor(req) } : { freeQuestion: true }) });
   } catch (err) {
     sendError(res, err);
   }
@@ -247,21 +299,6 @@ function validHistory(history) {
       m && typeof m.text === "string" && m.text.length > 0 && m.text.length <= MAX_TEXT &&
       m.role === (i % 2 === 0 ? "user" : "assistant"));
 }
-
-// Chat needs an account: paid accounts chat freely, free accounts get
-// FREE_CHATS_PER_WEEK oracle messages a week (linking charts stays paid).
-// (identify and requireUser are defined with the account routes
-// below; they're looked up per request.) In the paid preview anyone may chat,
-// under a tighter per-IP limit.
-const FREE_CHATS = Number(process.env.FREE_CHATS_PER_WEEK) || 5;
-const FREE_CHART_READINGS = Number(process.env.FREE_CHART_READINGS_PER_WEEK) || 1;
-const chatAccess = (req, res, next) => req.preview
-  ? identifyOptional(req, res, () => previewChatLimit(req, res, next))
-  : identify(req, res, () => requireUser(req, res, () => {
-    if (req.user.plan === "paid") return next();
-    if (req.path === "/api/chat" && !(Array.isArray(req.body.charts) && req.body.charts.length)) { req.freeChat = true; return next(); }
-    res.status(403).json({ error: "paid_required" });
-  }));
 
 // A draw kept with the account: its interpretation and the chat about it.
 async function keepReading(userId, seed, patch) {
@@ -281,7 +318,10 @@ async function memoryFor(userId, seed) {
     }).join("\n");
   } catch (err) { console.error("Couldn't load reading history:", err.message || err); return ""; }
 }
-app.post("/api/chat", aiLimit, chatAccess, async (req, res) => {
+
+// Questions about a draw: paid ones use the main model (and may bring in birth
+// charts); the one free question about each free draw uses the fast model.
+app.post("/api/chat", aiLimit, (req, res, next) => identifyOptional(req, res, next), async (req, res, next) => req.preview ? previewChatLimit(req, res, next) : next(), async (req, res) => {
   const reading = readingFrom(req, res);
   if (!reading) return;
   const { synthesis, history } = req.body;
@@ -289,7 +329,8 @@ app.post("/api/chat", aiLimit, chatAccess, async (req, res) => {
   // Keep the newest turns, starting on a user message.
   const trimmed = history.slice(-MAX_HISTORY);
   const synth = typeof synthesis === "string" ? synthesis.slice(0, 1000) : "";
-  const interp = interpretationFor(req.body.seed, reading, req.body.interpretation);
+  const seed = String(req.body.seed);
+  const interp = interpretationFor(seed, reading, req.body.interpretation);
 
   // Charts the person chose to link: recalculated here from the birth details.
   let charts = [];
@@ -302,68 +343,32 @@ app.post("/api/chat", aiLimit, chatAccess, async (req, res) => {
       return sendError(res, err);
     }
   }
-  const memory = req.user ? await memoryFor(req.user.id, req.body.seed) : "";
-  const keep = reply => req.user && keepReading(req.user.id, req.body.seed, { messages: [...history, { role: "assistant", text: reply }].slice(-60) });
-  if (!charts.length) {
-    try {
-      let chats = null;
-      // Free accounts' weekly count. If its table hasn't been created yet, chat
-      // still works (uncounted) and the log says which migration to run.
-      let counting = !!req.freeChat;
-      if (counting) {
-        try {
-          const used = await store.usageKeys(req.user.id, weekStart(), "chat");
-          if (used.size >= FREE_CHATS) return res.status(429).json({ error: "chat_limit", used: used.size, max: FREE_CHATS });
-        } catch (err) { if (!isMissingSchema(err)) throw err; console.error("Free chat count unavailable (run migration 0005):", err.message); counting = false; }
-      }
-      const reply = await chat(reading, synth, trimmed, interp, memory);
-      if (counting) {
-        await store.recordUse(req.user.id, weekStart(), "chat", crypto.randomUUID());
-        chats = { used: (await store.usageKeys(req.user.id, weekStart(), "chat")).size, max: FREE_CHATS };
-      }
-      await keep(reply);
-      return res.json({ reply, ...(chats ? { chats } : {}) });
-    }
-    catch (err) { return sendError(res, err); }
-  }
-
-  // Linked questions: LINKED_QUESTIONS_PER_WEEK draws per paid account per week
-  // (follow-ups on the same draw are free). Unlimited in the paid preview.
-  const counted = !req.preview && req.user;
-  const week = weekStart(), seed = String(req.body.seed);
-  let useExtra = false;
   try {
-    if (counted) {
-      const asked = await store.linkedSeeds(req.user.id, week);
-      if (!asked.has(seed) && asked.size >= LINKED_PER_WEEK) {
-        // Over the weekly allowance: use a purchased extra question if there is one.
-        const extra = (await store.getProfile(req.user.id, req.user)).extra_questions || 0;
-        if (extra < 1) return res.status(429).json({ error: "question_limit", used: asked.size, max: LINKED_PER_WEEK, canBuy: !!billing });
-        useExtra = true;
-      }
+    const a = await allowance(req, "question");
+    let free = false;
+    if (!a.ok) {
+      if (charts.length) return paymentRequired(req, res, "question");
+      // The free question: only about a draw this visitor was given today, once.
+      if (!drawsToday.has(guestKey(req), seed) || !drawsToday.takeQuestion(guestKey(req), seed)) return paymentRequired(req, res, "question");
+      free = true;
     }
-    const out = await linkedChat(reading, synth, trimmed, charts, interp, memory);
-    await keep(out.reply);
-    let questions = null;
-    if (counted) {
-      if (useExtra) await store.useExtraQuestion(req.user.id);     // charged only once the answer is ready
-      await store.recordLinked(req.user.id, week, seed);
-      const p = await store.getProfile(req.user.id, req.user);
-      questions = { used: (await store.linkedSeeds(req.user.id, week)).size, max: LINKED_PER_WEEK, extra: p.extra_questions || 0 };
+    const memory = req.user ? await memoryFor(req.user.id, seed) : "";
+    let out;
+    try {
+      out = charts.length
+        ? await linkedChat(reading, synth, trimmed, charts, interp, memory)
+        : { reply: await chat(reading, synth, trimmed, interp, memory, { quick: free && FAST_FREE_READINGS }) };
+    } catch (err) {
+      if (free) drawsToday.giveBackQuestion(guestKey(req), seed);
+      throw err;
     }
-    res.json({ ...out, questions });
+    if (!free) await settle(req, "question", null, a);
+    if (req.user) await keepReading(req.user.id, seed, { messages: [...history, { role: "assistant", text: out.reply }].slice(-60) });
+    res.json({ ...out, premium: !free, balance: free ? null : await balanceFor(req) });
   } catch (err) {
     sendError(res, err);
   }
 });
-
-const LINKED_PER_WEEK = Number(process.env.LINKED_QUESTIONS_PER_WEEK) || 5;
-// Monday (UTC) of the current week, as YYYY-MM-DD.
-function weekStart(d = new Date()) {
-  const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-  m.setUTCDate(m.getUTCDate() - ((m.getUTCDay() + 6) % 7));
-  return m.toISOString().slice(0, 10);
-}
 
 // ── Accounts ─────────────────────────────────────────────────────────────────
 const store = createStore();
@@ -388,7 +393,13 @@ async function identifyUser(req, res, next, optional) {
     const user = await store.getUser(h.slice(7));
     if (!user) return optional ? next() : res.status(401).json({ error: "signed_out" });
     const profile = await store.getProfile(user.id, user);
-    req.user = { id: user.id, email: user.email, plan: profile.plan === "paid" || req.preview || isComp(user.email) ? "paid" : "free" };
+    // subscriber: Premium (or comped, or the preview). member: has paid for
+    // something, which keeps saved charts and chats. Signed in but never paid
+    // counts as free.
+    const subscriber = profile.plan === "paid" || req.preview || isComp(user.email);
+    const credits = profile.credits || 0;
+    req.user = { id: user.id, email: user.email, plan: subscriber ? "paid" : "free", subscriber, credits,
+      member: subscriber || credits > 0 || (profile.credits_bought || 0) > 0 };
     next();
   } catch (err) {
     // On routes that work signed out, an account-service failure shouldn't block the request.
@@ -403,20 +414,6 @@ const slotParam = (req, res) => {
   return slot;
 };
 
-// Google AdSense, for signed-out visitors and free accounts (paid accounts and
-// the preview are ad-free; the browser decides who sees slots, from /api/me).
-// ADSENSE_CLIENT is the publisher id (ca-pub-…); slot ids per placement.
-const ADSENSE = /^ca-pub-\d{10,20}$/.test(process.env.ADSENSE_CLIENT || "") ? {
-  client: process.env.ADSENSE_CLIENT,
-  slots: Object.fromEntries(["home", "reading", "chart"].map(k => [k, process.env["ADSENSE_SLOT_" + k.toUpperCase()] || process.env.ADSENSE_SLOT || ""]).filter(([, v]) => /^\d+$/.test(v))),
-} : null;
-if (process.env.ADSENSE_CLIENT && !ADSENSE) console.warn("ADSENSE_CLIENT should look like ca-pub-1234567890123456; ads are off.");
-// ads.txt tells ad buyers this site's inventory is sold by this publisher.
-app.get("/ads.txt", (req, res) => {
-  if (!ADSENSE) return res.status(404).type("text/plain").send("");
-  res.type("text/plain").send("google.com, " + ADSENSE.client.replace(/^ca-/, "") + ", DIRECT, f08c47fec0942fa0\n");
-});
-
 // The anon key is public by design: the browser needs it to sign in.
 app.get("/api/config", (req, res) => {
   const url = process.env.SUPABASE_URL, anonKey = process.env.SUPABASE_ANON_KEY;
@@ -425,29 +422,22 @@ app.get("/api/config", (req, res) => {
     // AUTH_EMAILS=0: Supabase can't send email (no custom SMTP), so the page hides
     // sign-in links and password resets. Turn off "Confirm email" in Supabase too.
     ...(process.env.AUTH_EMAILS === "0" ? { emails: false } : {}),
-    ...(ADSENSE ? { ads: ADSENSE } : {}) });
+    pricing: { guestReadingsPerDay: GUEST_READINGS, premiumPerMonth: PLAN_LIMITS, cost: COST, bundleCredits: BUNDLE_CREDITS } });
 });
 
 app.get("/api/me", accountLimit, identify, requireUser, async (req, res) => {
   try {
     const p = await store.getProfile(req.user.id, req.user);
-    // Counts come from tables added by later migrations: if one is missing, the
-    // account page still loads (without that count) and the log says what to run.
-    const tolerant = async (fn, fallback) => { try { return await fn(); } catch (err) { if (!isMissingSchema(err)) throw err; console.error("Missing table:", err.message); return fallback; } };
-    const asked = await tolerant(() => store.linkedSeeds(req.user.id, weekStart()), new Set());
-    const paid = req.user.plan === "paid";
-    const free = paid ? null : {
-      chats: { used: (await tolerant(() => store.usageKeys(req.user.id, weekStart(), "chat"), new Set())).size, max: FREE_CHATS },
-      chartReadings: { used: (await tolerant(() => store.usageKeys(req.user.id, weekStart(), "chart_reading"), new Set())).size, max: FREE_CHART_READINGS },
-    };
+    const u = req.user;
     res.json({
-      email: req.user.email, plan: req.user.plan, slots: paid ? SLOTS.length : 1, charts: await store.listCharts(req.user.id), free,
+      email: u.email, plan: u.plan, member: u.member, credits: u.credits, slots: u.member ? SLOTS.length : 0,
+      charts: await store.listCharts(u.id),
+      month: (await balanceFor(req) || {}).month || null,
       billing: {
         enabled: !!billing, subscribed: !!p.subscription_id && p.plan === "paid", status: p.subscription_status || null,
         interval: p.billing_interval || null, renewsAt: p.plan_renews_at || null, cancelAtPeriodEnd: !!p.cancel_at_period_end,
-        hasCustomer: !!p.stripe_customer_id, extraQuestions: p.extra_questions || 0,
+        hasCustomer: !!p.stripe_customer_id,
       },
-      questions: { used: asked.size, max: LINKED_PER_WEEK },
     });
   } catch (err) {
     sendError(res, err);
@@ -462,7 +452,7 @@ app.get("/api/me/export", accountLimit, identify, requireUser, async (req, res) 
       exported_at: new Date().toISOString(),
       account: { email: req.user.email, plan: req.user.plan },
       billing: { plan: p.plan, subscription_status: p.subscription_status, billing_interval: p.billing_interval,
-        plan_renews_at: p.plan_renews_at, cancel_at_period_end: !!p.cancel_at_period_end, extra_questions: p.extra_questions || 0,
+        plan_renews_at: p.plan_renews_at, cancel_at_period_end: !!p.cancel_at_period_end, credits: p.credits || 0, credits_bought: p.credits_bought || 0,
         stripe_customer_id: p.stripe_customer_id },
       saved_charts: (await store.listCharts(req.user.id)).map(c => ({ slot: c.slot, system: c.system, name: c.name, birth: c.birth, saved_at: c.updated_at, ...(c.locked ? { locked: true } : {}) })),
       linked_questions: await store.listLinked(req.user.id),
@@ -491,7 +481,7 @@ app.delete("/api/me", accountLimit, identify, requireUser, async (req, res) => {
   }
 });
 
-// Chart and partner-reading chats, kept for paid accounts after every reply.
+// Chart and partner-reading chats, kept for accounts that have paid, after every reply.
 const MAX_KEPT = 200;
 const plainMessages = msgs => msgs.slice(-MAX_KEPT).map(m => ({ role: m.role, text: String(m.text).slice(0, MAX_TEXT), ...(m.ts ? { ts: String(m.ts).slice(0, 20) } : {}) }));
 async function keepChartChat(userId, body, messages) {
@@ -501,7 +491,7 @@ async function keepChartChat(userId, body, messages) {
     return id.key;
   } catch (err) { console.error("Couldn't keep the chart chat:", err.message || err); return null; }
 }
-const paidOnly = (req, res, next) => req.user.plan === "paid" ? next() : res.status(403).json({ error: "paid_required" });
+const paidOnly = (req, res, next) => req.user.member ? next() : res.status(403).json({ error: "paid_required" });
 // A finished conversation: alternating turns from the person, ending on a reply.
 const validKept = m => Array.isArray(m) && m.length >= 2 && m.length <= MAX_KEPT && m.length % 2 === 0 &&
   m.every((x, i) => x && typeof x.text === "string" && x.text.length > 0 && x.text.length <= MAX_TEXT && x.role === (i % 2 ? "assistant" : "user"));
@@ -572,7 +562,7 @@ app.delete("/api/me/readings/:seed", accountLimit, identify, requireUser, async 
 app.put("/api/charts/:slot", accountLimit, identify, requireUser, async (req, res) => {
   const slot = slotParam(req, res);
   if (!slot) return;
-  if (req.user.plan !== "paid" && slot !== 1) return res.status(403).json({ error: "paid_required" });   // free accounts: one slot
+  if (!req.user.member) return res.status(403).json({ error: "paid_required" });   // saving charts is paid
   let inp;
   try {
     inp = parseChartInput(req.body);
@@ -631,7 +621,7 @@ app.post("/api/chart", chartLimit, identifyOptional, async (req, res) => {
     return sendError(res, err);
   }
   try {
-    const paid = req.preview || (req.user && req.user.plan === "paid");
+    const paid = req.preview || (req.user && req.user.member);
     const key = chartKey(inp);
     // If the usage store fails (e.g. Supabase tables missing), log it and let
     // the chart through rather than failing every free chart.
@@ -650,7 +640,7 @@ app.post("/api/chart", chartLimit, identifyOptional, async (req, res) => {
 
 // Chat about one chart (paid / preview). The chart is recalculated from the
 // birth details, so the browser never supplies prompt text.
-app.post("/api/chart-chat", aiLimit, chatAccess, async (req, res) => {
+app.post("/api/chart-chat", aiLimit, identifyOptional, async (req, res, next) => req.preview ? previewChatLimit(req, res, next) : next(), async (req, res) => {
   // With `partner`, the chat is about the pairing (partner readings are paid, like chart chat).
   const pairing = !!(req.body && req.body.partner);
   let ctx;
@@ -663,9 +653,12 @@ app.post("/api/chart-chat", aiLimit, chatAccess, async (req, res) => {
   const { history } = req.body;
   if (!validHistory(history)) return res.status(400).json({ error: "invalid history" });
   try {
+    const a = await allowance(req, "question");
+    if (!a.ok) return paymentRequired(req, res, "question");
     const reply = await (pairing ? partnerChat : chartChat)(ctx, history.slice(-MAX_HISTORY));
-    if (req.user && req.user.plan === "paid") await keepChartChat(req.user.id, req.body, [...history, { role: "assistant", text: reply }]);
-    res.json({ reply });
+    await settle(req, "question", null, a);
+    if (req.user && req.user.member) await keepChartChat(req.user.id, req.body, [...history, { role: "assistant", text: reply }]);
+    res.json({ reply, balance: await balanceFor(req) });
   } catch (err) {
     sendError(res, err);
   }
@@ -674,21 +667,21 @@ app.post("/api/chart-chat", aiLimit, chatAccess, async (req, res) => {
 // ── Chart explanations and readings (paid / preview) ─────────────────────────
 // Each is one independent call built on the server from the recalculated
 // chart. Identical prompts within an hour reuse the answer, to save cost.
-// Paid accounts: unlimited. Free accounts: FREE_CHART_READINGS charts a week get
-// their AI reading and explanations (the same chart can be revisited all week).
-const paidAccess = (req, res, next) => req.preview ? next()
-  : identify(req, res, () => requireUser(req, res, async () => {
-    if (req.user.plan === "paid") return next();
-    let inp;
-    try { inp = parseChartInput(req.body.chart); } catch { return next(); }    // the route answers 400
-    const key = crypto.createHash("sha256").update(inp.system + "|" + chartKey(inp)).digest("hex").slice(0, 32);
-    try {
-      const used = await store.usageKeys(req.user.id, weekStart(), "chart_reading");
-      if (!used.has(key) && used.size >= FREE_CHART_READINGS) return res.status(429).json({ error: "reading_limit", used: used.size, max: FREE_CHART_READINGS });
-      if (!used.has(key)) await store.recordUse(req.user.id, weekStart(), "chart_reading", key);
-      next();
-    } catch (err) { sendError(res, err); }
-  }));
+// Opening a chart's AI reading counts as one reading: its reading and every
+// explanation of it are then open all month.
+const chargeReading = keyOf => (req, res, next) => identifyOptional(req, res, async () => {
+  let key;
+  try { key = keyOf(req); } catch { return next(); }      // the route answers 400
+  try {
+    const a = await allowance(req, "reading", key);
+    if (!a.ok) return paymentRequired(req, res, "reading");
+    await settle(req, "reading", key, a);
+    next();
+  } catch (err) { sendError(res, err); }
+});
+const hashKey = (prefix, v) => prefix + crypto.createHash("sha256").update(v).digest("hex").slice(0, 32);
+const chartReadingKey = req => { const inp = parseChartInput(req.body.chart); return hashKey("chart:", inp.system + "|" + chartKey(inp)); };
+const paidAccess = chargeReading(chartReadingKey);
 const explainLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: Number(process.env.EXPLAIN_PER_10MIN) || 60 });
 const textCache = new Map();
 async function cachedText(prompt) {
@@ -719,8 +712,10 @@ app.post("/api/chart-reading", explainLimit, paidAccess, (req, res) =>
 // ── Partner readings (paid) ──────────────────────────────────────────────────
 // Your chart beside another person, a business or a moment. The calculation is
 // returned straight away; the written reading is a separate call.
+// The calculation is open to anyone who has paid; the written reading counts as a reading.
 const premiumAccess = (req, res, next) => req.preview ? next()
-  : identify(req, res, () => requireUser(req, res, () => req.user.plan === "paid" ? next() : res.status(403).json({ error: "paid_required" })));
+  : identify(req, res, () => requireUser(req, res, () => req.user.member ? next() : res.status(403).json({ error: "paid_required" })));
+const partnerReadingAccess = chargeReading(req => hashKey("partner:", JSON.stringify(parsePartnerInput(req.body))));
 function partnerFrom(req, res) {
   try { const parsed = parsePartnerInput(req.body); return { parsed, out: partnerReading(parsed) }; }
   catch (err) {
@@ -735,7 +730,7 @@ app.post("/api/partner", chartLimit, premiumAccess, (req, res) => {
   const { prompt, facts, ...shown } = r.out;
   res.json(shown);
 });
-app.post("/api/partner-reading", explainLimit, premiumAccess, (req, res) => {
+app.post("/api/partner-reading", explainLimit, partnerReadingAccess, (req, res) => {
   const r = partnerFrom(req, res);
   if (r) respondWithText(res, () => r.out.prompt);
 });

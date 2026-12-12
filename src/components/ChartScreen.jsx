@@ -4,7 +4,7 @@ import { DateFields } from "./DateFields.jsx";
 import { findPlaces, makeChart, chartErrorText, saveChartSlot } from "../api.js";
 import { useAstroStyles } from "../astroStyles.js";
 import { PREVIEW } from "../preview.js";
-import { AdSlot } from "./AdSlot.jsx";
+import { Paywall } from "./Billing.jsx";
 import { PartnerPanel } from "./PartnerPanel.jsx";
 import { ChartChat } from "./ChartChat.jsx";
 import { GuidePanel, ChartReading } from "./ChartGuide.jsx";
@@ -105,28 +105,20 @@ export function PlacePicker({ value, onPick }) {
   );
 }
 
-function LockedAI({ compact, signedOut, onSignUp }) {
-  if (signedOut) return (
-    <div style={{ margin: compact ? "16px 0 0" : "20px 0", padding: compact ? 14 : 18, borderRadius: 14, background: "linear-gradient(135deg,#ede8ff,#fce7f3)", border: "1px solid " + T.purple + "44", fontFamily: "system-ui,sans-serif" }}>
-      <div style={{ fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: T.purple, fontWeight: 700, marginBottom: 6 }}>✦ Free account</div>
-      <p style={{ margin: "0 0 10px", fontSize: 13, lineHeight: 1.7, color: T.muted }}>
-        Create a free account for an AI reading of one chart a week, 5 questions to the oracle, and your details saved.
-      </p>
-      <button onClick={onSignUp} style={{ ...primaryBtn, padding: "8px 18px", fontSize: 13 }}>create a free account ✦</button>
-    </div>
-  );
+// Chart readings, explanations and chat come with a bundle or Premium.
+function LockedAI({ compact, auth, onSignUp }) {
+  if (!compact) return <div style={{ margin: "20px 0", fontFamily: "system-ui,sans-serif" }}><Paywall auth={auth} what="reading" onSignUp={onSignUp} returnTo="account" /></div>;
   return (
-    <div style={{ margin: compact ? "16px 0 0" : "20px 0", padding: compact ? 14 : 18, borderRadius: 14, background: "linear-gradient(135deg,#ede8ff,#fce7f3)", border: "1px solid " + T.purple + "44", fontFamily: "system-ui,sans-serif" }}>
-      <div style={{ fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: T.purple, fontWeight: 700, marginBottom: 6 }}>{PREVIEW ? "✦ Paid preview" : "✦ Paid plan"}</div>
+    <div style={{ margin: "16px 0 0", padding: 14, borderRadius: 14, background: "linear-gradient(135deg,#ede8ff,#fce7f3)", border: "1px solid " + T.purple + "44", fontFamily: "system-ui,sans-serif" }}>
+      <div style={{ fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: T.purple, fontWeight: 700, marginBottom: 6 }}>✦ Bundle or Premium</div>
       <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: T.muted }}>
-        {PREVIEW ? "AI explanations of every placement, a transit reading, chat about your chart and no daily limit."
-          : "AI explanations of every placement, a transit reading, chat about your chart, two saved chart slots and no daily limit."}
+        AI explanations of every placement, a reading of your chart against today's sky and chat about it, written by our deepest AI model.
       </p>
     </div>
   );
 }
 
-// Save the chart on screen to one of the paid plan's two slots.
+// Save the chart on screen to one of the two slots (accounts that have paid).
 function SaveBar({ auth, body, onSignIn }) {
   const [busy, setBusy] = useState(0);
   const [note, setNote] = useState(null);
@@ -136,7 +128,8 @@ function SaveBar({ auth, body, onSignIn }) {
   if (!auth.session && PREVIEW) return null;
   if (!auth.session) return <button onClick={onSignIn} style={{ ...small, color: T.muted, background: "none", border: "1px solid " + T.border }}>sign up to save</button>;
   if (!me) return null;
-  const slots = Array.from({ length: me.slots || 1 }, (_, i) => i + 1);     // free accounts: one slot
+  if (!me.member && !PREVIEW) return <span style={{ fontSize: 11, color: T.dim }}>saving charts comes with a bundle or Premium</span>;
+  const slots = Array.from({ length: me.slots || 2 }, (_, i) => i + 1);
   const bySlot = Object.fromEntries((me.charts || []).map(c => [c.slot, c]));
   const save = async slot => {
     setBusy(slot); setNote(null);
@@ -170,7 +163,7 @@ function chartClick(e) {
   }
 }
 
-export function ChartScreen({ system, meta, auth, canChat, aiReading, ads, onUpgrade, prefill, onPrefillUsed, onOpenSaved, onSignIn, onAccount, onCrisis }) {
+export function ChartScreen({ system, meta, auth, canChat, aiReading, onUpgrade, prefill, onPrefillUsed, onOpenSaved, onSignIn, onAccount, onCrisis }) {
   useAstroStyles();
   const info = meta && meta[system];
   const needsLocation = info ? info.needsLocation : system === "natal" || system === "vedic";
@@ -271,7 +264,7 @@ export function ChartScreen({ system, meta, auth, canChat, aiReading, ads, onUpg
     if (lastBirth.current) generate(lastBirth.current);
   }, [system]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const saved = auth && auth.me && auth.me.plan === "paid" ? (auth.me.charts || []) : [];
+  const saved = auth && auth.me ? (auth.me.charts || []) : [];
 
   if (result) {
     const vars = Object.fromEntries(Object.entries(result.accent || {}).map(([k, v]) => ["--" + k, v]));
@@ -287,11 +280,9 @@ export function ChartScreen({ system, meta, auth, canChat, aiReading, ads, onUpg
         </div>
         <p style={{ fontSize: 12, color: T.dim, margin: "-4px 0 10px", textAlign: "center" }}>Pick another system above to see {result.body && result.body.name ? result.body.name + "'s" : "this person's"} chart there. It opens straight away and doesn't use another free chart.</p>
         <div className="astro" style={vars} onClick={chartClick} dangerouslySetInnerHTML={{ __html: result.html.replace(/\s+on[a-z]+="[^"]*"/gi, "") }} />
-        {ads && <AdSlot ads={ads} place="chart" onUpgrade={onUpgrade} />}
-        {aiReading && !canChat && auth && auth.me && auth.me.free && <p style={{ fontSize: 12, color: T.dim, margin: "14px 0 -6px", textAlign: "center" }}>
-          Free account: an AI reading of one chart a week (this week: {auth.me.free.chartReadings.used} of {auth.me.free.chartReadings.max} used). <button className="link-btn" onClick={onUpgrade} style={{ fontSize: 12, color: T.purple, fontWeight: 600 }}>every chart with paid</button></p>}
-        {aiReading ? <div className="astro" style={{ ...vars, marginTop: 16 }}><ChartReading reading={result.reading} chart={result.body} texts={texts} setText={setText} /></div>
-          : <LockedAI signedOut={auth && auth.enabled && !auth.session} onSignUp={onSignIn} />}
+        {aiReading ? <div className="astro" style={{ ...vars, marginTop: 16 }}><ChartReading reading={result.reading} chart={result.body} texts={texts} setText={setText}
+            note={PREVIEW ? "" : "Opening this chart's reading counts as one reading (4 credits, or one of Premium's monthly readings); every section and explanation of this chart is then open all month."} /></div>
+          : <LockedAI auth={auth} onSignUp={onSignIn} />}
         {meta && meta[system] && meta[system].partner && <PartnerPanel key={ck} chart={result.body} allowed={canChat} signedOut={auth && auth.enabled && !auth.session} onUpgrade={auth && auth.session ? onUpgrade : onSignIn}
           restore={restore && restore.partner ? restore : null}
           onResult={p => { setPairing(p); setTopic("partner"); }} onAsk={() => { setTopic("partner"); const el = document.getElementById("chart-chat"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }} />}
@@ -343,7 +334,7 @@ export function ChartScreen({ system, meta, auth, canChat, aiReading, ads, onUpg
           <button type="submit" disabled={busy} style={{ ...primaryBtn, padding: "13px 30px", fontSize: 15 }}>{busy ? "calculating…" : "generate chart ✦"}</button>
           {!dateOnly && <button type="button" onClick={useNow} style={{ fontSize: 12, color: T.muted, background: "none", border: "1px solid " + T.border, borderRadius: 999, padding: "8px 14px", cursor: "pointer" }}>use this moment (current transits)</button>}
         </div>
-        <p style={{ fontSize: 11, color: T.dim, margin: 0, lineHeight: 1.6 }}>{PREVIEW ? "Paid preview: no daily limit. Sign in to save charts." : saved.length || (auth && auth.me && auth.me.plan === "paid") ? "Paid plan: no daily limit. Save charts from the chart view." : "Free: two people a day, and each person's birth details open every chart. Nothing is saved."} Places: GeoNames (CC BY 4.0).</p>
+        <p style={{ fontSize: 11, color: T.dim, margin: 0, lineHeight: 1.6 }}>{PREVIEW ? "Paid preview: no daily limit. Sign in to save charts." : auth && auth.me && auth.me.member ? "No daily limit. Save charts from the chart view." : "Free: two people a day, and each person's birth details open every chart. Nothing is saved."} Places: GeoNames (CC BY 4.0).</p>
       </div>
     </form>
   );

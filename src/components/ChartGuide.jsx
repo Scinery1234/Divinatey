@@ -79,16 +79,17 @@ export function GuidePanel({ reference, chart, canExplain, texts, setText, locke
   );
 }
 
-// The reading for this chart (paid/preview): each section is generated on its
-// own from the chart and today's sky; no section sees another's text.
-export function ChartReading({ reading, chart, texts, setText }) {
+// The reading for this chart (bundle, Premium or preview): each section is
+// generated on its own from the chart and today's sky; no section sees another's text.
+// `note` says what opening it costs.
+export function ChartReading({ reading, chart, texts, setText, note }) {
   const g = useGenerate(texts, setText);
   const [showTech, setShowTech] = useState({});
   if (!reading) return null;
   return (
     <div className="section" style={{ marginTop: 0, borderTop: "none", paddingTop: 0 }}>
       <h3 className="sec-h">✦ {reading.title}</h3>
-      <p className="tagline">Each section is written on its own from this chart and where things stand today.</p>
+      <p className="tagline">Each section is written on its own from this chart and where things stand today, by our deepest AI model.{note ? " " + note : ""}</p>
       {reading.sections.map(s => {
         const id = "r" + s.id, tid = "r" + s.id + "t";
         return (

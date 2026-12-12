@@ -17,13 +17,14 @@ const SCHEMA = [
   ["0005_free_accounts_and_history.sql", "account_usage", "user_id"], ["0005_free_accounts_and_history.sql", "readings", "user_id"],
   ["0006_chart_chats.sql", "chart_chats", "user_id"],
   ["0007_preview_usage.sql", "preview_usage", "day"],
+  ["0008_credits.sql", "profiles", "credits, credits_bought"],
 ];
 // A database error caused by a migration that hasn't been run.
 export const isMissingSchema = err => !!err && (["42P01", "42703", "PGRST205", "PGRST204"].includes(err.code) ||
   /does not exist|Could not find the (table|.*column)/i.test(err.message || ""));
-const PROFILE_FIELDS = "plan, plan_renews_at, stripe_customer_id, subscription_id, subscription_status, billing_interval, cancel_at_period_end, extra_questions";
+const PROFILE_FIELDS = "plan, plan_renews_at, stripe_customer_id, subscription_id, subscription_status, billing_interval, cancel_at_period_end, credits, credits_bought";
 const EMPTY_PROFILE = { plan: "free", plan_renews_at: null, stripe_customer_id: null, subscription_id: null, subscription_status: null,
-  billing_interval: null, cancel_at_period_end: false, extra_questions: 0 };
+  billing_interval: null, cancel_at_period_end: false, credits: 0, credits_bought: 0 };
 
 function supabaseStore(url, serviceKey) {
   const sb = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -63,11 +64,12 @@ function supabaseStore(url, serviceKey) {
     async applySubscription(userId, sub) {
       must(await sb.from("profiles").update(sub).eq("id", userId));
     },
-    async addExtraQuestions(userId, n) {
-      must(await sb.rpc("add_extra_questions", { uid: userId, n }));
+    async addCredits(userId, n) {
+      must(await sb.rpc("add_credits", { uid: userId, n }));
     },
-    async useExtraQuestion(userId) {
-      return !!must(await sb.rpc("use_extra_question", { uid: userId }));
+    // Credits left after spending n, or -1 if there weren't enough.
+    async spendCredits(userId, n) {
+      return Number(must(await sb.rpc("spend_credits", { uid: userId, n })));
     },
     async eventSeen(id) {
       return must(await sb.from("stripe_events").select("id").eq("id", id).limit(1)).length > 0;
@@ -180,8 +182,11 @@ function memoryStore({ testTokens }) {
     accounts: !!testTokens,
     async getUser(token) {
       if (!testTokens) return null;
-      const m = /^test:([\w-]+):([^:]*):(free|paid)$/.exec(token);
-      return m && !deleted.has(m[1]) ? { id: m[1], email: m[2], plan: m[3] } : null;
+      // The last part is free, paid, or c<N>: a free account that starts with N credits.
+      const m = /^test:([\w-]+):([^:]*):(free|paid|c\d+)$/.exec(token);
+      if (!m || deleted.has(m[1])) return null;
+      if (m[3][0] === "c" && !profiles.has(m[1])) profiles.set(m[1], { credits: Number(m[3].slice(1)), credits_bought: Number(m[3].slice(1)) });
+      return { id: m[1], email: m[2], plan: m[3][0] === "c" ? "free" : m[3] };
     },
     async getProfile(id, user) {
       const p = profiles.get(id) || {};
@@ -193,11 +198,11 @@ function memoryStore({ testTokens }) {
       return null;
     },
     async applySubscription(userId, sub) { Object.assign(prof(userId), sub); },
-    async addExtraQuestions(userId, n) { const p = prof(userId); p.extra_questions = (p.extra_questions || 0) + n; },
-    async useExtraQuestion(userId) {
+    async addCredits(userId, n) { const p = prof(userId); p.credits = (p.credits || 0) + n; p.credits_bought = (p.credits_bought || 0) + n; },
+    async spendCredits(userId, n) {
       const p = prof(userId);
-      if (!(p.extra_questions > 0)) return false;
-      p.extra_questions--; return true;
+      if (!((p.credits || 0) >= n)) return -1;
+      p.credits -= n; return p.credits;
     },
     async eventSeen(id) { return events.has(id); },
     async markEvent(id) { events.add(id); },

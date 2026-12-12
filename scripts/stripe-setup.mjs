@@ -3,8 +3,8 @@
 //   STRIPE_SECRET_KEY=sk_test_... PUBLIC_URL=https://your-site node scripts/stripe-setup.mjs
 //
 // Creates (or finds, by lookup key):
-//   • "Divinaity paid plan": $20/month (divinatey_monthly) and $180/year (divinatey_yearly)
-//   • "Extra question": $5 one-off (divinatey_extra_question)
+//   • "Divinaity Premium": $20/month (divinatey_monthly) and $180/year (divinatey_yearly)
+//   • "Divinaity bundle": $5 one-off for 20 credits (divinaity_bundle)
 //   • a billing portal configuration (switch monthly/yearly, update card, cancel, invoices)
 //   • with PUBLIC_URL: a webhook endpoint at PUBLIC_URL/api/stripe/webhook, and prints its
 //     signing secret for STRIPE_WEBHOOK_SECRET (only shown when first created)
@@ -28,7 +28,7 @@ async function price(lookup, make) {
 console.log(`Stripe setup (${mode} mode, ${CURRENCY.toUpperCase()})\n`);
 let planProduct = null;
 const planProductId = async () => (planProduct ||= await stripe.products.create({
-  name: "Divinaity paid plan", description: "Chart explanations and readings, chat, linked charts (5 questions a week), two saved charts, no daily limit." })).id;
+  name: "Divinaity Premium", description: "Our deepest AI model, 100 readings and 300 questions a month, chart readings and chat, linked charts, two saved charts." })).id;
 const monthly = await price("divinatey_monthly", async () => stripe.prices.create({
   product: await planProductId(), currency: CURRENCY, unit_amount: 2000, recurring: { interval: "month" }, lookup_key: "divinatey_monthly", nickname: "Monthly",
 }));
@@ -36,9 +36,9 @@ const productOf = p => typeof p.product === "string" ? p.product : p.product.id;
 const yearly = await price("divinatey_yearly", () => stripe.prices.create({
   product: productOf(monthly), currency: CURRENCY, unit_amount: 18000, recurring: { interval: "year" }, lookup_key: "divinatey_yearly", nickname: "Yearly",
 }));
-await price("divinatey_extra_question", async () => {
-  const extra = await stripe.products.create({ name: "Extra question", description: "One more question with your charts linked, beyond this week's five." });
-  return stripe.prices.create({ product: extra.id, currency: CURRENCY, unit_amount: 500, lookup_key: "divinatey_extra_question", nickname: "Extra question" });
+await price("divinaity_bundle", async () => {
+  const bundle = await stripe.products.create({ name: "Divinaity bundle", description: "20 credits: 5 readings or 20 questions, or any mix. Credits don't expire." });
+  return stripe.prices.create({ product: bundle.id, currency: CURRENCY, unit_amount: 500, lookup_key: "divinaity_bundle", nickname: "Bundle" });
 });
 
 const configs = await stripe.billingPortal.configurations.list({ limit: 20 });

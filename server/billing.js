@@ -1,11 +1,13 @@
-// Stripe billing: the paid plan ($20/month or $180/year) and $5 extra questions.
+// Stripe billing: Premium ($20/month or $180/year) and $5 bundles of credits.
 //
 // Prices are found by lookup key (created by scripts/stripe-setup.mjs), or set
-// directly with STRIPE_PRICE_MONTHLY / _YEARLY / _EXTRA. The webhook is the only
+// directly with STRIPE_PRICE_MONTHLY / _YEARLY / _BUNDLE. The webhook is the only
 // thing that turns the paid plan on or off.
 import Stripe from "stripe";
 
-export const PRICE_KEYS = { monthly: "divinatey_monthly", yearly: "divinatey_yearly", extra: "divinatey_extra_question" };
+export const PRICE_KEYS = { monthly: "divinatey_monthly", yearly: "divinatey_yearly", bundle: "divinaity_bundle" };
+// What one $5 bundle adds: a reading uses 4 credits, a question 1.
+export const BUNDLE_CREDITS = 20;
 const PAID_STATUSES = new Set(["active", "trialing", "past_due"]);
 
 export class BillingError extends Error {
@@ -23,7 +25,7 @@ export function createBilling({ store, env = process.env }) {
   const priceCache = {};
 
   async function priceId(kind) {
-    const direct = { monthly: env.STRIPE_PRICE_MONTHLY, yearly: env.STRIPE_PRICE_YEARLY, extra: env.STRIPE_PRICE_EXTRA }[kind];
+    const direct = { monthly: env.STRIPE_PRICE_MONTHLY, yearly: env.STRIPE_PRICE_YEARLY, bundle: env.STRIPE_PRICE_BUNDLE }[kind];
     if (direct) return direct;
     if (!priceCache[kind]) {
       const list = await stripe.prices.list({ lookup_keys: [PRICE_KEYS[kind]], active: true, limit: 1 });
@@ -56,23 +58,23 @@ export function createBilling({ store, env = process.env }) {
   }
 
   return {
-    // A Stripe Checkout page for the plan or for one extra question.
+    // A Stripe Checkout page for Premium or for a bundle (anyone signed in can buy one).
     async checkout(user, kind, returnUrl) {
       if (!PRICE_KEYS[kind]) throw new BillingError(400, "unknown plan");
+      const bundle = kind === "bundle";
       const profile = await store.getProfile(user.id, user);
       const subscribed = profile.plan === "paid" && profile.subscription_id;
-      if (kind !== "extra" && subscribed) throw new BillingError(409, "already_subscribed");
-      if (kind === "extra" && profile.plan !== "paid") throw new BillingError(403, "paid_required");
+      if (!bundle && subscribed) throw new BillingError(409, "already_subscribed");
       const customer = await customerFor(user);
       const session = await stripe.checkout.sessions.create({
-        mode: kind === "extra" ? "payment" : "subscription",
+        mode: bundle ? "payment" : "subscription",
         customer,
         client_reference_id: user.id,
         line_items: [{ price: await priceId(kind), quantity: 1 }],
         metadata: { user_id: user.id, kind },
-        ...(kind === "extra" ? {} : { subscription_data: { metadata: { user_id: user.id } } }),
-        allow_promotion_codes: kind !== "extra",
-        success_url: returnUrl + (returnUrl.includes("?") ? "&" : "?") + "checkout=" + (kind === "extra" ? "extra" : "success"),
+        ...(bundle ? {} : { subscription_data: { metadata: { user_id: user.id } } }),
+        allow_promotion_codes: true,
+        success_url: returnUrl + (returnUrl.includes("?") ? "&" : "?") + "checkout=" + (bundle ? "bundle" : "success"),
         cancel_url: returnUrl + (returnUrl.includes("?") ? "&" : "?") + "checkout=cancelled",
       });
       return session.url;
@@ -111,9 +113,12 @@ export function createBilling({ store, env = process.env }) {
           const sub = typeof o.subscription === "string" ? await stripe.subscriptions.retrieve(o.subscription) : o.subscription;
           await store.applySubscription(userId, subscriptionFields(sub));
           result = "subscribed";
+        } else if (o.mode === "payment" && o.metadata && o.metadata.kind === "bundle" && o.payment_status === "paid" && userId) {
+          await store.addCredits(userId, BUNDLE_CREDITS);
+          result = "bundle";
         } else if (o.mode === "payment" && o.metadata && o.metadata.kind === "extra" && o.payment_status === "paid" && userId) {
-          await store.addExtraQuestions(userId, 1);
-          result = "extra_question";
+          await store.addCredits(userId, BUNDLE_CREDITS);     // paid under the old pricing
+          result = "bundle";
         }
       } else if (event.type.startsWith("customer.subscription.")) {
         const userId = (o.metadata && o.metadata.user_id) || await store.userByCustomer(o.customer);

@@ -137,7 +137,7 @@ const memoryNote = memory => memory
   ? "Earlier readings this person has drawn (background only: bring one up only if it genuinely connects, and say so plainly):\n" + memory + "\n\n"
   : "";
 
-export function chat(r, synthesis, history, interp, memory) {
+export function chat(r, synthesis, history, interp, memory, { quick = false } = {}) {
   const shown = describeInterpretation(interp);
   const system =
     "You are the Digital Oracle of Divinaity. The person has drawn this reading — "+describeReading(r)+
@@ -152,6 +152,7 @@ export function chat(r, synthesis, history, interp, memory) {
   return ask({
     system,
     messages: history.map(m => ({ role: m.role, content: m.text })),
+    quick,
   });
 }
 

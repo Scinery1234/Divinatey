@@ -120,12 +120,20 @@ test("partner routes are paid-only; the calculation comes back without the promp
   assert.match(prompts.at(-1), /Ashtakoota total: [\d.]+ \/ 36/);
   assert.doesNotMatch(prompts.at(-1), /Ava|Zebedee/);
   assert.equal((await post("/api/partner", { chart: you, partner: { kind: "x" } }, "test:u-p:p@example.com:paid")).status, 400);
+  // With credits: a partner reading uses 4; reading the same pairing again is free.
+  const C = "test:u-pc:pc@example.com:c4";
+  assert.equal((await post("/api/partner", body, C)).status, 200, "any paying account sees the calculation");
+  assert.equal((await post("/api/partner-reading", body, C)).status, 200);
+  assert.equal((await post("/api/partner-reading", body, C)).status, 200, "again: no charge");
+  const other = await post("/api/partner-reading", { chart: you, partner: { kind: "full_moon", date: "2027-03-01" } }, C);
+  assert.equal(other.status, 402);
+  assert.deepEqual([other.body.error, other.body.what, other.body.credits], ["payment_required", "reading", 0]);
 });
 
 test("chart chat can talk about the pairing: both charts and the calculated pairing, no names; paid only", async () => {
   const history = [{ role: "user", text: "Where do we get along?" }];
   const body = { chart: you, partner: { kind: "person", ...them }, history };
-  assert.equal((await post("/api/chart-chat", body, "test:u-f2:f2@example.com:free")).body.error, "paid_required");
+  assert.equal((await post("/api/chart-chat", body, "test:u-f2:f2@example.com:free")).body.error, "payment_required");
   const r = await post("/api/chart-chat", body, "test:u-p:p@example.com:paid");
   assert.equal(r.status, 200);
   const sys = systems.at(-1);

@@ -3,13 +3,12 @@ import { T, SCRIPT, GRAD } from "./theme.js";
 import { PAGES } from "./content.js";
 import { detectCrisis } from "../shared/safety.js";
 import { drawReading, interpret, askOracle, oracleErrorText, getSystems, getConfig, getPastReading, getChartChat } from "./api.js";
-import { AdSlot } from "./components/AdSlot.jsx";
 import { PageOverlay, CrisisOverlay, CardMini, Divider, FooterLinks } from "./components/common.jsx";
 import { ChartScreen, ChartNav, CHART_SYSTEMS } from "./components/ChartScreen.jsx";
 import { AccountScreen, saveDeviceChats } from "./components/AccountScreen.jsx";
-import { ChatTeaser, SuggestedChips } from "./components/ChatTeaser.jsx";
+import { SuggestedChips } from "./components/ChatTeaser.jsx";
 import { LinkBar, linkedChartBodies } from "./components/LinkCharts.jsx";
-import { goToCheckout } from "./components/Billing.jsx";
+import { Paywall, balanceText } from "./components/Billing.jsx";
 import { Home } from "./components/Home.jsx";
 import { useAuth } from "./auth.js";
 import { PREVIEW, routePath, href } from "./preview.js";
@@ -71,7 +70,7 @@ function PreviewBanner() {
   useEffect(function(){ getConfig().then(function(c){ setOn(c.preview !== false); }).catch(function(){}); }, []);
   return (
     <div role="note" style={{flexShrink:0,background:GRAD,color:"#fff",fontSize:12,lineHeight:1.5,padding:"7px 16px",textAlign:"center",fontWeight:600,letterSpacing:0.2}}>
-      {on ? "Preview: paid features are unlocked for testing (no daily chart limit, chat with the oracle, saving when signed in). "
+      {on ? "Preview: everything paid is unlocked for testing (deepest AI model, unlimited readings and questions, saving when signed in). "
           : "The paid preview is switched off right now. "}
       <a href="/" style={{color:"#fff",textDecoration:"underline"}}>Go to the main site</a>
     </div>
@@ -91,29 +90,16 @@ export default function App() {
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState(null);
   const [chatErrorCode, setChatErrorCode] = useState(null);
-  const [buying, setBuying] = useState(false);
   const [crisis, setCrisis] = useState(false);
   const [page, openPage, closePageRaw] = usePage();
   const [chart, goChart] = useChartRoute();
   const [systems, setSystems] = useState(null);
   const auth = useAuth();
   const [prefill, setPrefill] = useState(null);
-  const [billingOn, setBillingOn] = useState(false);
-  useEffect(function(){ getConfig().then(function(c){ setBillingOn(!!c.billing); }).catch(function(){}); }, []);
-  // Tiers: paid (or the preview) chats freely; free accounts get a weekly allowance;
-  // signed-out visitors see the teaser. Ads show to everyone but paid.
-  const paidUser = PREVIEW || !!(auth.me && auth.me.plan === "paid");
-  const freeUser = !paidUser && !!auth.session;
-  const canChat = paidUser || freeUser;
-  const [ads, setAds] = useState(null);
-  useEffect(function(){ getConfig().then(function(c){ setAds(c.ads || null); }).catch(function(){}); }, []);
-  const showAds = !!ads && !paidUser && auth.ready && !(auth.session && !auth.me);   // wait until the plan is known
-  const teaserRef = useRef(null);
-  const [pulse, setPulse] = useState(false);
-  const showTeaser = useCallback(function(){
-    if (teaserRef.current) teaserRef.current.scrollIntoView({behavior:"smooth", block:"center"});
-    setPulse(false); setTimeout(function(){ setPulse(true); }, 30);
-  }, []);
+  // Who pays: Premium (or the preview), or an account with credits. Everyone
+  // else gets 2 free readings a day with one question each; the server decides.
+  const paying = PREVIEW || !!(auth.me && (auth.me.plan === "paid" || auth.me.credits > 0));
+  const [balance, setBalance] = useState(null);         // what's left, after each paid answer
   const openSaved = useCallback(function(c){ setPrefill(c); goChart(c.system); }, [goChart]);
   // Reopening a kept chart chat: the chart, then its partner reading, then the conversation.
   const openChat = useCallback(async function(key){
@@ -126,7 +112,7 @@ export default function App() {
   // Paid accounts: chats held in this tab are saved to the account (once per visit).
   const synced = useRef(false);
   useEffect(function(){
-    if (synced.current || !auth.me || auth.me.plan !== "paid" || PREVIEW && !auth.session) return;
+    if (synced.current || !auth.me || !auth.me.member || PREVIEW && !auth.session) return;
     synced.current = true; saveDeviceChats();
   }, [auth.me]);
   // Reopening a past reading from the account page: the draw, its interpretation and chat.
@@ -153,15 +139,21 @@ export default function App() {
   // Closing an overlay page returns to the screen it was opened from.
   const closePage = useCallback(function(){ closePageRaw(); if (chart) window.history.replaceState(null, "", href(chart)); }, [closePageRaw, chart]);
   const drawId = useRef(0);
+  const paywallRef = useRef(null);
   const bottomRef = useRef(null);
   const inputRef = useRef(null);
 
-  // Back from buying an extra question: the reading is restored from the tab; say so.
+  // Back from buying a bundle or Premium: the reading is restored from the tab; say so.
+  const [thanks, setThanks] = useState(null);
   useEffect(function(){
     const q = new URLSearchParams(window.location.search).get("checkout");
     if (!q || chart) return;
     window.history.replaceState(null, "", window.location.pathname);
-    if (q === "extra") { setChatError("Thanks: your extra question is being added. Ask again in a moment."); setTimeout(function(){ auth.refreshMe(); }, 3000); }
+    if (q === "cancelled") return;
+    setThanks(q === "bundle" ? "Thanks: your 20 credits are being added. Ask again in a moment." : "Thanks: Premium is being switched on. Ask again in a moment.");
+    let tries = 0;
+    const t = setInterval(function(){ tries++; auth.refreshMe(); if (tries >= 6) clearInterval(t); }, 2500);
+    return function(){ clearInterval(t); };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the last reading (and its chat) for this tab, so leaving and coming back,
@@ -169,9 +161,6 @@ export default function App() {
   const restored = useRef(false);
   const [linked, setLinked] = useState(null);           // {systems, person}: charts the chat may draw on
   const [linkStep, setLinkStep] = useState(0);
-  const [questions, setQuestions] = useState(null);     // {used, max} this week, for paid accounts
-  const [freeChats, setFreeChats] = useState(null);     // {used, max} this week, for free accounts
-  useEffect(function(){ if (auth.me && auth.me.free) setFreeChats(auth.me.free.chats); }, [auth.me]);
   useEffect(function(){
     const saved = loadSession().reading;
     if (saved && saved.draw) {
@@ -196,15 +185,17 @@ export default function App() {
     return function(){ clearInterval(t); };
   }, [phase]);
 
+  const [interpErrorCode, setInterpErrorCode] = useState(null);
   const runInterpret = async function(d, id) {
-    setPhase("interpreting"); setInterpError(null);
+    setPhase("interpreting"); setInterpError(null); setInterpErrorCode(null);
     try {
       const result = await interpret(d.seed);
       if (id !== drawId.current) return;
       setInterp(result);
+      if (result.balance) { setBalance(result.balance); auth.refreshMe(); }
     } catch (err) {
       if (id !== drawId.current) return;
-      setInterpError(oracleErrorText(err));
+      setInterpError(oracleErrorText(err)); setInterpErrorCode(err && err.code);
     }
     setPhase("ready");
   };
@@ -236,13 +227,11 @@ export default function App() {
     try {
       const out = await askOracle(draw.seed, interp && interp.synthesis, history, charts, interp);
       if (id !== drawId.current) return;
-      if (out.questions) setQuestions(out.questions);
-      if (out.chats) setFreeChats(out.chats);
+      if (out.balance) { setBalance(out.balance); if (out.balance.credits !== (auth.me && auth.me.credits)) auth.refreshMe(); }
       setMsgs(function(p){ return [...p, {role:"assistant",text:out.reply,ts:now(),drewOn:out.drewOn||undefined,note:note||undefined}]; });
     } catch (err) {
       if (id !== drawId.current) return;
       onFail(); setChatError(oracleErrorText(err)); setChatErrorCode(err && err.code);
-      if (err && err.code === "chat_limit" && freeChats) setFreeChats({ ...freeChats, used: freeChats.max });
     } finally {
       if (ticker) clearInterval(ticker);
       if (id === drawId.current) setChatLoading(false);
@@ -292,7 +281,7 @@ export default function App() {
           <ChartNav current={chart} onNav={goChart}/>
           {chart === "account"
             ? <AccountScreen auth={auth} onOpenChart={openSaved} onOpenReading={openPast} onOpenChat={openChat} initialMode={authMode}/>
-            : <ChartScreen system={chart} meta={systems} auth={auth} canChat={paidUser} onAccount={function(){goChart("account");}} onCrisis={function(){setCrisis(true);}} prefill={prefill} onPrefillUsed={function(){setPrefill(null);}} onOpenSaved={openSaved} onSignIn={signUp} ads={showAds ? ads : null} aiReading={canChat} onUpgrade={function(){goAccount();}}/>}
+            : <ChartScreen system={chart} meta={systems} auth={auth} canChat={paying} onAccount={function(){goChart("account");}} onCrisis={function(){setCrisis(true);}} prefill={prefill} onPrefillUsed={function(){setPrefill(null);}} onOpenSaved={openSaved} onSignIn={signUp} aiReading={paying} onUpgrade={function(){goAccount();}}/>}
           <div style={{marginTop:18}}><FooterLinks onPage={openPage} onCrisis={function(){setCrisis(true);}}/></div>
         </div>
       </main>
@@ -314,7 +303,7 @@ export default function App() {
         </nav>
       </header>
       <main style={{flex:1,overflowY:"auto"}}>
-        <Home onDraw={startDraw} onContinue={draw && interp ? function(){ setPhase("ready"); } : null} onChart={goChart} onAccount={function(){goAccount("signin");}} onSignUp={signUp} auth={auth} ads={showAds ? ads : null} billingOn={billingOn}
+        <Home onDraw={startDraw} onContinue={draw && interp ? function(){ setPhase("ready"); } : null} onChart={goChart} onAccount={function(){goAccount("signin");}} onSignUp={signUp} auth={auth}
           onPage={openPage} onCrisis={function(){setCrisis(true);}}/>
       </main>
       {overlays}
@@ -322,6 +311,11 @@ export default function App() {
   );
 
   const reading = draw && draw.reading;
+  // A free reading comes with one question; after that (or when the server says
+  // so) the chat asks for a bundle or Premium instead of showing the input.
+  const freeTier = !paying && !!interp && interp.premium === false;
+  const freeUsed = freeTier && msgs.some(function(m){ return m.role === "assistant"; });
+  const paywalled = (freeUsed || chatErrorCode === "payment_required") && !chatLoading;
   const tarotReady = !!(interp && interp.tarot && interp.tarot.length);
 
   // ── READING ─────────────────────────────────────────────────────────────────
@@ -360,7 +354,9 @@ export default function App() {
           <div style={{textAlign:"center",marginTop:reading?16:40,padding:"0 24px",marginBottom:20}}>
             {!reading && <div style={{fontSize:32,marginBottom:16}}>✦</div>}
             <p style={{fontSize:15,color:T.muted,lineHeight:1.8,marginBottom:24,fontFamily:"Georgia,serif"}}>{interpError}</p>
-            <button onClick={function(){ draw ? runInterpret(draw, drawId.current) : startDraw(); }} style={{...primaryBtn,padding:"14px 36px",fontSize:15}}>try again ✦</button>
+            {interpErrorCode === "draw_limit"
+              ? <Paywall auth={auth} what="draw" onSignUp={signUp} style={{textAlign:"center"}}/>
+              : <button onClick={function(){ draw ? runInterpret(draw, drawId.current) : startDraw(); }} style={{...primaryBtn,padding:"14px 36px",fontSize:15}}>try again ✦</button>}
           </div>
         )}
 
@@ -422,17 +418,11 @@ export default function App() {
             <p style={{fontSize:15,color:T.purple,textAlign:"center",lineHeight:1.8,marginBottom:20,fontWeight:600,fontFamily:"Georgia,serif",padding:"0 8px"}}>{interp.invitation}</p>
           )}
 
-          {showAds && interp && phase==="ready" && <AdSlot ads={ads} place="reading" onUpgrade={function(){ auth.session ? goAccount() : signUp(); }}/>}
-
-          {interp && phase==="ready" && (canChat
-            ? <>
-                <LinkBar linked={linked} onChange={changeLinked} auth={auth} disabled={chatLoading} locked={freeUser} onLocked={function(){goAccount();}}/>
-                {questions && linked && linked.systems.length > 0 && <p style={{fontSize:11,color:T.dim,textAlign:"center",margin:"-6px 0 12px"}}>questions with charts this week: {questions.used} of {questions.max}</p>}
-                {freeUser && freeChats && <p style={{fontSize:11,color:T.dim,textAlign:"center",margin:"-6px 0 12px"}}>free questions this week: {freeChats.used} of {freeChats.max} · <button className="link-btn" onClick={function(){goAccount();}} style={{fontSize:11,color:T.purple,fontWeight:600}}>unlimited with paid</button></p>}
-                {msgs.length===0 && !chatLoading && <SuggestedChips reading={reading} onAsk={sendChat} disabled={chatLoading}/>}
-              </>
-            : <ChatTeaser reading={reading} auth={auth} pulse={pulse} innerRef={teaserRef}
-                onSignIn={signUp} onAccount={function(){goChart("account");}}/>)}
+          {interp && phase==="ready" && <>
+            <LinkBar linked={linked} onChange={changeLinked} auth={auth} disabled={chatLoading} locked={!paying} onLocked={function(){goAccount(auth.session ? "signin" : "signup");}}/>
+            {freeTier && !freeUsed && <p style={{fontSize:11,color:T.dim,textAlign:"center",margin:"-6px 0 12px"}}>1 free question about this reading · <button className="link-btn" onClick={function(){goAccount(auth.session ? "signin" : "signup");}} style={{fontSize:11,color:T.purple,fontWeight:600}}>ask more with a bundle or Premium</button></p>}
+            {msgs.length===0 && !chatLoading && <SuggestedChips reading={reading} onAsk={sendChat} disabled={chatLoading} label={freeTier ? "ask the oracle · 1 free question" : undefined}/>}
+          </>}
 
           <div aria-live="polite">
             {msgs.map(function(m,i){ const mine = m.role==="user"; return (
@@ -445,17 +435,9 @@ export default function App() {
             ); })}
             {chatLoading && <div style={{display:"flex",marginBottom:12}}><div className="pulse" style={{padding:"12px 16px",borderRadius:"18px 18px 18px 4px",background:T.surface,border:"1px solid "+T.border,color:T.dim,fontSize:20}} aria-label="the oracle is thinking">{linkedChartBodies(linked).length ? <span style={{fontSize:12,fontWeight:600,letterSpacing:0.5,color:T.purple}}>{LINK_STEPS[linkStep]}</span> : "···"}</div></div>}
             {chatError && <p style={{fontSize:13,color:T.pink,textAlign:"center",margin:"0 0 12px"}}>{chatError}</p>}
-            {chatErrorCode === "chat_limit" && (
-              <div style={{textAlign:"center",margin:"-4px 0 14px"}}>
-                <button onClick={function(){goAccount();}} style={{...primaryBtn,padding:"10px 22px",fontSize:13}}>go unlimited ✦</button>
-              </div>
-            )}
-            {chatErrorCode === "question_limit" && !PREVIEW && (
-              <div style={{textAlign:"center",margin:"-4px 0 14px"}}>
-                <button disabled={buying} onClick={async function(){ setBuying(true); const e = await goToCheckout("extra", ""); if (e) { setChatError(e); setBuying(false); } }}
-                  style={{...primaryBtn,padding:"10px 22px",fontSize:13}}>{buying ? "opening…" : "ask anyway · $5"}</button>
-              </div>
-            )}
+            {thanks && <p role="status" style={{fontSize:13,color:T.cyan,textAlign:"center",margin:"0 0 12px"}}>{thanks}</p>}
+            {paywalled && phase==="ready" && interp && <div ref={paywallRef}><Paywall auth={auth} what="question" onSignUp={signUp}/></div>}
+            {balance && paying && !PREVIEW && msgs.length > 0 && <p style={{fontSize:11,color:T.dim,textAlign:"center",margin:"0 0 12px"}}>{balanceText(balance)}</p>}
           </div>
 
           <div style={{marginTop:8,paddingTop:4,borderTop:"1px solid "+T.border}}>
@@ -466,17 +448,17 @@ export default function App() {
         </div>
       </main>
 
-      {phase==="ready" && interp && !canChat && (
+      {phase==="ready" && interp && paywalled && (
         <div style={{borderTop:"1px solid "+T.border,background:T.surface,flexShrink:0}}>
           <div style={{maxWidth:640,margin:"0 auto",padding:"10px 14px"}}>
-            <button onClick={showTeaser} style={{width:"100%",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,border:"1px solid "+T.border,borderRadius:12,padding:"11px 14px",background:T.bg,cursor:"pointer",color:T.muted,fontSize:15,fontFamily:"Georgia,serif"}}>
-              <span>ask the oracle about this reading…</span>
-              <span style={{fontSize:10,fontWeight:700,letterSpacing:1,textTransform:"uppercase",color:"#fff",background:GRAD,borderRadius:999,padding:"4px 10px",fontFamily:"system-ui,sans-serif"}}>{auth.enabled ? "free account" : "🔒 paid"}</span>
+            <button onClick={function(){ paywallRef.current && paywallRef.current.scrollIntoView({behavior:"smooth",block:"center"}); }} style={{width:"100%",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,border:"1px solid "+T.border,borderRadius:12,padding:"11px 14px",background:T.bg,cursor:"pointer",color:T.muted,fontSize:15,fontFamily:"Georgia,serif"}}>
+              <span>keep asking the oracle…</span>
+              <span style={{fontSize:10,fontWeight:700,letterSpacing:1,textTransform:"uppercase",color:"#fff",background:GRAD,borderRadius:999,padding:"4px 10px",fontFamily:"system-ui,sans-serif"}}>bundle or premium</span>
             </button>
           </div>
         </div>
       )}
-      {phase==="ready" && interp && canChat && (
+      {phase==="ready" && interp && !paywalled && (
         <div style={{borderTop:"1px solid "+T.border,background:T.surface,flexShrink:0}}>
           <form onSubmit={function(e){e.preventDefault();submit();}} style={{maxWidth:640,margin:"0 auto",padding:"12px 14px",display:"flex",gap:10,alignItems:"flex-end"}}>
             <textarea ref={inputRef} value={input} aria-label="Share what's on your mind" maxLength={2000} onChange={function(e){setInput(e.target.value);e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,120)+"px";}} onKeyDown={function(e){if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();submit();}}} placeholder="what's on your mind?" disabled={chatLoading} rows={1} style={{flex:1,resize:"none",border:"1px solid "+T.border,borderRadius:12,padding:"10px 14px",fontSize:16,fontFamily:"Georgia,serif",lineHeight:1.5,outline:"none",overflow:"hidden",color:T.text,background:T.bg}}/>

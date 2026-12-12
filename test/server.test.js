@@ -62,7 +62,7 @@ before(async () => {
   const port = 18000 + Math.floor(Math.random() * 1000);
   base = "http://localhost:" + port;
   server = spawn(process.execPath, ["server/index.js"], {
-    env: { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: "http://localhost:" + mock.address().port, AUTH_TEST_TOKENS: "1", RATE_LIMIT_PER_10MIN: "500", GUEST_READINGS_PER_DAY: "50", FREE_READINGS_PER_DAY: "2", SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "", SUPABASE_SERVICE_KEY: "" },
+    env: { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: "http://localhost:" + mock.address().port, AUTH_TEST_TOKENS: "1", RATE_LIMIT_PER_10MIN: "500", TRUST_PROXY: "1", GUEST_READINGS_PER_DAY: "2", PREMIUM_QUESTIONS_PER_MONTH: "60", SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "", SUPABASE_SERVICE_KEY: "" },
     stdio: ["ignore", "pipe", "inherit"],
   });
   await new Promise(r => server.stdout.on("data", r));
@@ -71,7 +71,9 @@ before(async () => {
 after(() => { server.kill(); mock.close(); });
 
 const PAID = "test:u-paid:paid@example.com:paid";
-const post = (path, body, token = path === "/api/chat" ? PAID : null) => fetch(base + path, { method: "POST", headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify(body) })
+// Each test can be its own visitor (the free daily readings are counted per IP).
+let IP = "10.0.0.1";
+const post = (path, body, token = path === "/api/chat" ? PAID : null) => fetch(base + path, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": IP, ...(token ? { authorization: "Bearer " + token } : {}) }, body: JSON.stringify(body) })
   .then(async r => ({ status: r.status, body: await r.json() }));
 
 test("draw + interpret", async () => {
@@ -99,47 +101,81 @@ test("draw + interpret", async () => {
   }
 });
 
-test("readings: fast model and a daily limit unless paid; a finished reading is reused for free", async () => {
-  const F = "test:u-draws:draws@example.com:free";
+test("readings: free ones use the fast model, 2 a day; paid ones the main model; a finished reading is reused for free", async () => {
+  IP = "10.0.1.1";
+  const F = "test:u-draws:draws@example.com:free";      // signed in but never paid: counts as free
   const seeds = [];
-  for (let i = 0; i < 3; i++) seeds.push((await post("/api/draw", {})).body.seed);
+  for (let i = 0; i < 4; i++) seeds.push((await post("/api/draw", {})).body.seed);
   requests.length = 0;
-  assert.equal((await post("/api/interpret", { seed: seeds[0] }, F)).status, 200);
+  const first = await post("/api/interpret", { seed: seeds[0] }, F);
+  assert.equal(first.status, 200);
+  assert.deepEqual([first.body.premium, first.body.freeQuestion], [false, true]);
   assert.ok(requests.length >= 2 && requests.every(r => /haiku/.test(r.body.model)), "free readings use the fast model");
   requests.length = 0;
   assert.equal((await post("/api/interpret", { seed: seeds[0] }, F)).status, 200);
   assert.equal(requests.length, 0, "asking again about the same draw costs nothing");
-  assert.equal((await post("/api/interpret", { seed: seeds[1] }, F)).status, 200);
+  assert.equal((await post("/api/interpret", { seed: seeds[1] })).status, 200, "signed out or in, it's the same visitor");
   const over = await post("/api/interpret", { seed: seeds[2] }, F);
   assert.equal(over.status, 429);
-  assert.deepEqual(over.body, { error: "draw_limit", signedIn: true, used: 2, max: 2 });
+  assert.deepEqual(over.body, { error: "draw_limit", signedIn: true, used: 2, max: 2, credits: 0 });
   assert.equal((await post("/api/interpret", { seed: seeds[1] }, F)).status, 200, "draws already counted still open");
+  IP = "10.0.1.2";
+  assert.equal((await post("/api/interpret", { seed: seeds[2] })).status, 200, "another visitor has their own two");
+
+  // Premium: main model, counted against the month.
   requests.length = 0;
-  assert.equal((await post("/api/interpret", { seed: seeds[2] }, PAID)).status, 200, "no daily limit on paid accounts");
+  const P = "test:u-prem-r:pr@example.com:paid";
+  const p = await post("/api/interpret", { seed: seeds[3] }, P);
+  assert.equal(p.status, 200);
   assert.ok(requests.length >= 2 && requests.every(r => !/haiku/.test(r.body.model)), "paid readings use the main model");
+  assert.deepEqual([p.body.premium, p.body.freeQuestion], [true, undefined]);
+  assert.deepEqual(p.body.balance, { credits: 0, month: { readings: { used: 1, max: 100 }, questions: { used: 0, max: 60 } } });
+
+  // Credits: 4 a reading, only once per draw; then back to free readings.
+  const C = "test:u-cred-r:cr@example.com:c5";
+  const d1 = (await post("/api/draw", {})).body.seed, d2 = (await post("/api/draw", {})).body.seed;
+  const c1 = await post("/api/interpret", { seed: d1 }, C);
+  assert.deepEqual([c1.body.premium, c1.body.balance], [true, { credits: 1 }]);
+  assert.deepEqual((await post("/api/interpret", { seed: d1 }, C)).body.premium, true, "again: no charge");
+  IP = "10.0.1.3";
+  const c2 = await post("/api/interpret", { seed: d2 }, C);
+  assert.deepEqual([c2.status, c2.body.premium, c2.body.freeQuestion], [200, false, true], "not enough credits: a free reading");
 });
 
-test("chat needs an account; free accounts get 5 messages a week and can't link charts", async () => {
+test("questions: one free question about each free reading; more need Premium or credits", async () => {
+  IP = "10.0.2.1";
   const { body: { seed } } = await post("/api/draw", {});
   const history = [{ role: "user", text: "hi" }];
-  const anon = await post("/api/chat", { seed, history }, "");
-  assert.equal(anon.status, 401);
-  assert.equal(anon.body.error, "signed_out");
-  const F = "test:u-free5:free5@example.com:free";
-  for (let i = 1; i <= 5; i++) {
-    const ok = await post("/api/chat", { seed, history }, F);
-    assert.equal(ok.status, 200);
-    assert.deepEqual(ok.body.chats, { used: i, max: 5 });
-  }
-  const over = await post("/api/chat", { seed, history }, F);
-  assert.equal(over.status, 429);
-  assert.deepEqual(over.body, { error: "chat_limit", used: 5, max: 5 });
+  const before = await post("/api/chat", { seed, history }, "");
+  assert.equal(before.status, 402, "only about a draw this visitor was given");
+  await post("/api/interpret", { seed });
+  requests.length = 0;
+  const free = await post("/api/chat", { seed, history }, "");
+  assert.equal(free.status, 200);
+  assert.deepEqual([free.body.premium, free.body.balance], [false, null]);
+  assert.match(requests[0].body.model, /haiku/, "the free question uses the fast model");
+  const again = await post("/api/chat", { seed, history: [...history, { role: "assistant", text: "x" }, { role: "user", text: "more?" }] }, "");
+  assert.equal(again.status, 402);
+  assert.deepEqual(again.body, { error: "payment_required", what: "question", signedIn: false, subscriber: false, credits: 0, cost: 1 });
   const chart = { system: "natal", date: "1990-07-15", time: "14:30", tz: "Australia/Sydney", lat: -33.87, lon: 151.21 };
-  assert.equal((await post("/api/chat", { seed, history, charts: [chart] }, "test:u-free6:f6@example.com:free")).body.error, "paid_required");
-  assert.equal((await post("/api/chart-chat", { chart, history }, "test:u-free6:f6@example.com:free")).body.error, "paid_required", "chart chat stays paid");
-  const paid = await post("/api/chat", { seed, history });
-  assert.equal(paid.status, 200);
-  assert.equal(paid.body.chats, undefined, "no allowance on paid accounts");
+  const { body: { seed: s2 } } = await post("/api/draw", {});
+  await post("/api/interpret", { seed: s2 });
+  assert.equal((await post("/api/chat", { seed: s2, history, charts: [chart] }, "")).status, 402, "linking charts is paid");
+  assert.equal((await post("/api/chart-chat", { chart, history }, "test:u-free6:f6@example.com:free")).body.error, "payment_required", "chart chat is paid");
+
+  // Credits: 1 a question, main model.
+  const C = "test:u-cred-q:cq@example.com:c2";
+  requests.length = 0;
+  const q1 = await post("/api/chat", { seed, history }, C);
+  assert.deepEqual([q1.status, q1.body.premium, q1.body.balance], [200, true, { credits: 1 }]);
+  assert.doesNotMatch(requests[0].body.model, /haiku/);
+  await post("/api/chat", { seed, history }, C);
+  assert.equal((await post("/api/chat", { seed, history }, C)).status, 402, "out of credits");
+
+  // Premium: from the month's questions, then credits.
+  const P = "test:u-prem-q:pq@example.com:paid";
+  const q = await post("/api/chat", { seed, history }, P);
+  assert.deepEqual(q.body.balance.month.questions, { used: 1, max: 60 });
 });
 
 test("signed-in chats are kept, and the oracle remembers earlier draws (facts only)", async () => {
@@ -169,6 +205,7 @@ test("signed-in chats are kept, and the oracle remembers earlier draws (facts on
   await fetch(base + "/api/me/readings/all", { method: "DELETE", headers: auth });
   assert.deepEqual((await (await fetch(base + "/api/me/readings", { headers: auth })).json()).readings, []);
   // Signed out: nothing kept, no memory.
+  IP = "10.0.3.1";
   requests.length = 0;
   await post("/api/interpret", { seed: second });
   assert.ok(requests.length > 0);
@@ -211,8 +248,8 @@ test("each chart system's chat stays on its chart and system, not generic advice
 test("chart chat: paid only, recalculated chart in the prompt, one system only", async () => {
   const chart = { system: "human-design", name: "Ava", date: "1990-07-15", time: "14:30", tz: "Australia/Sydney" };
   const history = [{ role: "user", text: "What is my type about?" }];
-  assert.equal((await post("/api/chart-chat", { chart, history }, "")).status, 401);
-  assert.equal((await post("/api/chart-chat", { chart, history }, "test:u-free:f@example.com:free")).status, 403);
+  assert.equal((await post("/api/chart-chat", { chart, history }, "")).status, 402);
+  assert.equal((await post("/api/chart-chat", { chart, history }, "test:u-free:f@example.com:free")).status, 402);
 
   requests.length = 0;
   const ok = await post("/api/chart-chat", { chart, history }, PAID);
@@ -233,14 +270,15 @@ test("chart chat: paid only, recalculated chart in the prompt, one system only",
 
 test("chart explanations and readings: paid only, one prompt per item, cached", async () => {
   const chart = { system: "natal", name: "Ava", date: "1990-07-15", time: "14:30", tz: "Australia/Sydney", lat: -33.87, lon: 151.21 };
-  assert.equal((await post("/api/chart-explain", { chart, tab: "planets", item: 1 }, "")).status, 401);
-  // Free accounts: one chart a week gets its AI reading and explanations.
-  const F = "test:u-freeread:fr@example.com:free";
-  assert.equal((await post("/api/chart-explain", { chart, tab: "planets", item: 0 }, F)).status, 200);
-  assert.equal((await post("/api/chart-reading", { chart, section: 1, technical: false }, F)).status, 200, "same chart, same week");
-  const other = await post("/api/chart-explain", { chart: { ...chart, date: "1985-01-02" }, tab: "planets", item: 0 }, F);
-  assert.equal(other.status, 429);
-  assert.deepEqual(other.body, { error: "reading_limit", used: 1, max: 1 });
+  assert.equal((await post("/api/chart-explain", { chart, tab: "planets", item: 1 }, "")).status, 402);
+  assert.equal((await post("/api/chart-explain", { chart, tab: "planets", item: 1 }, "test:u-freeread:fr@example.com:free")).status, 402);
+  // Credits: a chart's AI reading uses 4, then all its explanations are open.
+  const C = "test:u-credread:cr2@example.com:c4";
+  assert.equal((await post("/api/chart-explain", { chart, tab: "planets", item: 0 }, C)).status, 200);
+  assert.equal((await post("/api/chart-reading", { chart, section: 1, technical: false }, C)).status, 200, "same chart: no charge");
+  const other = await post("/api/chart-explain", { chart: { ...chart, date: "1985-01-02" }, tab: "planets", item: 0 }, C);
+  assert.equal(other.status, 402);
+  assert.equal(other.body.what, "reading");
 
   requests.length = 0;
   const a = await post("/api/chart-explain", { chart, tab: "planets", item: 1 }, PAID);
@@ -266,7 +304,7 @@ test("chart explanations and readings: paid only, one prompt per item, cached", 
   assert.equal((await post("/api/chart-reading", { chart, section: 4, technical: true }, PAID)).status, 400, "section 4 has no technical context");
 });
 
-test("divination chat with linked charts: four steps, plain reply, drew-on line, weekly count", async () => {
+test("divination chat with linked charts: four steps, plain reply, drew-on line, counted as questions", async () => {
   const { body: { seed } } = await post("/api/draw", {});
   const charts = [
     { system: "human-design", date: "1990-07-15", time: "14:30", tz: "Australia/Sydney" },
@@ -278,7 +316,7 @@ test("divination chat with linked charts: four steps, plain reply, drew-on line,
   assert.equal(r.status, 200);
   assert.equal(r.body.reply, "Polished reply. What do you notice?");
   assert.deepEqual(r.body.drewOn, ["how you make decisions (Human Design)"], "only facts that were offered, in plain words");
-  assert.deepEqual(r.body.questions, { used: 1, max: 5, extra: 0 });
+  assert.equal(r.body.premium, true);
   assert.equal(requests.length, 4, "retrieve, make sense, insight, polish");
   const [pick, notes, draft, polish] = requests.map(q => q.body);
   assert.match(pick.messages[0].content, /human-design:type:0 \| Human Design \| Type · Projector/);
@@ -290,18 +328,11 @@ test("divination chat with linked charts: four steps, plain reply, drew-on line,
   assert.match(polish.model, /haiku/);
   assert.equal(pick.output_config.effort, undefined, "no effort setting on the fast model");
 
-  const followUp = await post("/api/chat", { seed, history: [...history, { role: "assistant", text: "x" }, { role: "user", text: "And money?" }], charts }, PAID);
-  assert.deepEqual(followUp.body.questions, { used: 1, max: 5, extra: 0 }, "follow-ups on the same draw are free");
-
-  for (let i = 2; i <= 5; i++) {
-    const { body: d } = await post("/api/draw", {});
-    assert.equal((await post("/api/chat", { seed: d.seed, history, charts }, PAID)).body.questions.used, i);
+  const L = "test:u-linkq:lq@example.com:paid";
+  for (let i = 1; i <= 2; i++) {
+    const q = await post("/api/chat", { seed, history: [...history, { role: "assistant", text: "x" }, { role: "user", text: "And money?" }], charts }, L);
+    assert.equal(q.body.balance.month.questions.used, i, "each question counts");
   }
-  const { body: d6 } = await post("/api/draw", {});
-  const over = await post("/api/chat", { seed: d6.seed, history, charts }, PAID);
-  assert.equal(over.status, 429);
-  assert.equal(over.body.error, "question_limit");
-  assert.equal((await post("/api/chat", { seed: d6.seed, history }, PAID)).status, 200, "unlinked chat is unaffected");
   assert.equal((await post("/api/chat", { seed, history, charts: [{ system: "tarot" }] }, PAID)).status, 400);
 });
 

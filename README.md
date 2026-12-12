@@ -11,7 +11,7 @@ On a Vedic chart, paid accounts (and the preview) can set the chart beside anoth
 - **Server** (`server/`, Express): holds the Anthropic API key, generates the seed (timestamp + ANU quantum noise, with hardware entropy as fallback), casts the reading and asks Claude to interpret it.
 - **Client** (`src/`, React + Vite): the splash screen, the reading, the follow-up chat, crisis resources, and the About/Terms/Privacy pages (at `/about`, `/terms`, `/privacy`).
 - **Shared** (`shared/`): the casting engine used by both sides, the crisis keywords, and the chart engine (`shared/astro/`).
-- **Charts** (`server/astro.js`): the server calculates and renders every chart from the birth details, so the free limit can't be bypassed. Each system is loaded into its own isolated instance of the engine. Routes: `GET /api/places?q=` (birth place search over 111k GeoNames places), `GET /api/systems`, `POST /api/chart`. The free tier allows `FREE_CHARTS_PER_DAY` (2) different people per IP per day. One person's birth details open every system and count once; reopening them doesn't count again.
+- **Charts** (`server/astro.js`): the server calculates and renders every chart from the birth details, so the free limit can't be bypassed. Each system is loaded into its own isolated instance of the engine. Routes: `GET /api/places?q=` (birth place search over 111k GeoNames places), `GET /api/systems`, `POST /api/chart`. Visitors who aren't paying can open `FREE_CHARTS_PER_DAY` (2) different people per IP per day. One person's birth details open every system and count once; reopening them doesn't count again.
 
 **Numerology** (`shared/astro/systems/numerology.js`, Pythagorean) works from the full name at birth (`birthName`, required, up to 100 characters) and the birth date; the time and place are optional (without a place, "today" for the personal cycles is read in UTC). It shows the core numbers (life path, expression, soul urge, personality, birthday, maturity, and the current name if it differs), the letters of the name, the balance of numbers 1–9 with karmic lessons, hidden passion and karmic debts, the four pinnacles and challenges, and the personal year, month and day with the next 7 days. Master numbers 11, 22 and 33 are kept; Y counts as a vowel when no other vowel is next to it. AI prompts get only the numbers and the birth date, never the birth name. IPs are held only as keyed hashes and reset daily.
 
@@ -19,7 +19,7 @@ The client only ever sends the **seed** back. The server rebuilds the reading fr
 
 Nothing is stored unless someone creates an account (see below).
 
-**What readings cost.** Readings for signed-out visitors and free accounts are written by the fast model; paid accounts and the preview get the main model. Each I Ching interpretation depends only on the hexagram and its changing lines, so it's written once and reused, and asking again about a draw that's already been interpreted returns the same reading at no cost. People who aren't paying get `GUEST_READINGS_PER_DAY` (5, per IP) or `FREE_READINGS_PER_DAY` (10, per free account) new readings a day; those counts are kept in memory and reset at midnight UTC or on restart. Rate limiting is an in-memory, per-IP counter (`RATE_LIMIT_PER_10MIN`, 40 by default).
+**What readings cost.** There are no free accounts and no ads: signed out (or signed in without paying) is the free tier. It gets `GUEST_READINGS_PER_DAY` (2, per IP) new readings a day, written by the fast model, and one question to the oracle about each reading. Paying is a $5 **bundle** of 20 credits that never expire (a reading costs 4, a question 1) or **Premium** ($20/month or $180/year: `PREMIUM_READINGS_PER_MONTH` readings and `PREMIUM_QUESTIONS_PER_MONTH` questions each calendar month, then credits). Anything paid uses the main (deepest) model. A chart's AI reading or a partner reading counts as one reading, once a month per chart or pairing; every chat message is a question. Saving charts and chats needs Premium or a bought bundle. Each I Ching interpretation depends only on the hexagram and its changing lines, so it's written once and reused. Rate limiting is an in-memory, per-IP counter (`RATE_LIMIT_PER_10MIN`, 40 by default).
 
 ## Running locally
 
@@ -57,9 +57,10 @@ If the app runs behind a reverse proxy or load balancer, set `TRUST_PROXY=1` so 
 | `ANU_API_KEY` | (unset) | Key for ANU's quantum API. Without it, the app tries ANU's legacy endpoint and then falls back to `crypto`. |
 | `PORT` | `8787` | |
 | `RATE_LIMIT_PER_10MIN` | `40` | Interpret and chat requests per IP |
-| `GUEST_READINGS_PER_DAY` | `5` | New readings a day per IP when signed out |
-| `FREE_READINGS_PER_DAY` | `10` | New readings a day per free account |
-| `FREE_READINGS_FAST` | on | Readings for signed-out visitors and free accounts use `ANTHROPIC_QUICK_MODEL`. Set to `0` to use the main model |
+| `GUEST_READINGS_PER_DAY` | `2` | Free readings a day per IP (anyone not paying) |
+| `FREE_READINGS_FAST` | on | Free readings and free questions use `ANTHROPIC_QUICK_MODEL`. Set to `0` to use the main model |
+| `PREMIUM_READINGS_PER_MONTH` | `100` | Readings included in Premium each calendar month |
+| `PREMIUM_QUESTIONS_PER_MONTH` | `300` | Questions included in Premium each calendar month |
 | `TRUST_PROXY` | (unset) | Set to `1` behind a proxy |
 | `FREE_CHARTS_PER_DAY` | `2` | Different people (birth details) each IP may open per UTC day, each in every system |
 | `SUPABASE_URL` | (unset) | Turns accounts on, with the two keys below |
@@ -69,37 +70,32 @@ If the app runs behind a reverse proxy or load balancer, set `TRUST_PROXY=1` so 
 | `CHART_ENCRYPTION_KEY` | (none: saved charts unencrypted, with a warning) | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts saved charts. **Keep a copy: losing it makes saved charts unreadable** |
 | `CHART_ENCRYPTION_OLD_KEYS` | (none) | Earlier keys, comma-separated, still accepted for reading after a key change |
 | `TURNSTILE_SITE_KEY` | (none: no bot check) | Cloudflare Turnstile site key for sign-up/sign-in; also turn on CAPTCHA protection in Supabase with the secret key |
-| `ADSENSE_CLIENT` | (none: no ads) | AdSense publisher id, `ca-pub-…`. Ads show to signed-out visitors and free accounts; `/ads.txt` is served from it |
-| `ADSENSE_SLOT` | (none) | Ad unit id used for every placement; override per placement with `ADSENSE_SLOT_HOME`, `ADSENSE_SLOT_READING`, `ADSENSE_SLOT_CHART` |
-| `FREE_CHATS_PER_WEEK` | 5 | Oracle chat messages a week for free accounts |
-| `FREE_CHART_READINGS_PER_WEEK` | 1 | Charts a week that get their AI reading and explanations on a free account |
 | `COMP_EMAILS` | (none) | Comma-separated emails whose accounts get the paid plan without paying (owner, testers) |
 | `PAID_PREVIEW` | on | Set to `0` to close the paid preview at `/preview` |
 | `PREVIEW_PASSWORD` | (none: preview locked) | Password for the paid preview. Changing it signs everyone out of the preview |
 | `PREVIEW_CHAT_PER_10MIN` | `20` | Chat messages per IP in the preview |
 | `EXPLAIN_PER_10MIN` | `60` | Chart explanations and reading sections per IP (paid and preview) |
 | `ANTHROPIC_QUICK_MODEL` | `claude-haiku-5-5` | Fast model for picking chart facts and polishing linked replies |
-| `LINKED_QUESTIONS_PER_WEEK` | `5` | Draws a paid account can ask with linked charts each week |
 | `LINKED_TIME_BUDGET_MS` | `25000` | After this long, a linked reply skips the polish step so it finishes before host time limits |
 | `STRIPE_SECRET_KEY` | (unset) | Turns payments on |
 | `STRIPE_WEBHOOK_SECRET` | (unset) | Signing secret of the webhook endpoint |
 | `PUBLIC_URL` | (request host) | The site's public address, for Stripe's return links |
-| `STRIPE_PRICE_MONTHLY` / `_YEARLY` / `_EXTRA` | (lookup keys) | Use specific price IDs instead of the lookup keys |
+| `STRIPE_PRICE_MONTHLY` / `_YEARLY` / `_BUNDLE` | (lookup keys) | Use specific price IDs instead of the lookup keys |
 
 If a request is declined on policy grounds, it's automatically retried on Anthropic's recommended fallback model (`fallbacks: "default"`).
 
 ## Accounts (Supabase)
 
-Accounts are optional: drawing and free charts work without them. With Supabase configured, people can sign up with email and password or use a magic link, reset their password, and (on the paid plan) save two charts.
+Accounts are optional: drawing and free charts work without them. With Supabase configured, people can sign up with email and password or use a magic link, reset their password, and (with Premium or a bundle) save two charts.
 
-1. Create a Supabase project and run the files in `supabase/migrations/` in order (0001 to 0007) in the SQL editor. 0004 lets saved charts use Numerology; 0005 adds free-account allowances and kept readings; 0006 keeps paid accounts' chart and partner chats; 0007 counts preview usage.
+1. Create a Supabase project and run the files in `supabase/migrations/` in order (0001 to 0008) in the SQL editor. 0004 lets saved charts use Numerology; 0005 adds free-account allowances and kept readings; 0006 keeps paid accounts' chart and partner chats; 0007 counts preview usage; 0008 adds credits for bundles.
 2. In **Authentication → URL Configuration**, set the Site URL to your domain and add `https://<your-domain>/account` to the redirect URLs. Sign-in links, confirmations and password resets land there.
 3. In **Authentication → Providers → Email**, keep email confirmation on, set the minimum password length to 8 and turn on leaked-password protection.
 4. Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` and `FREE_LIMIT_SECRET` on the server.
 
 The browser gets only the anon key (from `GET /api/config`) and uses it just to sign in. Every read and write of profiles, saved charts and free-tier usage goes through this server with the service-role key, which checks the plan; row-level security blocks direct writes. Plans are set in `profiles.plan` (`free` or `paid`); Stripe will update it in the next phase.
 
-Routes: `GET /api/me`, `PUT /api/charts/:slot` (paid, slots 1–2), `DELETE /api/charts/:slot`. Paid accounts skip the free daily chart limit.
+Routes: `GET /api/me`, `PUT /api/charts/:slot` (Premium or bundle buyers, slots 1–2), `DELETE /api/charts/:slot`. They skip the free daily chart limit.
 
 ## Paid chart features
 
@@ -109,14 +105,14 @@ The browser keeps the latest reading, the chart on screen, chats and explanation
 
 ## Payments (Stripe)
 
-The paid plan is $20/month or $180/year; extra linked questions are $5 each. Stripe handles checkout, card details, renewals and cancellations; the webhook is the only thing that turns the paid plan on or off.
+Premium is $20/month or $180/year; a bundle is $5 for 20 credits. Stripe handles checkout, card details, renewals and cancellations; the webhook is the only thing that turns the paid plan on or off.
 
 1. Run `supabase/migrations/0003_billing.sql`.
-2. With a **test** key first: `STRIPE_SECRET_KEY=sk_test_... PUBLIC_URL=https://your-site npm run stripe:setup`. It creates the products and prices (lookup keys `divinatey_monthly`, `divinatey_yearly`, `divinatey_extra_question`), a billing portal (switch monthly/yearly, update card, cancel at period end, invoices) and the webhook endpoint, and prints `STRIPE_WEBHOOK_SECRET`. It's safe to run again.
+2. With a **test** key first: `STRIPE_SECRET_KEY=sk_test_... PUBLIC_URL=https://your-site npm run stripe:setup`. It creates the products and prices (lookup keys `divinatey_monthly`, `divinatey_yearly`, `divinaity_bundle`), a billing portal (switch monthly/yearly, update card, cancel at period end, invoices) and the webhook endpoint, and prints `STRIPE_WEBHOOK_SECRET`. It's safe to run again.
 3. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `PUBLIC_URL` on the server. Try a test card (4242 4242 4242 4242) end to end.
 4. To launch: run the setup again with the live key, set the live key and live webhook secret, and set `PAID_PREVIEW=0`.
 
-Routes: `POST /api/billing/checkout` `{kind: monthly | yearly | extra, returnPath}`, `POST /api/billing/portal`, `POST /api/stripe/webhook` (signature-checked, each event applied once). The plan stays on while Stripe retries a failed renewal (`past_due`) and turns off when the subscription ends. Over the weekly 5 linked questions, a purchased extra question is used, and charged only once the answer is ready.
+Routes: `POST /api/billing/checkout` `{kind: monthly | yearly | bundle, returnPath}`, `POST /api/billing/portal`, `POST /api/stripe/webhook` (signature-checked, each event applied once). The plan stays on while Stripe retries a failed renewal (`past_due`) and turns off when the subscription ends. A paid bundle adds 20 credits to the account.
 
 ## Linking charts to the divination chat (paid)
 

@@ -26,6 +26,7 @@ async function call(method, path, body, withAuth) {
     const e = new ApiError(res.status, data.error || (isJson ? undefined : res.status >= 502 ? "timeout" : "no_server"));
     if (data.reason) { e.reason = data.reason; e.upstreamStatus = data.status; }
     if (data.signedIn !== undefined) e.signedIn = data.signedIn;
+    for (const k of ["what", "credits", "subscriber", "max"]) if (data[k] !== undefined) e[k] = data[k];
     throw e;
   }
   // A web page instead of JSON means the site is being served without its API server.
@@ -71,9 +72,9 @@ export const startCheckout = (kind, returnPath) => call("POST", "/api/billing/ch
 export const openPortal = returnPath => call("POST", "/api/billing/portal", { returnPath }, true);
 export function billingErrorText(err) {
   if (err instanceof ApiError) {
-    if (err.code === "already_subscribed") return "You're already on the paid plan. Use Manage billing to switch between monthly and yearly.";
+    if (err.code === "already_subscribed") return "You're already on Premium. Use Manage billing to switch between monthly and yearly, or buy a bundle for more.";
     if (err.code === "billing_off") return "Payments aren't switched on yet.";
-    if (err.code === "signed_out") return "Sign in first, then choose a plan.";
+    if (err.code === "signed_out") return "Sign in first, then choose a bundle or Premium.";
   }
   return "Couldn't open the payment page. Try again in a moment.";
 }
@@ -121,13 +122,13 @@ export function oracleErrorText(err) {
     if (err.code === "no_server") return "The oracle isn't reachable: this site is running without Divinaity's server. (Error: no_server)";
     if (err.code === "upstream") return upstreamText(err);
     if (err.code === "internal") return "Something went wrong on our side. Try again in a moment. (Error 500)";
-    if (err.code === "signed_out") return "Create a free account (or sign in) to chat with the oracle.";
-    if (err.code === "paid_required") return "That's part of the paid plan.";
+    if (err.code === "signed_out") return "Sign in first.";
+    if (err.code === "paid_required") return "That comes with a bundle or Premium.";
+    if (err.code === "payment_required") return err.what === "reading"
+      ? "That's a reading: it uses 4 credits, or one of Premium's monthly readings." + (err.signedIn ? " You don't have enough left." : "")
+      : (err.credits || err.subscriber ? "You're out of questions. " : "") + "A bundle ($5 for 5 readings or 20 questions) or Premium keeps the conversation going.";
     if (err.code === "setup_needed") return "The oracle can't answer while the site's database setup is unfinished. (Site owner: run the Supabase migrations; /api/health lists which.)";
-    if (err.code === "chat_limit") return "You've used this week's free questions. They come back on Monday, or go unlimited with the paid plan.";
-    if (err.code === "reading_limit") return "Your free chart reading this week has gone to another chart. It resets on Monday, or the paid plan opens every chart.";
-    if (err.code === "question_limit") return "You've asked this week's 5 questions with your charts linked. Unlink your charts to keep chatting, come back next week, or ask anyway for $5.";
-    if (err.code === "draw_limit") return "That's today's free readings used. Readings open again tomorrow" + (err.signedIn ? ", or go unlimited with the paid plan." : ". Create a free account for more each day.");
+    if (err.code === "draw_limit") return "That's today's " + (err.max || 2) + " free readings. They come back tomorrow, or a bundle or Premium gives you more, written by our deepest AI model.";
     if (err.status === 429) return "The oracle needs a moment to rest. Try again in a few minutes.";
     if (err.code === "refused") return "The oracle can't speak to that one. Try asking another way.";
     if (err.code === "busy") return "Many seekers are asking right now. Try again shortly.";

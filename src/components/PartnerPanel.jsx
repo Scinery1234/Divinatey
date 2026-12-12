@@ -1,4 +1,4 @@
-// Partner readings (paid): your chart beside another person, a business, or a
+// Partner readings (bundle or Premium): your chart beside another person, a business, or a
 // moment (the next New or Full Moon, or a year). The server calculates; the
 // written reading is a separate, optional step.
 import { useState, useEffect } from "react";
@@ -23,10 +23,10 @@ const TONE = { good: "#059669", mixed: T.gold, hard: T.pink };
 function Locked({ signedOut, onUpgrade }) {
   return (
     <div style={{ padding: 18, borderRadius: 14, background: "linear-gradient(135deg,#ede8ff,#fce7f3)", border: "1px solid " + T.purple + "44" }}>
-      <div style={{ fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: T.purple, fontWeight: 700, marginBottom: 6 }}>✦ Partner readings · paid plan</div>
+      <div style={{ fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: T.purple, fontWeight: 700, marginBottom: 6 }}>✦ Partner readings · bundle or premium</div>
       <p style={{ margin: "0 0 10px", fontSize: 13, lineHeight: 1.7, color: T.muted }}>
-        Set your chart beside a partner's, a business's founding date, the next New or Full Moon, or a year ahead, with the classical scores and an AI reading of what they mean.</p>
-      <button onClick={onUpgrade} style={primary}>{signedOut ? "create an account ✦" : "see the paid plan ✦"}</button>
+        Set your chart beside a partner's, a business's founding date, the next New or Full Moon, or a year ahead, with the classical scores and an AI reading of what they mean, written by our deepest AI model. Each partner reading counts as one reading.</p>
+      <button onClick={onUpgrade} style={primary}>{signedOut ? "create an account ✦" : "buy a bundle or Premium ✦"}</button>
     </div>
   );
 }

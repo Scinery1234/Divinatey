@@ -23,26 +23,31 @@ const call = (method, path, token, body) => fetch(base + path, {
 const natal = { system: "natal", name: "Me", date: "1990-07-15", time: "14:30", tz: "Australia/Sydney", lat: -33.87, lon: 151.21, place: "Sydney, New South Wales, Australia" };
 
 test("config reports accounts off without Supabase keys", async () => {
-  assert.deepEqual((await call("GET", "/api/config")).body, { auth: null, preview: true, billing: false });
+  assert.deepEqual((await call("GET", "/api/config")).body, { auth: null, preview: true, billing: false,
+    pricing: { guestReadingsPerDay: 2, premiumPerMonth: { reading: 100, question: 300 }, cost: { reading: 4, question: 1 }, bundleCredits: 20 } });
 });
 
 test("me needs a valid session", async () => {
   assert.equal((await call("GET", "/api/me")).status, 401);
   assert.equal((await call("GET", "/api/me", "not-a-token")).status, 401);
   const me = await call("GET", "/api/me", FREE);
-  assert.deepEqual(me.body, { email: "free@example.com", plan: "free", slots: 1, charts: [],
-    free: { chats: { used: 0, max: 5 }, chartReadings: { used: 0, max: 1 } },
-    billing: { enabled: false, subscribed: false, status: null, interval: null, renewsAt: null, cancelAtPeriodEnd: false, hasCustomer: false, extraQuestions: 0 },
-    questions: { used: 0, max: 5 } });
+  assert.deepEqual(me.body, { email: "free@example.com", plan: "free", member: false, credits: 0, slots: 0, charts: [], month: null,
+    billing: { enabled: false, subscribed: false, status: null, interval: null, renewsAt: null, cancelAtPeriodEnd: false, hasCustomer: false } });
+  const paid = (await call("GET", "/api/me", "test:u-me-paid:p@example.com:paid")).body;
+  assert.equal(paid.member, true);
+  assert.deepEqual(paid.month, { readings: { used: 0, max: 100 }, questions: { used: 0, max: 300 } });
+  const bundle = (await call("GET", "/api/me", "test:u-me-c:c@example.com:c20")).body;
+  assert.deepEqual([bundle.member, bundle.credits, bundle.slots, bundle.month], [true, 20, 2, null]);
 });
 
-test("free accounts save one chart; the second slot is paid", async () => {
+test("saving charts is paid: an account that hasn't paid can't; a bundle buyer can", async () => {
   const F = "test:u-free1:f1@example.com:free";
-  assert.equal((await call("PUT", "/api/charts/1", F, natal)).status, 200);
-  const r = await call("PUT", "/api/charts/2", F, natal);
+  const r = await call("PUT", "/api/charts/1", F, natal);
   assert.equal(r.status, 403);
   assert.equal(r.body.error, "paid_required");
-  assert.equal((await call("GET", "/api/me", F)).body.charts.length, 1);
+  assert.equal((await call("GET", "/api/me", F)).body.charts.length, 0);
+  const B = "test:u-bundle1:b1@example.com:c4";
+  assert.equal((await call("PUT", "/api/charts/2", B, natal)).status, 200);
 });
 
 test("paid accounts save two slots, validated, and can delete", async () => {
@@ -92,8 +97,9 @@ test("paid preview: with the password, anyone can chat and skip the chart limit"
   assert.equal(c.body.quota, null);
   const { body: { seed } } = await pv("POST", "/api/draw", {});
   const chat = await pv("POST", "/api/chat", { seed, history: [] });
-  assert.equal(chat.status, 400, "past the paywall: fails only on the empty history");
-  assert.equal((await call("POST", "/api/chat", null, { seed, history: [] })).status, 401, "without the header chat stays locked");
+  assert.equal(chat.status, 400, "fails only on the empty history");
+  const locked2 = await call("POST", "/api/chat", null, { seed, history: [{ role: "user", text: "hi" }] });
+  assert.equal(locked2.status, 402, "without the header, a question about a draw this visitor wasn't given needs paying for");
   const me = await pv("GET", "/api/me", null, FREE);
   assert.equal(me.body.plan, "paid", "signed-in users count as paid in the preview");
   assert.equal((await pv("PUT", "/api/charts/1", natal, FREE)).status, 200);

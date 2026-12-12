@@ -114,20 +114,20 @@ function Ledger() {
     </div>
   );
   return (
-    <Section kick="Storage" title="What we keep, and what we never keep" intro="Drawing a reading and opening free charts don't need an account at all.">
+    <Section kick="Storage" title="What we keep, and what we never keep" intro="The free readings and charts don't need an account at all.">
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 10 }}>
         {col(true, "Kept with an account", [
-          ["✉️", "Your email address and your plan"],
-          ["🔒", "Up to two charts you choose to save, with coordinates rounded to about 1 km and no place name"],
+          ["✉️", "Your email address, your plan and your credits"],
+          ["🔒", "With a bundle or Premium, up to two charts you choose to save, with coordinates rounded to about 1 km and no place name"],
           ["🔮", "Readings you draw while signed in, with their chat, so you can return to them (delete any or all)"],
-          ["💬", "On the paid plan, your chats about charts and partner readings, so you can reopen them (delete any or all)"],
-          ["📅", "Weekly counts of your free questions and linked charts"],
+          ["💬", "With a bundle or Premium, your chats about charts and partner readings, so you can reopen them (delete any or all)"],
+          ["📅", "A monthly count of the readings and questions you've used"],
         ])}
         {col(false, "Never kept", [
           ["💬", "Readings and chats when you're signed out"],
           ["🌙", "Charts you don't save"],
           ["💳", "Card numbers (Stripe handles payments)"],
-          ["🌐", "Your IP address: only a scrambled daily count for the free limit, cleared each day"],
+          ["🌐", "Your IP address: only a scrambled daily count for the free limits, cleared each day"],
         ])}
       </div>
     </Section>
@@ -234,15 +234,6 @@ export function SafetyPage({ onPage }) {
       <Layers />
       <AiSafety />
       <Control />
-      <Section kick="Ads" title="About the ads" intro="Ads help keep the free tiers free. Here's how they work.">
-        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
-          {[["📢", "Visitors without an account and free accounts see a few ads from Google AdSense. The paid plan has none."],
-            ["🍪", "Google may use cookies to choose and measure ads. Where the law requires it, you're asked first, and you can change ad personalisation in your Google ad settings."],
-            ["🚫", "Ads never see your birth details, readings or chats."]].map(([icon, text]) => (
-            <li key={icon} style={{ display: "flex", gap: 8, fontSize: 13, color: T.text, lineHeight: 1.6 }}><span aria-hidden="true">{icon}</span><span>{text}</span></li>
-          ))}
-        </ul>
-      </Section>
       <p style={{ fontSize: 12, color: T.dim, lineHeight: 1.7, margin: "8px 0 0" }}>
         The full details are in the{" "}
         <a href="/privacy" onClick={e => { if (onPage) { e.preventDefault(); onPage("privacy"); } }} style={{ color: T.purple, fontWeight: 600 }}>privacy policy</a>.

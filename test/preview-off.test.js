@@ -21,7 +21,7 @@ test("preview switched off", async () => {
   assert.equal(cfg.preview, false);
   assert.equal(cfg.emails, false, "AUTH_EMAILS=0 tells the page not to offer sign-in links or resets");
   const { body: { seed } } = await pv("/api/draw", {});
-  assert.equal((await pv("/api/chat", { seed, history: [{ role: "user", text: "hi" }] })).status, 401);
+  assert.equal((await pv("/api/chat", { seed, history: [{ role: "user", text: "hi" }] })).status, 402);
   const birth = { system: "vedic", date: "1990-07-15", time: "14:30", tz: "Australia/Sydney", lat: -33.87, lon: 151.21 };
   assert.equal((await pv("/api/chart", birth)).status, 200);
   assert.equal((await pv("/api/chart", { ...birth, system: "natal" })).status, 200, "same person, other system");

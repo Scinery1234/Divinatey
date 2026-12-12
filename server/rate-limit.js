@@ -31,10 +31,10 @@ export function rateLimit({ windowMs, max }) {
 export function dailyDraws({ secret } = {}) {
   const key = secret || crypto.randomBytes(32).toString("hex");
   const mac = v => crypto.createHmac("sha256", key).update(v).digest("hex");
-  let day = "", seen = new Map();
+  let day = "", seen = new Map(), asked = new Set();
   const roll = () => {
     const d = new Date().toISOString().slice(0, 10);
-    if (d !== day) { day = d; seen = new Map(); }
+    if (d !== day) { day = d; seen = new Map(); asked = new Set(); }
   };
   return {
     check(who, seed, max) {
@@ -49,5 +49,15 @@ export function dailyDraws({ secret } = {}) {
       if (!seen.has(k)) seen.set(k, new Set());
       seen.get(k).add(String(seed));
     },
+    // Whether this visitor was given this draw today.
+    has(who, seed) { roll(); const s = seen.get(mac(who)); return !!(s && s.has(String(seed))); },
+    // The one free question about a draw: true the first time, false after.
+    takeQuestion(who, seed) {
+      roll();
+      const k = mac(who + "|" + seed);
+      if (asked.has(k)) return false;
+      asked.add(k); return true;
+    },
+    giveBackQuestion(who, seed) { asked.delete(mac(who + "|" + seed)); },
   };
 }

@@ -75,7 +75,13 @@ test("checkout: signed in only, the right price, one Stripe customer per account
   assert.equal(s2.get("line_items[0][price]"), "price_divinatey_yearly");
   assert.equal(s2.get("success_url"), "https://divinatey.test/account?checkout=success", "unknown return paths fall back to /account");
   assert.equal(calls.filter(c => c.path === "/v1/customers").length, 1, "customer reused");
-  assert.equal((await call("POST", "/api/billing/checkout", BUYER, { kind: "extra" })).status, 403, "extra questions are for the paid plan");
+  const b = await call("POST", "/api/billing/checkout", "test:u-nosub:n@example.com:free", { kind: "bundle", returnPath: "/" });
+  assert.equal(b.status, 200, "anyone signed in can buy a bundle");
+  const sb = calls.filter(c => c.path === "/v1/checkout/sessions").at(-1).body;
+  assert.equal(sb.get("mode"), "payment");
+  assert.equal(sb.get("line_items[0][price]"), "price_divinaity_bundle");
+  assert.equal(sb.get("success_url"), "https://divinatey.test/?checkout=bundle");
+  assert.equal((await call("POST", "/api/billing/checkout", BUYER, { kind: "extra" })).status, 400, "the old extra question is gone");
   assert.equal((await call("POST", "/api/billing/checkout", BUYER, { kind: "lifetime" })).status, 400);
 });
 
@@ -104,13 +110,13 @@ test("webhooks: signature checked, subscription turns the plan on and off, dupli
   await webhook("customer.subscription.updated", subscription("past_due"));
   assert.equal((await call("GET", "/api/me", BUYER)).body.plan, "paid", "a failed renewal keeps access while Stripe retries");
 
-  // Extra questions
-  const extra = await webhook("checkout.session.completed", { id: "cs_2", mode: "payment", payment_status: "paid", customer: "cus_1", client_reference_id: "u-buyer", metadata: { user_id: "u-buyer", kind: "extra" } });
-  assert.equal(extra.body.result, "extra_question");
-  assert.equal((await call("GET", "/api/me", BUYER)).body.billing.extraQuestions, 1);
-  const ex = await call("POST", "/api/billing/checkout", BUYER, { kind: "extra" });
-  assert.equal(ex.status, 200);
-  assert.equal(calls.filter(c => c.path === "/v1/checkout/sessions").at(-1).body.get("mode"), "payment");
+  // Bundles: 20 credits each, also for subscribers.
+  const unpaid = await webhook("checkout.session.completed", { id: "cs_3", mode: "payment", payment_status: "unpaid", customer: "cus_1", client_reference_id: "u-buyer", metadata: { user_id: "u-buyer", kind: "bundle" } });
+  assert.equal(unpaid.body.result, "ignored", "nothing until it's paid");
+  const bundle = await webhook("checkout.session.completed", { id: "cs_2", mode: "payment", payment_status: "paid", customer: "cus_1", client_reference_id: "u-buyer", metadata: { user_id: "u-buyer", kind: "bundle" } });
+  assert.equal(bundle.body.result, "bundle");
+  assert.equal((await call("GET", "/api/me", BUYER)).body.credits, 20);
+  assert.equal((await call("POST", "/api/billing/checkout", BUYER, { kind: "bundle" })).status, 200);
 
   const portal = await call("POST", "/api/billing/portal", BUYER, { returnPath: "/account" });
   assert.equal(portal.body.url, "https://billing.stripe.test/p");
@@ -119,6 +125,7 @@ test("webhooks: signature checked, subscription turns the plan on and off, dupli
   me = (await call("GET", "/api/me", BUYER)).body;
   assert.equal(me.plan, "free");
   assert.equal(me.billing.subscribed, false);
+  assert.equal(me.member, true, "credits bought keep the account's saved charts");
 });
 
 test("deleting an account ends its subscription with Stripe first", async () => {
