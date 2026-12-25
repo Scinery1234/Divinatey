@@ -10,7 +10,7 @@ import { href, PREVIEW } from "../preview.js";
 // 300 questions a month, everything else unlocked.
 export const PLANS = [
   { kind: "monthly", name: "Monthly", price: "US$20", per: "a month", note: "Cancel any time" },
-  { kind: "yearly", name: "Yearly", price: "US$180", per: "a year", note: "Save US$60 · two months free" },
+  { kind: "yearly", name: "Yearly", price: "US$180", per: "a year", note: "Save US$60 · three months free" },
 ];
 export const FREE_FEATURES = [
   "2 readings a day",
@@ -101,7 +101,7 @@ export function PricingCards({ choose, busy, showFree = true, signedIn, billingO
       <div style={{ ...card, border: "1px solid " + T.purple + "66", background: "#f7f2ff" }}>
         <h3 style={{ ...lbl, color: T.purple }}>premium</h3>
         {price("US$20", "a month")}
-        <div style={{ fontSize: 12, color: T.dim, marginTop: -6 }}>or US$180 a year (two months free)</div>
+        <div style={{ fontSize: 12, color: T.dim, marginTop: -6 }}>or US$180 a year (three months free)</div>
         <Ticks items={PREMIUM_FEATURES} />
         {current === "premium" ? <p style={{ margin: 0, fontSize: 13, color: T.cyan, fontWeight: 600 }}>{PREVIEW ? "Unlocked in this preview." : "You're on Premium."}</p>
           : !off && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{btn("monthly", "Monthly")}{btn("yearly", "Yearly")}</div>}
