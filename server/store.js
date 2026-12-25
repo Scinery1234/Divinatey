@@ -127,6 +127,9 @@ function supabaseStore(url, serviceKey) {
     async recordUse(userId, weekStart, kind, key) {
       must(await sb.from("account_usage").upsert({ user_id: userId, week_start: weekStart, kind, key }, { ignoreDuplicates: true }));
     },
+    async forgetUse(userId, weekStart, kind, key) {
+      must(await sb.from("account_usage").delete().eq("user_id", userId).eq("week_start", weekStart).eq("kind", kind).eq("key", key));
+    },
     // Past draws with their interpretation and chat, newest first.
     async listReadings(userId, limit = 50) {
       return must(await sb.from("readings").select("seed, data, created_at, updated_at").eq("user_id", userId).order("updated_at", { ascending: false }).limit(limit));
@@ -261,6 +264,7 @@ function memoryStore({ testTokens }) {
       if (!uses.has(k)) uses.set(k, new Set());
       uses.get(k).add(key);
     },
+    async forgetUse(userId, weekStart, kind, key) { const s = uses.get([userId, weekStart, kind].join("|")); if (s) s.delete(key); },
     async listReadings(userId, limit = 50) {
       return [...(readings.get(userId) || new Map()).entries()].map(([seed, v]) => ({ seed, ...v }))
         .sort((a, b) => b.updated_at.localeCompare(a.updated_at) || b.n - a.n).slice(0, limit).map(({ n, ...v }) => v);

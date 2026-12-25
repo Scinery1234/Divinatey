@@ -45,7 +45,7 @@ docker build -t divinaity .
 docker run -p 8787:8787 -e ANTHROPIC_API_KEY=sk-ant-... divinaity
 ```
 
-If the app runs behind a reverse proxy or load balancer, set `TRUST_PROXY=1` so rate limits apply to the real client IPs. The rate limiter keeps its counts in memory, so if you run several instances, enforce limits at the proxy instead.
+Limits are counted by each visitor's own address. On Render that needs no setting: the server reads it from the header Render's edge writes, and says so in the log once after each start. Behind any other reverse proxies or load balancers, set `TRUST_PROXY` to how many there are: too low and all visitors share one allowance, too high and an address can be made up. The rate limiter keeps its counts in memory, so if you run several instances, enforce limits at the proxy instead.
 
 ## Configuration
 
@@ -61,7 +61,7 @@ If the app runs behind a reverse proxy or load balancer, set `TRUST_PROXY=1` so 
 | `FREE_READINGS_FAST` | on | Free readings and free questions use `ANTHROPIC_QUICK_MODEL`. Set to `0` to use the main model |
 | `PREMIUM_READINGS_PER_MONTH` | `100` | Readings included in Premium each calendar month |
 | `PREMIUM_QUESTIONS_PER_MONTH` | `300` | Questions included in Premium each calendar month |
-| `TRUST_PROXY` | (unset) | Set to `1` behind a proxy |
+| `TRUST_PROXY` | (unset) | How many proxies stand in front of the app: `1` for one. Not needed on Render |
 | `FREE_CHARTS_PER_DAY` | `2` | Different people (birth details) each IP may open per UTC day, each in every system |
 | `SUPABASE_URL` | (unset) | Turns accounts on, with the two keys below |
 | `SUPABASE_ANON_KEY` | (unset) | Public key the browser uses to sign in |

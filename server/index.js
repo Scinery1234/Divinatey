@@ -14,6 +14,7 @@ import { securityHeaders } from "./headers.js";
 import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, chatIdentity } from "./astro.js";
 import { freePart, parsePersonInput, personalFacts } from "./personal-forecast.js";
 import { finished, progress, startWriting, writingById } from "./personal-text.js";
+import { visitorAddress } from "./visitor.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, "..", "dist");
@@ -24,7 +25,7 @@ const MAX_TEXT = 2000;
 
 const app = express();
 app.disable("x-powered-by");
-app.set("trust proxy", process.env.TRUST_PROXY === "1");
+visitorAddress(app);
 app.use(securityHeaders());
 // Stripe webhook: needs the raw body to check Stripe's signature, so it comes
 // before the JSON parser. (billing is created with the account routes below.)
@@ -240,14 +241,27 @@ async function allowance(req, kind, key) {
   if (u.credits >= COST[kind]) return { ok: true, how: "credits" };
   return { ok: false };
 }
-// Charges for it once the answer is ready (so a failed answer costs nothing).
-async function settle(req, kind, key, a) {
-  if (!a || !["plan", "credits"].includes(a.how)) return;
-  if (a.how === "credits") {
-    const left = await store.spendCredits(req.user.id, COST[kind]);
-    if (left >= 0) req.user.credits = left;
-  }
-  await store.recordUse(req.user.id, monthStart(), kind, key || crypto.randomUUID());
+// Checks and charges in one step, before the answer is written, one request at a time for
+// each account: requests sent together can't share a payment. If the answer then fails,
+// giveBack() returns what was charged.
+async function charge(req, kind, key) {
+  const free = a => ({ ...a, giveBack: async () => {} });
+  if (req.preview || !req.user) return free(await allowance(req, kind, key));
+  const uid = req.user.id, month = monthStart(), entry = key || crypto.randomUUID(), queue = "account|" + uid;
+  return inTurn(queue, async () => {
+    const a = await allowance(req, kind, key);
+    if (!a.ok || a.how === "again") return free(a);
+    if (a.how === "credits") {
+      const left = await store.spendCredits(uid, COST[kind]);
+      if (left < 0) return free({ ok: false });                 // another request used them first
+      req.user.credits = left;
+    }
+    await store.recordUse(uid, month, kind, entry);
+    return { ...a, giveBack: () => inTurn(queue, async () => {
+      await store.forgetUse(uid, month, kind, entry);
+      if (a.how === "credits") req.user.credits = await store.spendCredits(uid, -COST[kind]);
+    }).catch(err => console.error("Couldn't give back a charge:", err.message || err)) };
+  });
 }
 // What's left, sent back after each paid answer so the page can show it.
 async function balanceFor(req) {
@@ -282,23 +296,30 @@ app.post("/api/interpret", aiLimit, (req, res, next) => identifyOptional(req, re
   await inTurn("draw|" + (req.user ? req.user.id : guestKey(req)) + "|" + seed, () => interpretDraw(req, res, reading, seed));
 });
 async function interpretDraw(req, res, reading, seed) {
+  let undo = () => {};
   try {
     const a = req.preview || (req.user && (req.user.subscriber || req.user.credits > 0)) ? await allowance(req, "reading", seed) : null;
-    const premium = !!(a && a.ok);
-    const quick = !premium && FAST_FREE_READINGS;
+    let premium = !!(a && a.ok), quick = !premium && FAST_FREE_READINGS;
     const kept = interpretations.get(seed);
     // A free reading may reuse a deep one, not the other way round.
     if (kept && Date.now() - kept.at < 864e5 && (!kept.quick || quick)) {
       if (req.user) await keepReading(req.user.id, seed, { interp: kept.interp });
       return res.json({ ...kept.interp, premium: !kept.quick, ...(premium ? {} : { freeQuestion: true }) });
     }
-    if (!premium) {
-      const c = drawsToday.check(guestKey(req), seed, GUEST_READINGS);
-      if (!c.ok) return res.status(429).json({ error: "draw_limit", signedIn: !!req.user, used: c.used, max: c.max, credits: req.user ? req.user.credits : 0 });
+    if (premium) {
+      const paid = await charge(req, "reading", seed);
+      undo = paid.giveBack;
+      if (!paid.ok) { premium = false; quick = FAST_FREE_READINGS; }      // another request used the last credits
     }
-    const out = await interpretReading(reading, { quick });
-    if (premium) await settle(req, "reading", seed, a);
-    else drawsToday.record(guestKey(req), seed);
+    if (!premium) {
+      // Counted before it's written, so draws asked for together can't all be free.
+      const who = guestKey(req), c = drawsToday.check(who, seed, GUEST_READINGS);
+      if (!c.ok) return res.status(429).json({ error: "draw_limit", signedIn: !!req.user, used: c.used, max: c.max, credits: req.user ? req.user.credits : 0 });
+      if (!drawsToday.has(who, seed)) { drawsToday.record(who, seed); undo = () => drawsToday.forget(who, seed); }
+    }
+    let out;
+    try { out = await interpretReading(reading, { quick }); }
+    catch (err) { await undo(); throw err; }
     rememberInterpretation(seed, out, quick);
     if (req.user) await keepReading(req.user.id, seed, { interp: out });
     res.json({ ...out, premium, ...(premium ? { balance: await balanceFor(req) } : { freeQuestion: true }) });
@@ -359,7 +380,7 @@ app.post("/api/chat", aiLimit, (req, res, next) => identifyOptional(req, res, ne
     }
   }
   try {
-    const a = await allowance(req, "question");
+    const a = await charge(req, "question");
     let free = false;
     if (!a.ok) {
       if (charts.length) return paymentRequired(req, res, "question");
@@ -375,9 +396,9 @@ app.post("/api/chat", aiLimit, (req, res, next) => identifyOptional(req, res, ne
         : { reply: await chat(reading, synth, trimmed, interp, memory, { quick: free && FAST_FREE_READINGS }) };
     } catch (err) {
       if (free) drawsToday.giveBackQuestion(guestKey(req), seed);
+      await a.giveBack();
       throw err;
     }
-    if (!free) await settle(req, "question", null, a);
     if (req.user) await keepReading(req.user.id, seed, { messages: [...history, { role: "assistant", text: out.reply }].slice(-60) });
     res.json({ ...out, premium: !free, balance: free ? null : await balanceFor(req) });
   } catch (err) {
@@ -668,10 +689,11 @@ app.post("/api/chart-chat", aiLimit, identifyOptional, async (req, res, next) =>
   const { history } = req.body;
   if (!validHistory(history)) return res.status(400).json({ error: "invalid history" });
   try {
-    const a = await allowance(req, "question");
+    const a = await charge(req, "question");
     if (!a.ok) return paymentRequired(req, res, "question");
-    const reply = await (pairing ? partnerChat : chartChat)(ctx, history.slice(-MAX_HISTORY));
-    await settle(req, "question", null, a);
+    let reply;
+    try { reply = await (pairing ? partnerChat : chartChat)(ctx, history.slice(-MAX_HISTORY)); }
+    catch (err) { await a.giveBack(); throw err; }
     if (req.user && req.user.member) await keepChartChat(req.user.id, req.body, [...history, { role: "assistant", text: reply }]);
     res.json({ reply, balance: await balanceFor(req) });
   } catch (err) {
@@ -689,12 +711,7 @@ const chargeReading = keyOf => (req, res, next) => identifyOptional(req, res, as
   try { key = keyOf(req); } catch { return next(); }      // the route answers 400
   try {
     // Sections of one chart opened together: the first request pays, the rest find it paid.
-    const ok = await inTurn("reading|" + (req.user ? req.user.id : "") + "|" + key, async () => {
-      const a = await allowance(req, "reading", key);
-      if (a.ok) await settle(req, "reading", key, a);
-      return a.ok;
-    });
-    if (!ok) return paymentRequired(req, res, "reading");
+    if (!(await charge(req, "reading", key)).ok) return paymentRequired(req, res, "reading");
     next();
   } catch (err) { sendError(res, err); }
 });

@@ -12,7 +12,7 @@ import { createBilling } from "../server/billing.js";
 const DELAY = 25;
 const tables = { profiles: [], account_usage: [], stripe_events: [], readings: [] };
 const KEYS = { account_usage: ["user_id", "week_start", "kind", "key"], stripe_events: ["id"], readings: ["user_id", "seed"], profiles: ["id"] };
-let failNext = null, supa, ai, server, base, aiCalls = 0;
+let failNext = null, supa, ai, server, base, aiCalls = 0, aiFails = false;
 
 // PostgREST filters used by the store: eq, like, lt and or=(…).
 const like = (v, p) => new RegExp("^" + p.split("%").map(x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$").test(v);
@@ -59,6 +59,7 @@ before(async () => {
   ai = http.createServer((req, res) => { let d = ""; req.on("data", c => d += c); req.on("end", () => {
     aiCalls++;
     const b = JSON.parse(d); res.setHeader("content-type", "application/json");
+    if (aiFails) { res.statusCode = 400; return res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "no" } })); }
     setTimeout(() => res.end(JSON.stringify({ id: "m", type: "message", role: "assistant", model: b.model, usage: { input_tokens: 1, output_tokens: 1 }, stop_reason: "end_turn", content: [{ type: "text", text: b.output_config && b.output_config.format
       ? JSON.stringify({ primary: "p", lines: "l", resulting: "r", cards: [], synthesis: "s", invitation: "i" }) : "A section." }] })), 40);
   }); });
@@ -102,6 +103,20 @@ test("the same draw or partner reading asked for twice at once is one reading", 
   const pair = { chart: { ...chart, system: "vedic" }, partner: { kind: "new_moon" } };
   await Promise.all([1, 2].map(() => post("/api/partner-reading", p.id, pair)));
   assert.equal(p.credits, 8);
+});
+
+test("an answer that fails is given back: credits, and Premium's monthly count", async () => {
+  const p = account("back", 9), q = Object.assign(account("back-premium", 0), { plan: "paid" });
+  const uses = id => tables.account_usage.filter(u => u.user_id === id).length;
+  aiFails = true;
+  for (const id of [p.id, q.id]) {
+    assert.equal((await post("/api/interpret", id, { seed: 515151 })).status, 502);
+    assert.equal((await post("/api/chat", id, { seed: 515151, history: [{ role: "user", text: "hello" }] })).status, 502);
+  }
+  aiFails = false;
+  assert.equal(p.credits, 9); assert.equal(uses(p.id), 0); assert.equal(uses(q.id), 0);
+  assert.equal((await post("/api/interpret", p.id, { seed: 515151 })).body.premium, true);
+  assert.equal(p.credits, 5); assert.equal(uses(p.id), 1);
 });
 
 test("a Stripe event is applied once: delivered twice at the same moment, or again after a database fault", async () => {

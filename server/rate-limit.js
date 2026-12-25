@@ -49,6 +49,7 @@ export function dailyDraws({ secret } = {}) {
       if (!seen.has(k)) seen.set(k, new Set());
       seen.get(k).add(String(seed));
     },
+    forget(who, seed) { const s = seen.get(mac(who)); if (s) s.delete(String(seed)); },
     // Whether this visitor was given this draw today.
     has(who, seed) { roll(); const s = seen.get(mac(who)); return !!(s && s.has(String(seed))); },
     // The one free question about a draw: true the first time, false after.
