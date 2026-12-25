@@ -35,6 +35,10 @@ test("seed validation", () => {
 });
 
 test("crisis detection", () => {
-  assert.ok(detectCrisis("I want to die"));
-  assert.ok(!detectCrisis("will my job work out?"));
+  for (const t of ["I want to die", "suicide", "I feel suicidal", "I might kill myself", "I'll end my life", "thoughts of self-harm", "I hurt myself", "I cut myself", "an overdose",
+    "I\u2019ve been thinking about self harm", "SELF\u2011HARM", "I don't want to live", "I don\u2019t want to live like this", "i dont want to be here anymore", "I do not want to be alive",
+    "I keep thinking about killing  myself", "should I just end it all?", "taking my own life", "I'm going to take my life.", "everyone is better off without me", "I wish I was dead", "I have nothing to live for"])
+    assert.ok(detectCrisis(t), t);
+  for (const t of ["will my job work out?", "this deadline is killing me", "I want to diet", "I don't want to live in Sydney", "I don't want to live with my parents", "how do I take my life in a new direction?", "what ends my doubts?", ""])
+    assert.ok(!detectCrisis(t), t);
 });
