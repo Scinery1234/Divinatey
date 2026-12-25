@@ -19,11 +19,12 @@ const label = { display: "block", fontSize: 10, letterSpacing: 2, textTransform:
 const defaultYear = () => { const n = new Date(), want = String(n.getFullYear() + (n.getMonth() === 11 ? 1 : 0)); return YEARS.includes(want) ? want : YEARS[YEARS.length - 1]; };
 
 // The chart pages' person on screen, if there is one, saves typing it again.
-function startFrom() {
+// asked: the year in the address (/forecast/you/2027), if there is one.
+function startFrom(asked) {
   const s = loadSession(), kept = s.ownYear && s.ownYear.form;
-  if (kept) return kept;
+  if (kept) return asked ? { ...kept, year: asked } : kept;
   const p = s.person;
-  return p && p.date ? { year: defaultYear(), date: p.date, time: p.time || "", unknown: false, place: p.place && isFinite(p.place.lat) ? p.place : null } : { year: defaultYear(), date: "", time: "", unknown: false, place: null };
+  return p && p.date ? { year: asked || defaultYear(), date: p.date, time: p.time || "", unknown: false, place: p.place && isFinite(p.place.lat) ? p.place : null } : { year: asked || defaultYear(), date: "", time: "", unknown: false, place: null };
 }
 const personOf = f => ({ year: +f.year, date: f.date, ...(f.unknown ? { timeUnknown: true } : { time: f.time }), tz: f.place.tz, lat: f.place.lat, lon: f.place.lon });
 
@@ -151,9 +152,10 @@ function FullYear({ facts, text }) {
 // What a turning point is about, and which system it comes from. The birthday belongs to none.
 const Source = ({ e }) => !e.theme ? null : <span style={{ display: "block" }}><b style={{ color: T.purple, fontWeight: 600 }}>{THEME_LABELS[e.theme]}</b> · {system(e.system).label}</span>;
 
-export default function PersonalForecast({ auth, onNav }) {
+export default function PersonalForecast({ path, auth, onNav }) {
+  const asked = YEARS.find(y => path === "forecast/you/" + y) || null;
   const kept = useRef(loadSession().ownYear || null);
-  const [form, setForm] = useState(startFrom);
+  const [form, setForm] = useState(() => startFrom(asked));
   const [free, setFree] = useState(kept.current ? kept.current.free : null);
   const [job, setJob] = useState(kept.current ? kept.current.job : null);          // {id, status, done, of, facts, text}
   const [busy, setBusy] = useState(false), [error, setError] = useState(null), [writeError, setWriteError] = useState(null);
@@ -167,10 +169,14 @@ export default function PersonalForecast({ auth, onNav }) {
 
   const calculate = async f => {
     setBusy(true); setError(null); setWriteError(null);
-    try { const r = await personalYear(personOf(f)); setForm(f); setJob(null); setFree(r); if (top.current) top.current.scrollIntoView({ block: "start" }); }
+    try { const r = await personalYear(personOf(f)); setForm(f); setJob(null); setFree(r); if (path !== "forecast/you/" + f.year) onNav("forecast/you/" + f.year); if (top.current) top.current.scrollIntoView({ block: "start" }); }
     catch (e) { setError(e && e.code === "invalid birth year" ? "Check the birth year." : chartErrorText(e)); }
     setBusy(false);
   };
+  // Another year for the same person: from its button here, or from that year's own page.
+  const showing = free && String(free.year);
+  const goYear = y => { if (y !== showing && !busy) calculate({ ...form, year: y }); };
+  useEffect(() => { if (asked && showing && asked !== showing) goYear(asked); }, [asked]);   // eslint-disable-line react-hooks/exhaustive-deps
   const write = async () => {
     setWriteError(null);
     try { setJob(await writeYear(personOf(form))); }
@@ -210,6 +216,11 @@ export default function PersonalForecast({ auth, onNav }) {
         <Form start={form} saved={auth && auth.me ? auth.me.charts || [] : []} busy={busy} error={error} onSubmit={calculate}/>
       </> : <>
         <Hero title={"Your " + free.year} line={done ? done.title : "Read from your own birth details"} big/>
+        <nav aria-label="Your other years" style={{ display: "flex", gap: 8, justifyContent: "center", margin: "12px 0" }}>
+          {YEARS.map(y => <button key={y} onClick={() => goYear(y)} disabled={busy} aria-current={y === showing ? "page" : undefined}
+            style={{ fontSize: 14.5, fontWeight: 700, minHeight: 42, padding: "0 20px", borderRadius: 999, cursor: "pointer", border: "1px solid " + (y === showing ? T.purple : T.border), background: y === showing ? T.purple : T.surface, color: y === showing ? "#fff" : T.purple }}>Your {y}</button>)}
+        </nav>
+        {error && <p role="alert" style={{ ...small, textAlign: "center", color: "#b91c1c" }}>{error}</p>}
         <p style={{ ...small, textAlign: "center", marginTop: 4 }}>{birth} · <button className="link-btn" onClick={() => { setFree(null); setJob(null); setWriteError(null); }} style={{ color: T.purple, fontWeight: 650, fontSize: 12.5 }}>change</button></p>
         <MainTheme free={free}/>
         <Strip strip={free.strip} year={String(free.year)}/>

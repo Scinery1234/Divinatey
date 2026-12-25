@@ -340,7 +340,7 @@ export default function Forecast({ path, onNav }) {
   return (
     <div ref={top} style={{ paddingTop: 6 }}>
       <YearPicker year={year} current={known && !month} onPick={y => onNav("forecast/" + y)}/>
-      {PREVIEW && <p style={{ textAlign: "center", margin: "0 0 12px" }}><button className="link-btn" onClick={() => onNav("forecast/you")} style={{ color: T.purple, fontWeight: 650, fontSize: 14 }}>Read your own year →</button></p>}
+      {PREVIEW && <p style={{ textAlign: "center", margin: "0 0 12px" }}><button className="link-btn" onClick={() => onNav("forecast/you" + (known ? "/" + year : ""))} style={{ color: T.purple, fontWeight: 650, fontSize: 14 }}>Read your own {known ? year : "year"} →</button></p>}
       {known && month && <MonthPicker month={month} onPick={open}/>}
       {!known || (got && !ready) ? (
         <div style={{ ...card, textAlign: "center", padding: 32 }}>

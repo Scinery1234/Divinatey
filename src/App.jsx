@@ -20,7 +20,7 @@ const Forecast = lazy(() => import("./components/Forecast.jsx").catch(() => ({ d
 const PersonalForecast = lazy(() => import("./components/PersonalForecast.jsx").catch(() => ({ default: () => <p role="alert" style={{textAlign:"center",color:T.muted,padding:40}}>This page couldn't load. Please refresh and try again.</p> })));
 const isForecast = p => /^forecast(\/|$)/.test(p || "");
 // One person's year: in the password-locked preview only, for now.
-const isOwnYear = p => PREVIEW && p === "forecast/you";
+const isOwnYear = p => PREVIEW && /^forecast\/you(\/|$)/.test(p || "");
 
 const now = () => new Date().toLocaleTimeString("en-AU",{hour:"2-digit",minute:"2-digit"});
 const hexChar = n => n ? String.fromCodePoint(0x4DC0+n-1) : "?";
@@ -35,7 +35,8 @@ const pageFromPath = () => {
 };
 
 // Chart screens live at /gene-keys, /human-design, /natal and /vedic; the account at /account;
-// the unlisted forecast at /forecast, /forecast/2027 and /forecast/2027/03.
+// the unlisted forecast at /forecast, /forecast/2027 and /forecast/2027/03, and in the
+// preview one person's year at /forecast/you/2027.
 const chartFromPath = () => {
   const p = routePath();
   return p === "account" || isForecast(p) || CHART_SYSTEMS.some(c => c.id === p) ? p : null;
@@ -289,7 +290,7 @@ export default function App() {
         <div style={{maxWidth:chart==="account"?560:isForecast(chart)?720:980,margin:"0 auto",padding:"14px 14px 24px"}}>
           {!isForecast(chart) && <ChartNav current={chart} onNav={goChart}/>}
           {isForecast(chart)
-            ? <Suspense fallback={<p role="status" style={{textAlign:"center",color:T.muted,padding:40}}>Loading…</p>}>{isOwnYear(chart) ? <PersonalForecast auth={auth} onNav={goChart}/> : <Forecast path={chart} onNav={goChart}/>}</Suspense>
+            ? <Suspense fallback={<p role="status" style={{textAlign:"center",color:T.muted,padding:40}}>Loading…</p>}>{isOwnYear(chart) ? <PersonalForecast path={chart} auth={auth} onNav={goChart}/> : <Forecast path={chart} onNav={goChart}/>}</Suspense>
             : chart === "account"
             ? <AccountScreen auth={auth} onOpenChart={openSaved} onOpenReading={openPast} onOpenChat={openChat} initialMode={authMode}/>
             : <ChartScreen system={chart} meta={systems} auth={auth} canChat={paying} onAccount={function(){goChart("account");}} onCrisis={function(){setCrisis(true);}} prefill={prefill} onPrefillUsed={function(){setPrefill(null);}} onOpenSaved={openSaved} onSignIn={signUp} aiReading={paying} onUpgrade={function(){goAccount();}}/>}

@@ -196,6 +196,8 @@ test("writing: systems kept apart, no birth details sent, bad text retried", asy
   // Asking again doesn't write it again.
   const again = await call("POST", "/api/personal-forecast/write", ADA);
   assert.equal(again.body.id, start.body.id); assert.equal(again.body.status, "ready"); assert.equal(seen.length, 8);
+  // …and it comes back with the words, so the page has something to show.
+  assert.deepEqual(again.body.text, r.body.text); assert.deepEqual(again.body.facts, r.body.facts);
   reply = null;
 });
 

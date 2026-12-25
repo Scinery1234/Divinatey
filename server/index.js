@@ -783,7 +783,8 @@ const personRoute = fn => (req, res) => {
   catch (err) { err instanceof ChartInputError ? res.status(400).json({ error: err.message }) : sendError(res, err); }
 };
 app.post("/api/personal-forecast", previewOnly, yearLimit, personRoute(p => freePart(personalFacts(p))));
-app.post("/api/personal-forecast/write", previewOnly, yearWriteLimit, personRoute(p => progress(startWriting(p))));
+// Asked for again once it's written (after "change", or in another tab): it comes straight back.
+app.post("/api/personal-forecast/write", previewOnly, yearWriteLimit, personRoute(p => { const job = startWriting(p); return job.status === "ready" ? finished(job) : progress(job); }));
 app.get("/api/personal-forecast/write/:id", previewOnly, (req, res) => {
   const job = writingById(String(req.params.id));
   if (!job) return res.status(404).json({ error: "not_found" });
