@@ -131,6 +131,19 @@ Until payments are switched on, every paid feature is open to everyone under `/p
 
 Set `PAID_PREVIEW=0` to close the preview once Stripe is live.
 
+## Monthly forecast (unlisted test page)
+
+`/monthly` shows the current month and `/monthly/2026-08` a given one, for 2026 and 2027. It's the same for every visitor and uses no birth details. Nothing on the site links to it and the server sends `X-Robots-Tag: noindex, nofollow`, but anyone with the address can open it.
+
+Six systems feed it: Western, Vedic and Chinese astrology, Human Design, Gene Keys and numerology. Chinese astrology (`shared/astro/systems/chinese.js`) exists only for this page; it isn't a birth-chart system.
+
+- **Facts are calculated.** Each system has a `month` module in `shared/astro/systems/` that lists its events and maps its own symbols to at most two of ten fixed themes. It runs on its own and never sees the other systems. `npm run months:facts -- 2026 2027` writes `shared/months/<year>.facts.json`.
+- **Agreement is counted**, in `scripts/months/compute.mjs`. Human Design and Gene Keys read the same 64 gates, so together they're one voice: six systems, five voices.
+- **Words are written ahead of time**, in `shared/months/<year>.text.json`, so visits cost nothing. `scripts/months/check.mjs` rejects text that names something missing from its system's facts, states a date (dates depend on the visitor's time zone, so the page lists them), or claims how many systems agree.
+- **Later years:** `npm run months:write -- 2028` writes a year with Claude (about 85 API calls) using `ANTHROPIC_API_KEY`. It saves month by month, skips months already written unless you add `--force`, and the page picks up the new year at the next build.
+
+After changing a `month` module, run `months:facts` again; the tests compare the stored facts with a fresh calculation.
+
 ## Standalone chart pages
 
 `npm run astro:pages` writes each chart system as a single offline HTML file to `astro-pages/` (and claude.ai artifact versions to `astro-pages/artifact/`). `scripts/astro/build-cities.mjs` regenerates the place list.

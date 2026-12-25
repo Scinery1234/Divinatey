@@ -1,0 +1,3772 @@
+{
+ "year": 2026,
+ "events": [
+  {
+   "at": "2026-01-03T10:03Z",
+   "key": "moon",
+   "title": "Full Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Cancer"
+    },
+    {
+     "system": "vedic",
+     "text": "Ardra nakshatra, Mithuna"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 39 (Provocation to Dynamism)"
+    }
+   ]
+  },
+  {
+   "at": "2026-01-05T08:23Z",
+   "key": "pillar-month",
+   "title": "Earth Ox month begins",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "Xiao Han (Minor Cold)"
+    }
+   ]
+  },
+  {
+   "at": "2026-01-14T09:37Z",
+   "key": "sankranti",
+   "title": "Makara Sankranti",
+   "notes": [
+    {
+     "system": "vedic",
+     "text": "Sun enters sidereal Capricorn"
+    }
+   ]
+  },
+  {
+   "at": "2026-01-18T19:52Z",
+   "key": "moon",
+   "title": "New Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Capricorn"
+    },
+    {
+     "system": "vedic",
+     "text": "Uttara Ashadha nakshatra, Makara"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 60 (Limitation to Realism)"
+    }
+   ]
+  },
+  {
+   "at": "2026-01-20T01:44Z",
+   "key": "sun-sign",
+   "title": "Sun enters Aquarius",
+   "notes": [
+    {
+     "system": "western",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-01-20T05:44Z",
+   "key": "aspect-SaturnUranus",
+   "title": "Saturn sextile Uranus",
+   "notes": [
+    {
+     "system": "western",
+     "text": "exact"
+    }
+   ]
+  },
+  {
+   "at": "2026-01-22T00:53Z",
+   "key": "rave-year",
+   "title": "Human Design new year",
+   "notes": [
+    {
+     "system": "human-design",
+     "text": "Sun enters Gate 41, the start of the wheel"
+    }
+   ]
+  },
+  {
+   "at": "2026-01-26T14:30Z",
+   "key": "slow-Neptune",
+   "title": "Neptune enters Aries",
+   "big": true,
+   "notes": [
+    {
+     "system": "western",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-02-01T22:09Z",
+   "key": "moon",
+   "title": "Full Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Leo"
+    },
+    {
+     "system": "vedic",
+     "text": "Ashlesha nakshatra, Karka"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 33 (Forgetting to Mindfulness)"
+    }
+   ]
+  },
+  {
+   "at": "2026-02-03T20:01Z",
+   "key": "pillar-year",
+   "title": "Fire Horse year begins in the Four Pillars calendar",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "Li Chun (Start of Spring); Metal Tiger month"
+    }
+   ]
+  },
+  {
+   "at": "2026-02-04T02:17Z",
+   "key": "station-Uranus",
+   "title": "Uranus turns direct",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Taurus"
+    }
+   ]
+  },
+  {
+   "at": "2026-02-12T22:38Z",
+   "key": "sankranti",
+   "title": "Kumbha Sankranti",
+   "notes": [
+    {
+     "system": "vedic",
+     "text": "Sun enters sidereal Aquarius"
+    }
+   ]
+  },
+  {
+   "at": "2026-02-14T00:39Z",
+   "key": "slow-Saturn",
+   "title": "Saturn enters Aries",
+   "big": true,
+   "notes": [
+    {
+     "system": "western",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "day": "2026-02-17",
+   "key": "Lunar New Year",
+   "title": "Lunar New Year",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "the Fire Horse year begins"
+    }
+   ]
+  },
+  {
+   "at": "2026-02-17T12:01Z",
+   "key": "moon",
+   "title": "New Moon and annular solar eclipse",
+   "big": true,
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Aquarius"
+    },
+    {
+     "system": "vedic",
+     "text": "Dhanishta nakshatra, Kumbha"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 30 (Desire to Lightness)"
+    }
+   ]
+  },
+  {
+   "at": "2026-02-18T15:51Z",
+   "key": "sun-sign",
+   "title": "Sun enters Pisces",
+   "notes": [
+    {
+     "system": "western",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-02-20T18:29Z",
+   "key": "aspect-SaturnNeptune",
+   "title": "Saturn conjunction Neptune",
+   "notes": [
+    {
+     "system": "western",
+     "text": "exact"
+    }
+   ]
+  },
+  {
+   "at": "2026-02-26T06:47Z",
+   "key": "station-Mercury",
+   "title": "Mercury turns retrograde",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Pisces"
+    }
+   ]
+  },
+  {
+   "day": "2026-03-03",
+   "key": "Lantern Festival",
+   "title": "Lantern Festival",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "by the lunar calendar"
+    }
+   ]
+  },
+  {
+   "at": "2026-03-03T11:38Z",
+   "key": "moon",
+   "title": "Full Moon and total lunar eclipse",
+   "big": true,
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Virgo"
+    },
+    {
+     "system": "vedic",
+     "text": "Purva Phalguni nakshatra, Simha"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 64 (Confusion to Imagination)"
+    }
+   ]
+  },
+  {
+   "at": "2026-03-05T13:58Z",
+   "key": "pillar-month",
+   "title": "Metal Rabbit month begins",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "Jing Zhe (Awakening of Insects)"
+    }
+   ]
+  },
+  {
+   "at": "2026-03-11T03:26Z",
+   "key": "station-Jupiter",
+   "title": "Jupiter turns direct",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Cancer"
+    }
+   ]
+  },
+  {
+   "at": "2026-03-14T19:32Z",
+   "key": "sankranti",
+   "title": "Meena Sankranti",
+   "notes": [
+    {
+     "system": "vedic",
+     "text": "Sun enters sidereal Pisces"
+    }
+   ]
+  },
+  {
+   "at": "2026-03-19T01:24Z",
+   "key": "moon",
+   "title": "New Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Pisces"
+    },
+    {
+     "system": "vedic",
+     "text": "Uttara Bhadrapada nakshatra, Meena"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 25 (Constriction to Acceptance)"
+    }
+   ]
+  },
+  {
+   "at": "2026-03-20T14:45Z",
+   "key": "season-0",
+   "title": "March equinox",
+   "notes": [
+    {
+     "system": "western",
+     "text": "Sun enters Aries"
+    },
+    {
+     "system": "chinese",
+     "text": "Chun Fen"
+    }
+   ]
+  },
+  {
+   "at": "2026-03-20T19:34Z",
+   "key": "station-Mercury",
+   "title": "Mercury turns direct",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Pisces"
+    }
+   ]
+  },
+  {
+   "at": "2026-03-28T22:34Z",
+   "key": "aspect-SaturnPluto",
+   "title": "Saturn sextile Pluto",
+   "notes": [
+    {
+     "system": "western",
+     "text": "exact"
+    }
+   ]
+  },
+  {
+   "at": "2026-04-02T02:12Z",
+   "key": "moon",
+   "title": "Full Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Libra"
+    },
+    {
+     "system": "vedic",
+     "text": "Hasta nakshatra, Kanya"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 48 (Inadequacy to Resourcefulness)"
+    }
+   ]
+  },
+  {
+   "at": "2026-04-04T18:39Z",
+   "key": "pillar-month",
+   "title": "Water Dragon month begins",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "Qing Ming (Clear and Bright)"
+    }
+   ]
+  },
+  {
+   "at": "2026-04-14T04:02Z",
+   "key": "sankranti",
+   "title": "Mesha Sankranti",
+   "notes": [
+    {
+     "system": "vedic",
+     "text": "Sun enters sidereal Aries"
+    }
+   ]
+  },
+  {
+   "at": "2026-04-17T11:52Z",
+   "key": "moon",
+   "title": "New Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Aries"
+    },
+    {
+     "system": "vedic",
+     "text": "Ashwini nakshatra, Mesha"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 3 (Chaos to Innovation)"
+    }
+   ]
+  },
+  {
+   "at": "2026-04-20T01:39Z",
+   "key": "sun-sign",
+   "title": "Sun enters Taurus",
+   "notes": [
+    {
+     "system": "western",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-04-26T01:01Z",
+   "key": "slow-Uranus",
+   "title": "Uranus enters Gemini",
+   "big": true,
+   "notes": [
+    {
+     "system": "western",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-05-01T17:23Z",
+   "key": "moon",
+   "title": "Full Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Scorpio"
+    },
+    {
+     "system": "vedic",
+     "text": "Swati nakshatra, Tula"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 44 (Interference to Teamwork)"
+    }
+   ]
+  },
+  {
+   "at": "2026-05-05T11:49Z",
+   "key": "pillar-month",
+   "title": "Water Snake month begins",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "Li Xia (Start of Summer)"
+    }
+   ]
+  },
+  {
+   "at": "2026-05-06T15:44Z",
+   "key": "station-Pluto",
+   "title": "Pluto turns retrograde",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Aquarius"
+    }
+   ]
+  },
+  {
+   "at": "2026-05-15T00:52Z",
+   "key": "sankranti",
+   "title": "Vrishabha Sankranti",
+   "notes": [
+    {
+     "system": "vedic",
+     "text": "Sun enters sidereal Taurus"
+    }
+   ]
+  },
+  {
+   "at": "2026-05-16T20:01Z",
+   "key": "moon",
+   "title": "New Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Taurus"
+    },
+    {
+     "system": "vedic",
+     "text": "Krittika nakshatra, Vrishabha; the extra month of Jyeshtha begins"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 8 (Mediocrity to Style)"
+    }
+   ]
+  },
+  {
+   "at": "2026-05-21T00:37Z",
+   "key": "sun-sign",
+   "title": "Sun enters Gemini",
+   "notes": [
+    {
+     "system": "western",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-05-31T08:45Z",
+   "key": "moon",
+   "title": "Full Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Sagittarius"
+    },
+    {
+     "system": "vedic",
+     "text": "Anuradha nakshatra, Vrishchika"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 9 (Inertia to Determination)"
+    }
+   ]
+  },
+  {
+   "at": "2026-06-01T20:24Z",
+   "key": "gochara-Jupiter",
+   "title": "Jupiter enters Karka (Cancer)",
+   "big": true,
+   "notes": [
+    {
+     "system": "vedic",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-06-05T15:48Z",
+   "key": "pillar-month",
+   "title": "Wood Horse month begins",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "Mang Zhong (Grain in Ear)"
+    }
+   ]
+  },
+  {
+   "at": "2026-06-15T02:54Z",
+   "key": "moon",
+   "title": "New Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Gemini"
+    },
+    {
+     "system": "vedic",
+     "text": "Mrigashira nakshatra, Vrishabha; the extra month of Jyeshtha ends"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 12 (Vanity to Discrimination)"
+    }
+   ]
+  },
+  {
+   "at": "2026-06-15T07:23Z",
+   "key": "sankranti",
+   "title": "Mithuna Sankranti",
+   "notes": [
+    {
+     "system": "vedic",
+     "text": "Sun enters sidereal Gemini"
+    }
+   ]
+  },
+  {
+   "day": "2026-06-19",
+   "key": "Dragon Boat Festival",
+   "title": "Dragon Boat Festival",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "by the lunar calendar"
+    }
+   ]
+  },
+  {
+   "at": "2026-06-21T08:25Z",
+   "key": "season-1",
+   "title": "June solstice",
+   "notes": [
+    {
+     "system": "western",
+     "text": "Sun enters Cancer"
+    },
+    {
+     "system": "chinese",
+     "text": "Xia Zhi"
+    }
+   ]
+  },
+  {
+   "at": "2026-06-29T17:37Z",
+   "key": "station-Mercury",
+   "title": "Mercury turns retrograde",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Cancer"
+    }
+   ]
+  },
+  {
+   "at": "2026-06-29T23:57Z",
+   "key": "moon",
+   "title": "Full Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Capricorn"
+    },
+    {
+     "system": "vedic",
+     "text": "Purva Ashadha nakshatra, Dhanu"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 58 (Dissatisfaction to Vitality)"
+    }
+   ]
+  },
+  {
+   "at": "2026-06-30T05:56Z",
+   "key": "slow-Jupiter",
+   "title": "Jupiter enters Leo",
+   "big": true,
+   "notes": [
+    {
+     "system": "western",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-07-07T01:57Z",
+   "key": "pillar-month",
+   "title": "Wood Goat month begins",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "Xiao Shu (Minor Heat)"
+    }
+   ]
+  },
+  {
+   "at": "2026-07-07T11:21Z",
+   "key": "station-Neptune",
+   "title": "Neptune turns retrograde",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Aries"
+    }
+   ]
+  },
+  {
+   "at": "2026-07-14T09:44Z",
+   "key": "moon",
+   "title": "New Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Cancer"
+    },
+    {
+     "system": "vedic",
+     "text": "Punarvasu nakshatra, Mithuna"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 62 (Intellectualisation to Precision)"
+    }
+   ]
+  },
+  {
+   "at": "2026-07-15T22:22Z",
+   "key": "aspect-UranusNeptune",
+   "title": "Uranus sextile Neptune",
+   "notes": [
+    {
+     "system": "western",
+     "text": "exact"
+    }
+   ]
+  },
+  {
+   "at": "2026-07-16T18:09Z",
+   "key": "sankranti",
+   "title": "Karka Sankranti",
+   "notes": [
+    {
+     "system": "vedic",
+     "text": "Sun enters sidereal Cancer"
+    }
+   ]
+  },
+  {
+   "at": "2026-07-18T04:39Z",
+   "key": "aspect-UranusPluto",
+   "title": "Uranus trine Pluto",
+   "notes": [
+    {
+     "system": "western",
+     "text": "exact"
+    }
+   ]
+  },
+  {
+   "at": "2026-07-20T07:47Z",
+   "key": "aspect-JupiterNeptune",
+   "title": "Jupiter trine Neptune",
+   "notes": [
+    {
+     "system": "western",
+     "text": "exact"
+    }
+   ]
+  },
+  {
+   "at": "2026-07-20T14:45Z",
+   "key": "aspect-JupiterPluto",
+   "title": "Jupiter opposition Pluto",
+   "notes": [
+    {
+     "system": "western",
+     "text": "exact"
+    }
+   ]
+  },
+  {
+   "at": "2026-07-21T11:13Z",
+   "key": "aspect-JupiterUranus",
+   "title": "Jupiter sextile Uranus",
+   "notes": [
+    {
+     "system": "western",
+     "text": "exact"
+    }
+   ]
+  },
+  {
+   "at": "2026-07-22T19:13Z",
+   "key": "sun-sign",
+   "title": "Sun enters Leo",
+   "notes": [
+    {
+     "system": "western",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-07-23T22:56Z",
+   "key": "station-Mercury",
+   "title": "Mercury turns direct",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Cancer"
+    }
+   ]
+  },
+  {
+   "at": "2026-07-24T23:09Z",
+   "key": "aspect-NeptunePluto",
+   "title": "Neptune sextile Pluto",
+   "notes": [
+    {
+     "system": "western",
+     "text": "exact"
+    }
+   ]
+  },
+  {
+   "at": "2026-07-26T19:57Z",
+   "key": "station-Saturn",
+   "title": "Saturn turns retrograde",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Aries"
+    }
+   ]
+  },
+  {
+   "at": "2026-07-29T14:36Z",
+   "key": "moon",
+   "title": "Full Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Aquarius"
+    },
+    {
+     "system": "vedic",
+     "text": "Shravana nakshatra, Makara"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 41 (Fantasy to Anticipation)"
+    }
+   ]
+  },
+  {
+   "at": "2026-08-07T11:42Z",
+   "key": "pillar-month",
+   "title": "Fire Monkey month begins",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "Li Qiu (Start of Autumn)"
+    }
+   ]
+  },
+  {
+   "at": "2026-08-12T17:37Z",
+   "key": "moon",
+   "title": "New Moon and total solar eclipse",
+   "big": true,
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Leo"
+    },
+    {
+     "system": "vedic",
+     "text": "Ashlesha nakshatra, Karka"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 4 (Intolerance to Understanding)"
+    }
+   ]
+  },
+  {
+   "at": "2026-08-17T02:29Z",
+   "key": "sankranti",
+   "title": "Simha Sankranti",
+   "notes": [
+    {
+     "system": "vedic",
+     "text": "Sun enters sidereal Leo"
+    }
+   ]
+  },
+  {
+   "day": "2026-08-19",
+   "key": "Qixi (Double Seventh)",
+   "title": "Qixi (Double Seventh)",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "by the lunar calendar"
+    }
+   ]
+  },
+  {
+   "at": "2026-08-23T02:18Z",
+   "key": "sun-sign",
+   "title": "Sun enters Virgo",
+   "notes": [
+    {
+     "system": "western",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "day": "2026-08-27",
+   "key": "Zhongyuan (Ghost Festival)",
+   "title": "Zhongyuan (Ghost Festival)",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "by the lunar calendar"
+    }
+   ]
+  },
+  {
+   "at": "2026-08-28T04:19Z",
+   "key": "moon",
+   "title": "Full Moon and partial lunar eclipse",
+   "big": true,
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Pisces"
+    },
+    {
+     "system": "vedic",
+     "text": "Shatabhisha nakshatra, Kumbha"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 55 (Victimisation to Freedom)"
+    }
+   ]
+  },
+  {
+   "at": "2026-08-31T22:05Z",
+   "key": "aspect-JupiterSaturn",
+   "title": "Jupiter trine Saturn",
+   "notes": [
+    {
+     "system": "western",
+     "text": "exact"
+    }
+   ]
+  },
+  {
+   "at": "2026-09-07T14:41Z",
+   "key": "pillar-month",
+   "title": "Fire Rooster month begins",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "Bai Lu (White Dew)"
+    }
+   ]
+  },
+  {
+   "at": "2026-09-10T18:40Z",
+   "key": "station-Uranus",
+   "title": "Uranus turns retrograde",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Gemini"
+    }
+   ]
+  },
+  {
+   "at": "2026-09-11T03:27Z",
+   "key": "moon",
+   "title": "New Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Virgo"
+    },
+    {
+     "system": "vedic",
+     "text": "Purva Phalguni nakshatra, Simha"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 47 (Oppression to Transmutation)"
+    }
+   ]
+  },
+  {
+   "at": "2026-09-16T08:31Z",
+   "key": "aspect-NeptunePluto",
+   "title": "Neptune sextile Pluto",
+   "notes": [
+    {
+     "system": "western",
+     "text": "exact"
+    }
+   ]
+  },
+  {
+   "at": "2026-09-17T02:23Z",
+   "key": "sankranti",
+   "title": "Kanya Sankranti",
+   "notes": [
+    {
+     "system": "vedic",
+     "text": "Sun enters sidereal Virgo"
+    }
+   ]
+  },
+  {
+   "at": "2026-09-23T00:05Z",
+   "key": "season-2",
+   "title": "September equinox",
+   "notes": [
+    {
+     "system": "western",
+     "text": "Sun enters Libra"
+    },
+    {
+     "system": "chinese",
+     "text": "Qiu Fen"
+    }
+   ]
+  },
+  {
+   "day": "2026-09-25",
+   "key": "Mid-Autumn Festival",
+   "title": "Mid-Autumn Festival",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "by the lunar calendar"
+    }
+   ]
+  },
+  {
+   "at": "2026-09-26T16:49Z",
+   "key": "moon",
+   "title": "Full Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Aries"
+    },
+    {
+     "system": "vedic",
+     "text": "Uttara Bhadrapada nakshatra, Meena"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 25 (Constriction to Acceptance)"
+    }
+   ]
+  },
+  {
+   "at": "2026-10-03T07:09Z",
+   "key": "station-Venus",
+   "title": "Venus turns retrograde",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Scorpio"
+    }
+   ]
+  },
+  {
+   "at": "2026-10-08T06:29Z",
+   "key": "pillar-month",
+   "title": "Earth Dog month begins",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "Han Lu (Cold Dew)"
+    }
+   ]
+  },
+  {
+   "at": "2026-10-10T15:50Z",
+   "key": "moon",
+   "title": "New Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Libra"
+    },
+    {
+     "system": "vedic",
+     "text": "Hasta nakshatra, Kanya"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 57 (Unease to Intuition)"
+    }
+   ]
+  },
+  {
+   "at": "2026-10-16T02:23Z",
+   "key": "station-Pluto",
+   "title": "Pluto turns direct",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Aquarius"
+    }
+   ]
+  },
+  {
+   "at": "2026-10-17T14:22Z",
+   "key": "sankranti",
+   "title": "Tula Sankranti",
+   "notes": [
+    {
+     "system": "vedic",
+     "text": "Sun enters sidereal Libra"
+    }
+   ]
+  },
+  {
+   "day": "2026-10-18",
+   "key": "Double Ninth Festival",
+   "title": "Double Ninth Festival",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "by the lunar calendar"
+    }
+   ]
+  },
+  {
+   "at": "2026-10-23T09:38Z",
+   "key": "sun-sign",
+   "title": "Sun enters Scorpio",
+   "notes": [
+    {
+     "system": "western",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-10-24T07:14Z",
+   "key": "station-Mercury",
+   "title": "Mercury turns retrograde",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Scorpio"
+    }
+   ]
+  },
+  {
+   "at": "2026-10-26T04:12Z",
+   "key": "moon",
+   "title": "Full Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Taurus"
+    },
+    {
+     "system": "vedic",
+     "text": "Ashwini nakshatra, Mesha"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 27 (Selfishness to Altruism)"
+    }
+   ]
+  },
+  {
+   "at": "2026-10-31T06:39Z",
+   "key": "gochara-Jupiter",
+   "title": "Jupiter enters Simha (Leo)",
+   "big": true,
+   "notes": [
+    {
+     "system": "vedic",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-11-07T09:52Z",
+   "key": "pillar-month",
+   "title": "Earth Pig month begins",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "Li Dong (Start of Winter)"
+    }
+   ]
+  },
+  {
+   "at": "2026-11-09T07:02Z",
+   "key": "moon",
+   "title": "New Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Scorpio"
+    },
+    {
+     "system": "vedic",
+     "text": "Vishakha nakshatra, Tula"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 1 (Entropy to Freshness)"
+    }
+   ]
+  },
+  {
+   "at": "2026-11-13T15:52Z",
+   "key": "station-Mercury",
+   "title": "Mercury turns direct",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Scorpio"
+    }
+   ]
+  },
+  {
+   "at": "2026-11-14T00:20Z",
+   "key": "station-Venus",
+   "title": "Venus turns direct",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Libra"
+    }
+   ]
+  },
+  {
+   "at": "2026-11-16T14:13Z",
+   "key": "sankranti",
+   "title": "Vrishchika Sankranti",
+   "notes": [
+    {
+     "system": "vedic",
+     "text": "Sun enters sidereal Scorpio"
+    }
+   ]
+  },
+  {
+   "at": "2026-11-22T07:23Z",
+   "key": "sun-sign",
+   "title": "Sun enters Sagittarius",
+   "notes": [
+    {
+     "system": "western",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-11-24T14:54Z",
+   "key": "moon",
+   "title": "Full Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Gemini"
+    },
+    {
+     "system": "vedic",
+     "text": "Krittika nakshatra, Vrishabha"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 20 (Superficiality to Self-Assurance)"
+    }
+   ]
+  },
+  {
+   "at": "2026-11-29T11:27Z",
+   "key": "aspect-UranusPluto",
+   "title": "Uranus trine Pluto",
+   "notes": [
+    {
+     "system": "western",
+     "text": "exact"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-05T17:02Z",
+   "key": "gochara-Rahu",
+   "title": "Rahu enters Makara, Ketu Karka",
+   "big": true,
+   "notes": [
+    {
+     "system": "vedic",
+     "text": ""
+    }
+   ]
+  },
+  {
+   "at": "2026-12-07T02:52Z",
+   "key": "pillar-month",
+   "title": "Metal Rat month begins",
+   "notes": [
+    {
+     "system": "chinese",
+     "text": "Da Xue (Major Snow)"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-09T00:52Z",
+   "key": "moon",
+   "title": "New Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Sagittarius"
+    },
+    {
+     "system": "vedic",
+     "text": "Jyeshtha nakshatra, Vrishchika"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 5 (Impatience to Patience)"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-10T23:23Z",
+   "key": "station-Saturn",
+   "title": "Saturn turns direct",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Aries"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-12T22:13Z",
+   "key": "station-Neptune",
+   "title": "Neptune turns direct",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Aries"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-13T00:58Z",
+   "key": "station-Jupiter",
+   "title": "Jupiter turns retrograde",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Leo"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-16T04:55Z",
+   "key": "sankranti",
+   "title": "Dhanu Sankranti",
+   "notes": [
+    {
+     "system": "vedic",
+     "text": "Sun enters sidereal Sagittarius"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-21T20:50Z",
+   "key": "season-3",
+   "title": "December solstice",
+   "notes": [
+    {
+     "system": "western",
+     "text": "Sun enters Capricorn"
+    },
+    {
+     "system": "chinese",
+     "text": "Dong Zhi"
+    }
+   ]
+  },
+  {
+   "at": "2026-12-24T01:28Z",
+   "key": "moon",
+   "title": "Full Moon",
+   "notes": [
+    {
+     "system": "western",
+     "text": "in Cancer"
+    },
+    {
+     "system": "vedic",
+     "text": "Ardra nakshatra, Mithuna"
+    },
+    {
+     "system": "gene-keys",
+     "text": "Key 15 (Dullness to Magnetism)"
+    }
+   ]
+  }
+ ],
+ "months": {
+  "2026-01": {
+   "systems": {
+    "western": {
+     "facts": [
+      "Full Moon in Cancer",
+      "New Moon in Capricorn",
+      "Neptune enters Aries",
+      "Exact: Saturn sextile Uranus",
+      "Mercury enters Capricorn",
+      "Venus enters Aquarius",
+      "Mercury enters Aquarius",
+      "Mars enters Aquarius",
+      "Mid-month: Jupiter in Cancer, Saturn in Pisces, Uranus in Taurus, Neptune in Pisces, Pluto in Aquarius",
+      "Retrograde for most of the month: Jupiter, Uranus"
+     ],
+     "themes": [
+      {
+       "theme": "foundations",
+       "score": 3.2,
+       "why": [
+        "New Moon in Capricorn",
+        "Saturn sextile Uranus"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 3,
+       "why": [
+        "Neptune changes sign"
+       ]
+      }
+     ]
+    },
+    "vedic": {
+     "facts": [
+      "Full Moon (Purnima) in Ardra, Mithuna: effort that breaks through",
+      "New Moon (Amavasya) in Uttara Ashadha, Makara: unchallengeable victory",
+      "Mars exalted in Makara mid-month",
+      "Mid-month: Sun in Makara, Jupiter in Mithuna, Saturn in Meena, Rahu in Kumbha, Ketu in Simha"
+     ],
+     "themes": [
+      {
+       "theme": "power",
+       "score": 3.5,
+       "why": [
+        "New Moon in Uttara Ashadha",
+        "Mars exalted"
+       ]
+      },
+      {
+       "theme": "change",
+       "score": 2,
+       "why": [
+        "Full Moon in Ardra"
+       ]
+      }
+     ]
+    },
+    "chinese": {
+     "facts": [
+      "Wood Snake year (Yin Wood, Yi Si)",
+      "Earth Ox month (Yin Earth, Ji Chou) for most of the month, after the Earth Rat month ends",
+      "Earth: stability, trust and steady work; the year’s Wood holds Earth in check",
+      "The Ox is in the year animal’s group of three allies, which brings support"
+     ],
+     "themes": [
+      {
+       "theme": "foundations",
+       "score": 3.7,
+       "why": [
+        "Earth month",
+        "Ox (Earth)"
+       ]
+      },
+      {
+       "theme": "relationships",
+       "score": 2,
+       "why": [
+        "Ox allied with the Snake year"
+       ]
+      }
+     ]
+    },
+    "human-design": {
+     "facts": [
+      "Channel 37-40, Community (Solar Plexus to Heart (Ego)): open all month",
+      "Channel 13-33, The Prodigal (G (Identity) to Throat): open 4 days",
+      "Mid-month: North Node in Gate 37 (Friendship), Jupiter in Gate 53 (Beginnings), Saturn in Gate 36 (Crisis), Uranus in Gate 8 (Contribution), Neptune in Gate 25 (The Spirit of the Self), Pluto in Gate 41 (Contraction)"
+     ],
+     "themes": [
+      {
+       "theme": "relationships",
+       "score": 3,
+       "why": [
+        "Community channel (37-40)"
+       ]
+      }
+     ]
+    },
+    "gene-keys": {
+     "facts": [
+      "Sun’s path: 38 (Struggle to Perseverance), 54 (Greed to Aspiration), 61 (Psychosis to Inspiration), 60 (Limitation to Realism), 41 (Fantasy to Anticipation), 19 (Co-dependence to Sensitivity)",
+      "Full Moon in Key 39 (Provocation to Dynamism)",
+      "New Moon in Key 60 (Limitation to Realism)",
+      "Jupiter moves back into Key 53 (Immaturity to Expansion)",
+      "Saturn moves into Key 25 (Constriction to Acceptance)",
+      "Slow keys mid-month: Jupiter in 53 (Immaturity to Expansion), Saturn in 36 (Turbulence to Humanity), Uranus in 8 (Mediocrity to Style), Neptune in 25 (Constriction to Acceptance), Pluto in 41 (Fantasy to Anticipation)"
+     ],
+     "themes": [
+      {
+       "theme": "foundations",
+       "score": 3.2,
+       "why": [
+        "New Moon in Key 60 (Realism)",
+        "Sun in Key 38 (Perseverance)",
+        "Sun in Key 60 (Realism)"
+       ]
+      }
+     ]
+    },
+    "numerology": {
+     "facts": [
+      "Universal month 2: partnership, sensitivity and cooperation",
+      "Universal year 1: independence, leadership and starting things",
+      "Worked out as 1 (year) + 1 (month) = 2"
+     ],
+     "themes": [
+      {
+       "theme": "relationships",
+       "score": 3,
+       "why": [
+        "universal month 2"
+       ]
+      },
+      {
+       "theme": "care",
+       "score": 2,
+       "why": [
+        "universal month 2"
+       ]
+      }
+     ]
+    }
+   },
+   "shared": [
+    {
+     "theme": "foundations",
+     "voices": 3,
+     "systems": [
+      "western",
+      "chinese",
+      "gene-keys"
+     ]
+    },
+    {
+     "theme": "relationships",
+     "voices": 3,
+     "systems": [
+      "chinese",
+      "human-design",
+      "numerology"
+     ]
+    }
+   ],
+   "pull": [
+    {
+     "theme": "change",
+     "systems": [
+      "vedic"
+     ]
+    },
+    {
+     "theme": "foundations",
+     "systems": [
+      "western",
+      "chinese",
+      "gene-keys"
+     ]
+    }
+   ]
+  },
+  "2026-02": {
+   "systems": {
+    "western": {
+     "facts": [
+      "Full Moon in Leo",
+      "New Moon and annular solar eclipse in Aquarius",
+      "Uranus turns direct in Taurus",
+      "Mercury turns retrograde in Pisces",
+      "Saturn enters Aries",
+      "Exact: Saturn conjunction Neptune",
+      "Mercury enters Pisces",
+      "Venus enters Pisces",
+      "Mid-month: Jupiter in Cancer, Saturn in Aries, Uranus in Taurus, Neptune in Aries, Pluto in Aquarius",
+      "Retrograde for most of the month: Jupiter"
+     ],
+     "themes": [
+      {
+       "theme": "change",
+       "score": 6,
+       "why": [
+        "solar eclipse in Aquarius",
+        "eclipse season",
+        "Uranus turns direct"
+       ]
+      },
+      {
+       "theme": "foundations",
+       "score": 4.2,
+       "why": [
+        "Saturn changes sign",
+        "Saturn conjunction Neptune"
+       ]
+      }
+     ]
+    },
+    "vedic": {
+     "facts": [
+      "Full Moon (Purnima) in Ashlesha, Karka: embrace and penetrating insight",
+      "New Moon (Amavasya) in Dhanishta, Kumbha: abundance and fame; annular eclipse",
+      "Mars exalted in Makara mid-month",
+      "Mid-month: Sun in Kumbha, Jupiter in Mithuna, Saturn in Meena, Rahu in Kumbha, Ketu in Simha"
+     ],
+     "themes": [
+      {
+       "theme": "power",
+       "score": 3.5,
+       "why": [
+        "New Moon in Dhanishta",
+        "Mars exalted"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 2,
+       "why": [
+        "Full Moon in Ashlesha"
+       ]
+      }
+     ]
+    },
+    "chinese": {
+     "facts": [
+      "Fire Horse year (Yang Fire, Bing Wu)",
+      "Metal Tiger month (Yang Metal, Geng Yin) for most of the month, after the Earth Ox month ends",
+      "Metal: clarity, cutting back and completion; the year’s Fire holds Metal in check",
+      "The Tiger is in the year animal’s group of three allies, which brings support",
+      "Fire Horse year begins in the Four Pillars calendar",
+      "Lunar New Year: the Fire Horse year begins"
+     ],
+     "themes": [
+      {
+       "theme": "beginnings",
+       "score": 3,
+       "why": [
+        "Lunar New Year",
+        "a new pillar year"
+       ]
+      },
+      {
+       "theme": "completion",
+       "score": 2.2,
+       "why": [
+        "Metal month"
+       ]
+      }
+     ]
+    },
+    "human-design": {
+     "facts": [
+      "Channel 37-40, Community (Solar Plexus to Heart (Ego)): open all month",
+      "Channel 30-41, Recognition (Solar Plexus to Root): open 18 days",
+      "Channel 19-49, Synthesis (Root to Solar Plexus): open 6 days",
+      "Channel 13-33, The Prodigal (G (Identity) to Throat): open 1 day",
+      "Mid-month: North Node in Gate 37 (Friendship), Jupiter in Gate 53 (Beginnings), Saturn in Gate 25 (The Spirit of the Self), Uranus in Gate 8 (Contribution), Neptune in Gate 25 (The Spirit of the Self), Pluto in Gate 41 (Contraction)"
+     ],
+     "themes": [
+      {
+       "theme": "relationships",
+       "score": 5.1,
+       "why": [
+        "Community channel (37-40)",
+        "Synthesis channel (19-49)"
+       ]
+      },
+      {
+       "theme": "beginnings",
+       "score": 3,
+       "why": [
+        "Recognition channel (30-41)"
+       ]
+      }
+     ]
+    },
+    "gene-keys": {
+     "facts": [
+      "Sun’s path: 19 (Co-dependence to Sensitivity), 13 (Discord to Discernment), 49 (Reaction to Revolution), 30 (Desire to Lightness), 55 (Victimisation to Freedom), 37 (Weakness to Equality)",
+      "Full Moon in Key 33 (Forgetting to Mindfulness)",
+      "New Moon in Key 30 (Desire to Lightness)",
+      "Slow keys mid-month: Jupiter in 53 (Immaturity to Expansion), Saturn in 25 (Constriction to Acceptance), Uranus in 8 (Mediocrity to Style), Neptune in 25 (Constriction to Acceptance), Pluto in 41 (Fantasy to Anticipation)"
+     ],
+     "themes": [
+      {
+       "theme": "completion",
+       "score": 2.2,
+       "why": [
+        "New Moon in Key 30 (Lightness)",
+        "Sun in Key 30 (Lightness)"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 2.2,
+       "why": [
+        "Full Moon in Key 33 (Mindfulness)",
+        "Sun in Key 13 (Discernment)"
+       ]
+      }
+     ]
+    },
+    "numerology": {
+     "facts": [
+      "Universal month 3: expression, creativity and joy",
+      "Universal year 1: independence, leadership and starting things",
+      "Worked out as 1 (year) + 2 (month) = 3"
+     ],
+     "themes": [
+      {
+       "theme": "expression",
+       "score": 3,
+       "why": [
+        "universal month 3"
+       ]
+      },
+      {
+       "theme": "growth",
+       "score": 2,
+       "why": [
+        "universal month 3"
+       ]
+      }
+     ]
+    }
+   },
+   "shared": [
+    {
+     "theme": "beginnings",
+     "voices": 2,
+     "systems": [
+      "chinese",
+      "human-design"
+     ]
+    },
+    {
+     "theme": "completion",
+     "voices": 2,
+     "systems": [
+      "chinese",
+      "gene-keys"
+     ]
+    },
+    {
+     "theme": "reflection",
+     "voices": 2,
+     "systems": [
+      "vedic",
+      "gene-keys"
+     ]
+    }
+   ],
+   "pull": [
+    {
+     "theme": "beginnings",
+     "systems": [
+      "chinese",
+      "human-design"
+     ]
+    },
+    {
+     "theme": "completion",
+     "systems": [
+      "chinese",
+      "gene-keys"
+     ]
+    }
+   ]
+  },
+  "2026-03": {
+   "systems": {
+    "western": {
+     "facts": [
+      "Full Moon and total lunar eclipse in Virgo",
+      "New Moon in Pisces",
+      "Jupiter turns direct in Cancer",
+      "Mercury turns direct in Pisces",
+      "Exact: Saturn sextile Pluto",
+      "Mars enters Pisces",
+      "Venus enters Aries",
+      "Venus enters Taurus",
+      "Mid-month: Jupiter in Cancer, Saturn in Aries, Uranus in Taurus, Neptune in Aries, Pluto in Aquarius",
+      "Retrograde for most of the month: Mercury"
+     ],
+     "themes": [
+      {
+       "theme": "foundations",
+       "score": 4.2,
+       "why": [
+        "lunar eclipse in Virgo",
+        "Saturn sextile Pluto"
+       ]
+      },
+      {
+       "theme": "expression",
+       "score": 2,
+       "why": [
+        "Mercury turns direct"
+       ]
+      }
+     ]
+    },
+    "vedic": {
+     "facts": [
+      "Full Moon (Purnima) in Purva Phalguni, Simha: creation and enjoyment; total eclipse",
+      "New Moon (Amavasya) in Uttara Bhadrapada, Meena: bringing the rain, depth",
+      "Venus exalted in Meena mid-month",
+      "Mid-month: Sun in Meena, Jupiter in Mithuna, Saturn in Meena, Rahu in Kumbha, Ketu in Simha"
+     ],
+     "themes": [
+      {
+       "theme": "expression",
+       "score": 2,
+       "why": [
+        "Full Moon in Purva Phalguni"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 2,
+       "why": [
+        "New Moon in Uttara Bhadrapada"
+       ]
+      }
+     ]
+    },
+    "chinese": {
+     "facts": [
+      "Fire Horse year (Yang Fire, Bing Wu)",
+      "Metal Rabbit month (Yin Metal, Xin Mao) for most of the month, after the Metal Tiger month ends",
+      "Metal: clarity, cutting back and completion; the year’s Fire holds Metal in check",
+      "The Rabbit is neither allied with nor opposed to the year animal",
+      "Lantern Festival"
+     ],
+     "themes": [
+      {
+       "theme": "completion",
+       "score": 2.2,
+       "why": [
+        "Metal month"
+       ]
+      }
+     ]
+    },
+    "human-design": {
+     "facts": [
+      "Channel 37-40, Community (Solar Plexus to Heart (Ego)): open all month",
+      "Channel 42-53, Maturation (Sacral to Root): open 5 days",
+      "Channel 25-51, Initiation (G (Identity) to Heart (Ego)): open 4 days",
+      "Channel 39-55, Emoting (Root to Solar Plexus): open 4 days",
+      "Channel 30-41, Recognition (Solar Plexus to Root): open 2 days",
+      "Mid-month: North Node in Gate 37 (Friendship), Jupiter in Gate 53 (Beginnings), Saturn in Gate 25 (The Spirit of the Self), Uranus in Gate 8 (Contribution), Neptune in Gate 25 (The Spirit of the Self), Pluto in Gate 41 (Contraction)"
+     ],
+     "themes": [
+      {
+       "theme": "relationships",
+       "score": 3,
+       "why": [
+        "Community channel (37-40)"
+       ]
+      },
+      {
+       "theme": "completion",
+       "score": 2.02,
+       "why": [
+        "Maturation channel (42-53)"
+       ]
+      }
+     ]
+    },
+    "gene-keys": {
+     "facts": [
+      "Sun’s path: 37 (Weakness to Equality), 63 (Doubt to Inquiry), 22 (Dishonour to Graciousness), 36 (Turbulence to Humanity), 25 (Constriction to Acceptance), 17 (Opinion to Far-sightedness), 21 (Control to Authority)",
+      "Full Moon in Key 64 (Confusion to Imagination)",
+      "New Moon in Key 25 (Constriction to Acceptance)",
+      "Jupiter moves back into Key 39 (Provocation to Dynamism)",
+      "Jupiter moves into Key 53 (Immaturity to Expansion)",
+      "Saturn moves into Key 17 (Opinion to Far-sightedness)",
+      "Slow keys mid-month: Jupiter in 53 (Immaturity to Expansion), Saturn in 25 (Constriction to Acceptance), Uranus in 8 (Mediocrity to Style), Neptune in 25 (Constriction to Acceptance), Pluto in 41 (Fantasy to Anticipation)"
+     ],
+     "themes": [
+      {
+       "theme": "growth",
+       "score": 4.6,
+       "why": [
+        "Jupiter into Key 53 (Expansion)",
+        "Saturn into Key 17 (Far-sightedness)",
+        "Sun in Key 17 (Far-sightedness)"
+       ]
+      },
+      {
+       "theme": "completion",
+       "score": 2.2,
+       "why": [
+        "New Moon in Key 25 (Acceptance)",
+        "Sun in Key 25 (Acceptance)"
+       ]
+      }
+     ]
+    },
+    "numerology": {
+     "facts": [
+      "Universal month 4: structure, steady work and solid foundations",
+      "Universal year 1: independence, leadership and starting things",
+      "Worked out as 1 (year) + 3 (month) = 4"
+     ],
+     "themes": [
+      {
+       "theme": "foundations",
+       "score": 3,
+       "why": [
+        "universal month 4"
+       ]
+      }
+     ]
+    }
+   },
+   "shared": [
+    {
+     "theme": "foundations",
+     "voices": 2,
+     "systems": [
+      "western",
+      "numerology"
+     ]
+    },
+    {
+     "theme": "completion",
+     "voices": 2,
+     "systems": [
+      "chinese",
+      "human-design",
+      "gene-keys"
+     ]
+    },
+    {
+     "theme": "expression",
+     "voices": 2,
+     "systems": [
+      "western",
+      "vedic"
+     ]
+    }
+   ],
+   "pull": [
+    {
+     "theme": "growth",
+     "systems": [
+      "gene-keys"
+     ]
+    },
+    {
+     "theme": "completion",
+     "systems": [
+      "chinese",
+      "human-design",
+      "gene-keys"
+     ]
+    }
+   ]
+  },
+  "2026-04": {
+   "systems": {
+    "western": {
+     "facts": [
+      "Full Moon in Libra",
+      "New Moon in Aries",
+      "Uranus enters Gemini",
+      "Mars enters Aries",
+      "Mercury enters Aries",
+      "Venus enters Gemini",
+      "Mid-month: Jupiter in Cancer, Saturn in Aries, Uranus in Taurus, Neptune in Aries, Pluto in Aquarius",
+      "No planet is retrograde for most of the month"
+     ],
+     "themes": [
+      {
+       "theme": "change",
+       "score": 3,
+       "why": [
+        "Uranus changes sign"
+       ]
+      },
+      {
+       "theme": "beginnings",
+       "score": 2,
+       "why": [
+        "New Moon in Aries"
+       ]
+      }
+     ]
+    },
+    "vedic": {
+     "facts": [
+      "Full Moon (Purnima) in Hasta, Kanya: placing what we seek in our hands",
+      "New Moon (Amavasya) in Ashwini, Mesha: quick healing",
+      "Sun exalted in Mesha mid-month",
+      "Mercury debilitated in Meena mid-month",
+      "Mid-month: Sun in Mesha, Jupiter in Mithuna, Saturn in Meena, Rahu in Kumbha, Ketu in Simha"
+     ],
+     "themes": [
+      {
+       "theme": "beginnings",
+       "score": 2,
+       "why": [
+        "New Moon in Ashwini"
+       ]
+      },
+      {
+       "theme": "foundations",
+       "score": 2,
+       "why": [
+        "Full Moon in Hasta"
+       ]
+      }
+     ]
+    },
+    "chinese": {
+     "facts": [
+      "Fire Horse year (Yang Fire, Bing Wu)",
+      "Water Dragon month (Yang Water, Ren Chen) for most of the month, after the Metal Rabbit month ends",
+      "Water: rest, depth and reflection; Water holds the year’s Fire in check",
+      "The Dragon is neither allied with nor opposed to the year animal"
+     ],
+     "themes": [
+      {
+       "theme": "reflection",
+       "score": 2.2,
+       "why": [
+        "Water month"
+       ]
+      }
+     ]
+    },
+    "human-design": {
+     "facts": [
+      "Channel 37-40, Community (Solar Plexus to Heart (Ego)): open all month",
+      "Channel 25-51, Initiation (G (Identity) to Heart (Ego)): open 11 days",
+      "Channel 42-53, Maturation (Sacral to Root): open 8 days",
+      "Mid-month: North Node in Gate 37 (Friendship), Jupiter in Gate 53 (Beginnings), Saturn in Gate 17 (Opinions), Uranus in Gate 8 (Contribution), Neptune in Gate 25 (The Spirit of the Self), Pluto in Gate 41 (Contraction)"
+     ],
+     "themes": [
+      {
+       "theme": "relationships",
+       "score": 3,
+       "why": [
+        "Community channel (37-40)"
+       ]
+      },
+      {
+       "theme": "beginnings",
+       "score": 2.52,
+       "why": [
+        "Initiation channel (25-51)"
+       ]
+      }
+     ]
+    },
+    "gene-keys": {
+     "facts": [
+      "Sun’s path: 21 (Control to Authority), 51 (Agitation to Initiative), 42 (Expectation to Detachment), 3 (Chaos to Innovation), 27 (Selfishness to Altruism), 24 (Addiction to Invention)",
+      "Full Moon in Key 48 (Inadequacy to Resourcefulness)",
+      "New Moon in Key 3 (Chaos to Innovation)",
+      "Uranus moves into Key 20 (Superficiality to Self-Assurance)",
+      "Slow keys mid-month: Jupiter in 53 (Immaturity to Expansion), Saturn in 17 (Opinion to Far-sightedness), Uranus in 8 (Mediocrity to Style), Neptune in 25 (Constriction to Acceptance), Pluto in 41 (Fantasy to Anticipation)"
+     ],
+     "themes": [
+      {
+       "theme": "change",
+       "score": 2.7,
+       "why": [
+        "New Moon in Key 3 (Innovation)",
+        "Sun in Key 3 (Innovation)",
+        "Sun in Key 24 (Invention)"
+       ]
+      },
+      {
+       "theme": "power",
+       "score": 2.2,
+       "why": [
+        "Full Moon in Key 48 (Resourcefulness)",
+        "Sun in Key 21 (Authority)"
+       ]
+      }
+     ]
+    },
+    "numerology": {
+     "facts": [
+      "Universal month 5: freedom, change and adventure",
+      "Universal year 1: independence, leadership and starting things",
+      "Worked out as 1 (year) + 4 (month) = 5"
+     ],
+     "themes": [
+      {
+       "theme": "change",
+       "score": 3,
+       "why": [
+        "universal month 5"
+       ]
+      },
+      {
+       "theme": "growth",
+       "score": 2,
+       "why": [
+        "universal month 5"
+       ]
+      }
+     ]
+    }
+   },
+   "shared": [
+    {
+     "theme": "change",
+     "voices": 3,
+     "systems": [
+      "western",
+      "gene-keys",
+      "numerology"
+     ]
+    },
+    {
+     "theme": "beginnings",
+     "voices": 3,
+     "systems": [
+      "western",
+      "vedic",
+      "human-design"
+     ]
+    }
+   ],
+   "pull": [
+    {
+     "theme": "change",
+     "systems": [
+      "western",
+      "gene-keys",
+      "numerology"
+     ]
+    },
+    {
+     "theme": "foundations",
+     "systems": [
+      "vedic"
+     ]
+    }
+   ]
+  },
+  "2026-05": {
+   "systems": {
+    "western": {
+     "facts": [
+      "Full Moon in Scorpio",
+      "New Moon in Taurus",
+      "Full Moon in Sagittarius",
+      "Pluto turns retrograde in Aquarius",
+      "Mercury enters Taurus",
+      "Mercury enters Gemini",
+      "Mars enters Taurus",
+      "Venus enters Cancer",
+      "Mid-month: Jupiter in Cancer, Saturn in Aries, Uranus in Gemini, Neptune in Aries, Pluto in Aquarius",
+      "Retrograde for most of the month: Pluto"
+     ],
+     "themes": [
+      {
+       "theme": "completion",
+       "score": 3.5,
+       "why": [
+        "Full Moon in Scorpio",
+        "Pluto turns retrograde"
+       ]
+      },
+      {
+       "theme": "growth",
+       "score": 2,
+       "why": [
+        "Full Moon in Sagittarius"
+       ]
+      }
+     ]
+    },
+    "vedic": {
+     "facts": [
+      "Full Moon (Purnima) in Swati, Tula: scattering like the wind, independence",
+      "New Moon (Amavasya) in Krittika, Vrishabha: burning and purifying",
+      "Full Moon (Purnima) in Anuradha, Vrishchika: worship and devotion",
+      "Adhika Jyeshtha: an extra lunar month, kept for reflection and devotion rather than new ventures",
+      "Mars in its own sign in Mesha mid-month",
+      "Mid-month: Sun in Vrishabha, Jupiter in Mithuna, Saturn in Meena, Rahu in Kumbha, Ketu in Simha"
+     ],
+     "themes": [
+      {
+       "theme": "change",
+       "score": 4,
+       "why": [
+        "Full Moon in Swati",
+        "New Moon in Krittika"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 3,
+       "why": [
+        "extra month (Adhika Jyeshtha)"
+       ]
+      }
+     ]
+    },
+    "chinese": {
+     "facts": [
+      "Fire Horse year (Yang Fire, Bing Wu)",
+      "Water Snake month (Yin Water, Gui Si) for most of the month, after the Water Dragon month ends",
+      "Water: rest, depth and reflection; Water holds the year’s Fire in check",
+      "The Snake is neither allied with nor opposed to the year animal"
+     ],
+     "themes": [
+      {
+       "theme": "reflection",
+       "score": 2.2,
+       "why": [
+        "Water month"
+       ]
+      }
+     ]
+    },
+    "human-design": {
+     "facts": [
+      "Channel 37-40, Community (Solar Plexus to Heart (Ego)): open 14 days",
+      "Channel 17-62, Acceptance (Ajna to Throat): open 9 days",
+      "Channel 21-45, Money (Heart (Ego) to Throat): open 8 days",
+      "Channel 20-34, Charisma (Throat to Sacral): open 6 days",
+      "Channel 23-43, Structuring (Throat to Ajna): open 6 days",
+      "Channel 25-51, Initiation (G (Identity) to Heart (Ego)): open 6 days",
+      "Channel 42-53, Maturation (Sacral to Root): open 6 days",
+      "Channel 39-55, Emoting (Root to Solar Plexus): open 5 days",
+      "Mid-month: North Node in Gate 55 (Spirit), Jupiter in Gate 62 (Details), Saturn in Gate 21 (The Hunter/Huntress), Uranus in Gate 20 (The Now), Neptune in Gate 25 (The Spirit of the Self), Pluto in Gate 41 (Contraction)"
+     ],
+     "themes": [
+      {
+       "theme": "power",
+       "score": 4.37,
+       "why": [
+        "Money channel (21-45)",
+        "Charisma channel (20-34)"
+       ]
+      },
+      {
+       "theme": "relationships",
+       "score": 2.77,
+       "why": [
+        "Community channel (37-40)"
+       ]
+      }
+     ]
+    },
+    "gene-keys": {
+     "facts": [
+      "Sun’s path: 24 (Addiction to Invention), 2 (Dislocation to Orientation), 23 (Complexity to Simplicity), 8 (Mediocrity to Style), 20 (Superficiality to Self-Assurance), 16 (Indifference to Versatility)",
+      "Full Moon in Key 44 (Interference to Teamwork)",
+      "New Moon in Key 8 (Mediocrity to Style)",
+      "Full Moon in Key 9 (Inertia to Determination)",
+      "Saturn moves into Key 21 (Control to Authority)",
+      "Jupiter moves into Key 62 (Intellectualisation to Precision)",
+      "Neptune moves into Key 17 (Opinion to Far-sightedness)",
+      "Slow keys mid-month: Jupiter in 62 (Intellectualisation to Precision), Saturn in 21 (Control to Authority), Uranus in 20 (Superficiality to Self-Assurance), Neptune in 25 (Constriction to Acceptance), Pluto in 41 (Fantasy to Anticipation)"
+     ],
+     "themes": [
+      {
+       "theme": "expression",
+       "score": 4.2,
+       "why": [
+        "New Moon in Key 8 (Style)",
+        "Sun in Key 23 (Simplicity)",
+        "Sun in Key 8 (Style)"
+       ]
+      },
+      {
+       "theme": "foundations",
+       "score": 3,
+       "why": [
+        "Jupiter into Key 62 (Precision)",
+        "Full Moon in Key 9 (Determination)"
+       ]
+      }
+     ]
+    },
+    "numerology": {
+     "facts": [
+      "Universal month 6: care, responsibility, home and family",
+      "Universal year 1: independence, leadership and starting things",
+      "Worked out as 1 (year) + 5 (month) = 6"
+     ],
+     "themes": [
+      {
+       "theme": "care",
+       "score": 3,
+       "why": [
+        "universal month 6"
+       ]
+      },
+      {
+       "theme": "relationships",
+       "score": 2,
+       "why": [
+        "universal month 6"
+       ]
+      }
+     ]
+    }
+   },
+   "shared": [
+    {
+     "theme": "reflection",
+     "voices": 2,
+     "systems": [
+      "vedic",
+      "chinese"
+     ]
+    },
+    {
+     "theme": "relationships",
+     "voices": 2,
+     "systems": [
+      "human-design",
+      "numerology"
+     ]
+    }
+   ],
+   "pull": [
+    {
+     "theme": "expression",
+     "systems": [
+      "gene-keys"
+     ]
+    },
+    {
+     "theme": "reflection",
+     "systems": [
+      "vedic",
+      "chinese"
+     ]
+    }
+   ]
+  },
+  "2026-06": {
+   "systems": {
+    "western": {
+     "facts": [
+      "New Moon in Gemini",
+      "Full Moon in Capricorn",
+      "Mercury turns retrograde in Cancer",
+      "Jupiter enters Leo",
+      "Mercury enters Cancer",
+      "Venus enters Leo",
+      "Mars enters Gemini",
+      "Mid-month: Jupiter in Cancer, Saturn in Aries, Uranus in Gemini, Neptune in Aries, Pluto in Aquarius",
+      "Retrograde for most of the month: Pluto"
+     ],
+     "themes": [
+      {
+       "theme": "expression",
+       "score": 3.5,
+       "why": [
+        "New Moon in Gemini",
+        "Jupiter in Leo"
+       ]
+      },
+      {
+       "theme": "growth",
+       "score": 3,
+       "why": [
+        "Jupiter changes sign"
+       ]
+      }
+     ]
+    },
+    "vedic": {
+     "facts": [
+      "New Moon (Amavasya) in Mrigashira, Vrishabha: fulfilment through seeking",
+      "Full Moon (Purnima) in Purva Ashadha, Dhanu: invigoration",
+      "Jupiter enters Karka (Cancer)",
+      "Adhika Jyeshtha: an extra lunar month, kept for reflection and devotion rather than new ventures",
+      "Mars in its own sign in Mesha mid-month",
+      "Mercury in its own sign in Mithuna mid-month",
+      "Jupiter exalted in Karka mid-month",
+      "Mid-month: Sun in Mithuna, Jupiter in Karka, Saturn in Meena, Rahu in Kumbha, Ketu in Simha"
+     ],
+     "themes": [
+      {
+       "theme": "growth",
+       "score": 8.5,
+       "why": [
+        "Jupiter enters Karka (Cancer)",
+        "New Moon in Mrigashira",
+        "Full Moon in Purva Ashadha"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 3,
+       "why": [
+        "extra month (Adhika Jyeshtha)"
+       ]
+      }
+     ]
+    },
+    "chinese": {
+     "facts": [
+      "Fire Horse year (Yang Fire, Bing Wu)",
+      "Wood Horse month (Yang Wood, Jia Wu) for most of the month, after the Water Snake month ends",
+      "Wood: growth, planning and new shoots; Wood feeds the year’s Fire",
+      "The Horse is the same animal as the year, which doubles its energy",
+      "Dragon Boat Festival"
+     ],
+     "themes": [
+      {
+       "theme": "growth",
+       "score": 2.2,
+       "why": [
+        "Wood month"
+       ]
+      },
+      {
+       "theme": "power",
+       "score": 2,
+       "why": [
+        "Horse month in a Horse year"
+       ]
+      }
+     ]
+    },
+    "human-design": {
+     "facts": [
+      "Channel 17-62, Acceptance (Ajna to Throat): open 26 days",
+      "Channel 11-56, Curiosity (Ajna to Throat): open 6 days",
+      "Channel 21-45, Money (Heart (Ego) to Throat): open 6 days",
+      "Channel 10-20, Awakening (G (Identity) to Throat): open 5 days",
+      "Channel 39-55, Emoting (Root to Solar Plexus): open 4 days",
+      "Channel 5-15, Rhythm (Sacral to G (Identity)): open 2 days",
+      "Mid-month: North Node in Gate 55 (Spirit), Jupiter in Gate 56 (Stimulation), Saturn in Gate 21 (The Hunter/Huntress), Uranus in Gate 20 (The Now), Neptune in Gate 17 (Opinions), Pluto in Gate 41 (Contraction)"
+     ],
+     "themes": [
+      {
+       "theme": "expression",
+       "score": 6.05,
+       "why": [
+        "Curiosity channel (11-56)",
+        "Awakening channel (10-20)",
+        "Emoting channel (39-55)"
+       ]
+      },
+      {
+       "theme": "foundations",
+       "score": 3,
+       "why": [
+        "Acceptance channel (17-62)"
+       ]
+      }
+     ]
+    },
+    "gene-keys": {
+     "facts": [
+      "Sun’s path: 16 (Indifference to Versatility), 35 (Hunger to Adventure), 45 (Dominance to Synergy), 12 (Vanity to Discrimination), 15 (Dullness to Magnetism), 52 (Stress to Restraint)",
+      "New Moon in Key 12 (Vanity to Discrimination)",
+      "Full Moon in Key 58 (Dissatisfaction to Vitality)",
+      "Jupiter moves into Key 56 (Distraction to Enrichment)",
+      "Slow keys mid-month: Jupiter in 56 (Distraction to Enrichment), Saturn in 21 (Control to Authority), Uranus in 20 (Superficiality to Self-Assurance), Neptune in 17 (Opinion to Far-sightedness), Pluto in 41 (Fantasy to Anticipation)"
+     ],
+     "themes": [
+      {
+       "theme": "growth",
+       "score": 4,
+       "why": [
+        "Jupiter into Key 56 (Enrichment)",
+        "Full Moon in Key 58 (Vitality)",
+        "Sun in Key 35 (Adventure)"
+       ]
+      },
+      {
+       "theme": "expression",
+       "score": 2.7,
+       "why": [
+        "New Moon in Key 12 (Discrimination)",
+        "Sun in Key 12 (Discrimination)",
+        "Sun in Key 16 (Versatility)"
+       ]
+      }
+     ]
+    },
+    "numerology": {
+     "facts": [
+      "Universal month 7: reflection, study and inner truth",
+      "Universal year 1: independence, leadership and starting things",
+      "Worked out as 1 (year) + 6 (month) = 7"
+     ],
+     "themes": [
+      {
+       "theme": "reflection",
+       "score": 3,
+       "why": [
+        "universal month 7"
+       ]
+      },
+      {
+       "theme": "growth",
+       "score": 2,
+       "why": [
+        "universal month 7"
+       ]
+      }
+     ]
+    }
+   },
+   "shared": [
+    {
+     "theme": "growth",
+     "voices": 5,
+     "systems": [
+      "western",
+      "vedic",
+      "chinese",
+      "gene-keys",
+      "numerology"
+     ]
+    },
+    {
+     "theme": "expression",
+     "voices": 2,
+     "systems": [
+      "western",
+      "human-design",
+      "gene-keys"
+     ]
+    },
+    {
+     "theme": "reflection",
+     "voices": 2,
+     "systems": [
+      "vedic",
+      "numerology"
+     ]
+    }
+   ],
+   "pull": [
+    {
+     "theme": "expression",
+     "systems": [
+      "western",
+      "human-design",
+      "gene-keys"
+     ]
+    },
+    {
+     "theme": "reflection",
+     "systems": [
+      "vedic",
+      "numerology"
+     ]
+    }
+   ]
+  },
+  "2026-07": {
+   "systems": {
+    "western": {
+     "facts": [
+      "New Moon in Cancer",
+      "Full Moon in Aquarius",
+      "Neptune turns retrograde in Aries",
+      "Mercury turns direct in Cancer",
+      "Saturn turns retrograde in Aries",
+      "Exact: Uranus sextile Neptune",
+      "Exact: Uranus trine Pluto",
+      "Exact: Jupiter trine Neptune",
+      "Exact: Jupiter opposition Pluto",
+      "Exact: Jupiter sextile Uranus",
+      "Exact: Neptune sextile Pluto",
+      "Venus enters Virgo",
+      "Mid-month: Jupiter in Leo, Saturn in Aries, Uranus in Gemini, Neptune in Aries, Pluto in Aquarius",
+      "Retrograde for most of the month: Mercury, Neptune, Pluto"
+     ],
+     "themes": [
+      {
+       "theme": "change",
+       "score": 5.6,
+       "why": [
+        "Full Moon in Aquarius",
+        "Uranus sextile Neptune",
+        "Uranus trine Pluto"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 5.1,
+       "why": [
+        "Neptune turns retrograde",
+        "Uranus sextile Neptune",
+        "Jupiter trine Neptune"
+       ]
+      }
+     ]
+    },
+    "vedic": {
+     "facts": [
+      "New Moon (Amavasya) in Punarvasu, Mithuna: return and renewal of substance",
+      "Full Moon (Purnima) in Shravana, Makara: connection through listening",
+      "Mercury in its own sign in Mithuna mid-month",
+      "Jupiter exalted in Karka mid-month",
+      "Mid-month: Sun in Mithuna, Jupiter in Karka, Saturn in Meena, Rahu in Kumbha, Ketu in Simha"
+     ],
+     "themes": [
+      {
+       "theme": "beginnings",
+       "score": 2,
+       "why": [
+        "New Moon in Punarvasu"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 2,
+       "why": [
+        "Full Moon in Shravana"
+       ]
+      }
+     ]
+    },
+    "chinese": {
+     "facts": [
+      "Fire Horse year (Yang Fire, Bing Wu)",
+      "Wood Goat month (Yin Wood, Yi Wei) for most of the month, after the Wood Horse month ends",
+      "Wood: growth, planning and new shoots; Wood feeds the year’s Fire",
+      "The Goat is the year animal’s closest partner: a harmony, which smooths cooperation"
+     ],
+     "themes": [
+      {
+       "theme": "relationships",
+       "score": 3,
+       "why": [
+        "Goat partners the Horse year"
+       ]
+      },
+      {
+       "theme": "growth",
+       "score": 2.2,
+       "why": [
+        "Wood month"
+       ]
+      }
+     ]
+    },
+    "human-design": {
+     "facts": [
+      "Channel 17-62, Acceptance (Ajna to Throat): open 18 days",
+      "Channel 21-45, Money (Heart (Ego) to Throat): open 8 days",
+      "Channel 39-55, Emoting (Root to Solar Plexus): open 6 days",
+      "Channel 30-41, Recognition (Solar Plexus to Root): open 5 days",
+      "Mid-month: North Node in Gate 55 (Spirit), Jupiter in Gate 31 (Influence), Saturn in Gate 21 (The Hunter/Huntress), Uranus in Gate 20 (The Now), Neptune in Gate 17 (Opinions), Pluto in Gate 41 (Contraction)"
+     ],
+     "themes": [
+      {
+       "theme": "foundations",
+       "score": 3,
+       "why": [
+        "Acceptance channel (17-62)"
+       ]
+      },
+      {
+       "theme": "power",
+       "score": 2.27,
+       "why": [
+        "Money channel (21-45)"
+       ]
+      }
+     ]
+    },
+    "gene-keys": {
+     "facts": [
+      "Sun’s path: 39 (Provocation to Dynamism), 53 (Immaturity to Expansion), 62 (Intellectualisation to Precision), 56 (Distraction to Enrichment), 31 (Arrogance to Leadership), 33 (Forgetting to Mindfulness)",
+      "New Moon in Key 62 (Intellectualisation to Precision)",
+      "Full Moon in Key 41 (Fantasy to Anticipation)",
+      "Jupiter moves into Key 31 (Arrogance to Leadership)",
+      "Slow keys mid-month: Jupiter in 31 (Arrogance to Leadership), Saturn in 21 (Control to Authority), Uranus in 20 (Superficiality to Self-Assurance), Neptune in 17 (Opinion to Far-sightedness), Pluto in 41 (Fantasy to Anticipation)"
+     ],
+     "themes": [
+      {
+       "theme": "power",
+       "score": 2.8,
+       "why": [
+        "Jupiter into Key 31 (Leadership)",
+        "Sun in Key 31 (Leadership)"
+       ]
+      },
+      {
+       "theme": "foundations",
+       "score": 2.2,
+       "why": [
+        "New Moon in Key 62 (Precision)",
+        "Sun in Key 62 (Precision)"
+       ]
+      }
+     ]
+    },
+    "numerology": {
+     "facts": [
+      "Universal month 8: ambition, power and mastery of the material world",
+      "Universal year 1: independence, leadership and starting things",
+      "Worked out as 1 (year) + 7 (month) = 8"
+     ],
+     "themes": [
+      {
+       "theme": "power",
+       "score": 3,
+       "why": [
+        "universal month 8"
+       ]
+      },
+      {
+       "theme": "foundations",
+       "score": 2,
+       "why": [
+        "universal month 8"
+       ]
+      }
+     ]
+    }
+   },
+   "shared": [
+    {
+     "theme": "power",
+     "voices": 2,
+     "systems": [
+      "human-design",
+      "gene-keys",
+      "numerology"
+     ]
+    },
+    {
+     "theme": "foundations",
+     "voices": 2,
+     "systems": [
+      "human-design",
+      "gene-keys",
+      "numerology"
+     ]
+    },
+    {
+     "theme": "reflection",
+     "voices": 2,
+     "systems": [
+      "western",
+      "vedic"
+     ]
+    }
+   ],
+   "pull": [
+    {
+     "theme": "change",
+     "systems": [
+      "western"
+     ]
+    },
+    {
+     "theme": "foundations",
+     "systems": [
+      "human-design",
+      "gene-keys",
+      "numerology"
+     ]
+    }
+   ]
+  },
+  "2026-08": {
+   "systems": {
+    "western": {
+     "facts": [
+      "New Moon and total solar eclipse in Leo",
+      "Full Moon and partial lunar eclipse in Pisces",
+      "Exact: Jupiter trine Saturn",
+      "Venus enters Libra",
+      "Mercury enters Leo",
+      "Mars enters Cancer",
+      "Mercury enters Virgo",
+      "Mid-month: Jupiter in Leo, Saturn in Aries, Uranus in Gemini, Neptune in Aries, Pluto in Aquarius",
+      "Retrograde for most of the month: Saturn, Neptune, Pluto"
+     ],
+     "themes": [
+      {
+       "theme": "expression",
+       "score": 3,
+       "why": [
+        "solar eclipse in Leo"
+       ]
+      },
+      {
+       "theme": "change",
+       "score": 3,
+       "why": [
+        "eclipse season"
+       ]
+      }
+     ]
+    },
+    "vedic": {
+     "facts": [
+      "New Moon (Amavasya) in Ashlesha, Karka: embrace and penetrating insight; total eclipse",
+      "Full Moon (Purnima) in Shatabhisha, Kumbha: healing; partial eclipse",
+      "Jupiter exalted in Karka mid-month",
+      "Venus debilitated in Kanya mid-month",
+      "Mid-month: Sun in Karka, Jupiter in Karka, Saturn in Meena, Rahu in Kumbha, Ketu in Simha"
+     ],
+     "themes": [
+      {
+       "theme": "change",
+       "score": 2,
+       "why": [
+        "eclipse (grahana)"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 2,
+       "why": [
+        "New Moon in Ashlesha"
+       ]
+      }
+     ]
+    },
+    "chinese": {
+     "facts": [
+      "Fire Horse year (Yang Fire, Bing Wu)",
+      "Fire Monkey month (Yang Fire, Bing Shen) for most of the month, after the Wood Goat month ends",
+      "Fire: visibility, warmth and expression; Fire meets Fire: more of the same",
+      "The Monkey is neither allied with nor opposed to the year animal",
+      "Qixi (Double Seventh)",
+      "Zhongyuan (Ghost Festival)"
+     ],
+     "themes": [
+      {
+       "theme": "expression",
+       "score": 2.2,
+       "why": [
+        "Fire month"
+       ]
+      }
+     ]
+    },
+    "human-design": {
+     "facts": [
+      "Channel 30-41, Recognition (Solar Plexus to Root): open all month",
+      "Channel 13-33, The Prodigal (G (Identity) to Throat): open 6 days",
+      "Channel 20-57, The Brainwave (Throat to Spleen): open 6 days",
+      "Channel 29-46, Discovery (Sacral to G (Identity)): open 6 days",
+      "Channel 17-62, Acceptance (Ajna to Throat): open 5 days",
+      "Channel 37-40, Community (Solar Plexus to Heart (Ego)): open 3 days",
+      "Channel 39-55, Emoting (Root to Solar Plexus): open 3 days",
+      "Channel 7-31, The Alpha (G (Identity) to Throat): open 1 day",
+      "Mid-month: North Node in Gate 30 (Recognition of Feelings), Jupiter in Gate 33 (Privacy), Saturn in Gate 21 (The Hunter/Huntress), Uranus in Gate 20 (The Now), Neptune in Gate 17 (Opinions), Pluto in Gate 41 (Contraction)"
+     ],
+     "themes": [
+      {
+       "theme": "reflection",
+       "score": 4.2,
+       "why": [
+        "The Prodigal channel (13-33)",
+        "The Brainwave channel (20-57)"
+       ]
+      },
+      {
+       "theme": "beginnings",
+       "score": 3,
+       "why": [
+        "Recognition channel (30-41)"
+       ]
+      }
+     ]
+    },
+    "gene-keys": {
+     "facts": [
+      "Sun’s path: 33 (Forgetting to Mindfulness), 7 (Division to Guidance), 4 (Intolerance to Understanding), 29 (Half-heartedness to Commitment), 59 (Dishonesty to Intimacy), 40 (Exhaustion to Resolve)",
+      "New Moon in Key 4 (Intolerance to Understanding)",
+      "Full Moon in Key 55 (Victimisation to Freedom)",
+      "Jupiter moves into Key 33 (Forgetting to Mindfulness)",
+      "Neptune moves back into Key 25 (Constriction to Acceptance)",
+      "Jupiter moves into Key 7 (Division to Guidance)",
+      "Slow keys mid-month: Jupiter in 33 (Forgetting to Mindfulness), Saturn in 21 (Control to Authority), Uranus in 20 (Superficiality to Self-Assurance), Neptune in 17 (Opinion to Far-sightedness), Pluto in 41 (Fantasy to Anticipation)"
+     ],
+     "themes": [
+      {
+       "theme": "reflection",
+       "score": 5,
+       "why": [
+        "Jupiter into Key 33 (Mindfulness)",
+        "New Moon in Key 4 (Understanding)",
+        "Sun in Key 33 (Mindfulness)"
+       ]
+      },
+      {
+       "theme": "power",
+       "score": 2.8,
+       "why": [
+        "Jupiter into Key 7 (Guidance)",
+        "Sun in Key 7 (Guidance)"
+       ]
+      }
+     ]
+    },
+    "numerology": {
+     "facts": [
+      "Universal month 9: compassion, completion and the bigger picture",
+      "Universal year 1: independence, leadership and starting things",
+      "Worked out as 1 (year) + 8 (month) = 9"
+     ],
+     "themes": [
+      {
+       "theme": "completion",
+       "score": 3,
+       "why": [
+        "universal month 9"
+       ]
+      },
+      {
+       "theme": "care",
+       "score": 2,
+       "why": [
+        "universal month 9"
+       ]
+      }
+     ]
+    }
+   },
+   "shared": [
+    {
+     "theme": "reflection",
+     "voices": 2,
+     "systems": [
+      "vedic",
+      "human-design",
+      "gene-keys"
+     ]
+    },
+    {
+     "theme": "expression",
+     "voices": 2,
+     "systems": [
+      "western",
+      "chinese"
+     ]
+    },
+    {
+     "theme": "change",
+     "voices": 2,
+     "systems": [
+      "western",
+      "vedic"
+     ]
+    }
+   ],
+   "pull": [
+    {
+     "theme": "expression",
+     "systems": [
+      "western",
+      "chinese"
+     ]
+    },
+    {
+     "theme": "reflection",
+     "systems": [
+      "vedic",
+      "human-design",
+      "gene-keys"
+     ]
+    }
+   ]
+  },
+  "2026-09": {
+   "systems": {
+    "western": {
+     "facts": [
+      "New Moon in Virgo",
+      "Full Moon in Aries",
+      "Uranus turns retrograde in Gemini",
+      "Exact: Neptune sextile Pluto",
+      "Venus enters Scorpio",
+      "Mercury enters Libra",
+      "Mars enters Leo",
+      "Mercury enters Scorpio",
+      "Mid-month: Jupiter in Leo, Saturn in Aries, Uranus in Gemini, Neptune in Aries, Pluto in Aquarius",
+      "Retrograde for most of the month: Saturn, Uranus, Neptune, Pluto"
+     ],
+     "themes": [
+      {
+       "theme": "beginnings",
+       "score": 2,
+       "why": [
+        "Full Moon in Aries"
+       ]
+      },
+      {
+       "theme": "foundations",
+       "score": 2,
+       "why": [
+        "New Moon in Virgo"
+       ]
+      }
+     ]
+    },
+    "vedic": {
+     "facts": [
+      "New Moon (Amavasya) in Purva Phalguni, Simha: creation and enjoyment",
+      "Full Moon (Purnima) in Uttara Bhadrapada, Meena: bringing the rain, depth",
+      "Sun in its own sign in Simha mid-month",
+      "Mercury exalted in Kanya mid-month",
+      "Jupiter exalted in Karka mid-month",
+      "Venus in its own sign in Tula mid-month",
+      "Mid-month: Sun in Simha, Jupiter in Karka, Saturn in Meena, Rahu in Kumbha, Ketu in Simha"
+     ],
+     "themes": [
+      {
+       "theme": "expression",
+       "score": 3.5,
+       "why": [
+        "New Moon in Purva Phalguni",
+        "Mercury exalted"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 2,
+       "why": [
+        "Full Moon in Uttara Bhadrapada"
+       ]
+      }
+     ]
+    },
+    "chinese": {
+     "facts": [
+      "Fire Horse year (Yang Fire, Bing Wu)",
+      "Fire Rooster month (Yin Fire, Ding You) for most of the month, after the Fire Monkey month ends",
+      "Fire: visibility, warmth and expression; Fire meets Fire: more of the same",
+      "The Rooster is neither allied with nor opposed to the year animal",
+      "Mid-Autumn Festival"
+     ],
+     "themes": [
+      {
+       "theme": "expression",
+       "score": 2.2,
+       "why": [
+        "Fire month"
+       ]
+      }
+     ]
+    },
+    "human-design": {
+     "facts": [
+      "Channel 30-41, Recognition (Solar Plexus to Root): open all month",
+      "Channel 29-46, Discovery (Sacral to G (Identity)): open 9 days",
+      "Channel 20-57, The Brainwave (Throat to Spleen): open 4 days",
+      "Channel 37-40, Community (Solar Plexus to Heart (Ego)): open 3 days",
+      "Channel 47-64, Abstraction (Ajna to Head): open 2 days",
+      "Mid-month: North Node in Gate 30 (Recognition of Feelings), Jupiter in Gate 7 (The Role of the Self), Saturn in Gate 21 (The Hunter/Huntress), Uranus in Gate 20 (The Now), Neptune in Gate 25 (The Spirit of the Self), Pluto in Gate 41 (Contraction)"
+     ],
+     "themes": [
+      {
+       "theme": "beginnings",
+       "score": 3,
+       "why": [
+        "Recognition channel (30-41)"
+       ]
+      },
+      {
+       "theme": "growth",
+       "score": 2.35,
+       "why": [
+        "Discovery channel (29-46)"
+       ]
+      }
+     ]
+    },
+    "gene-keys": {
+     "facts": [
+      "Sun’s path: 40 (Exhaustion to Resolve), 64 (Confusion to Imagination), 47 (Oppression to Transmutation), 6 (Conflict to Diplomacy), 46 (Seriousness to Delight), 18 (Judgment to Integrity)",
+      "New Moon in Key 47 (Oppression to Transmutation)",
+      "Full Moon in Key 25 (Constriction to Acceptance)",
+      "Jupiter moves into Key 4 (Intolerance to Understanding)",
+      "Slow keys mid-month: Jupiter in 7 (Division to Guidance), Saturn in 21 (Control to Authority), Uranus in 20 (Superficiality to Self-Assurance), Neptune in 25 (Constriction to Acceptance), Pluto in 41 (Fantasy to Anticipation)"
+     ],
+     "themes": [
+      {
+       "theme": "completion",
+       "score": 3.4,
+       "why": [
+        "New Moon in Key 47 (Transmutation)",
+        "Full Moon in Key 25 (Acceptance)",
+        "Sun in Key 47 (Transmutation)"
+       ]
+      }
+     ]
+    },
+    "numerology": {
+     "facts": [
+      "Universal month 1: independence, leadership and starting things",
+      "Universal year 1: independence, leadership and starting things",
+      "Worked out as 1 (year) + 9 (month) = 10, which reduces to 1"
+     ],
+     "themes": [
+      {
+       "theme": "beginnings",
+       "score": 3,
+       "why": [
+        "universal month 1"
+       ]
+      },
+      {
+       "theme": "power",
+       "score": 2,
+       "why": [
+        "universal month 1"
+       ]
+      }
+     ]
+    }
+   },
+   "shared": [
+    {
+     "theme": "beginnings",
+     "voices": 3,
+     "systems": [
+      "western",
+      "human-design",
+      "numerology"
+     ]
+    },
+    {
+     "theme": "expression",
+     "voices": 2,
+     "systems": [
+      "vedic",
+      "chinese"
+     ]
+    }
+   ],
+   "pull": [
+    {
+     "theme": "beginnings",
+     "systems": [
+      "western",
+      "human-design",
+      "numerology"
+     ]
+    },
+    {
+     "theme": "completion",
+     "systems": [
+      "gene-keys"
+     ]
+    }
+   ]
+  },
+  "2026-10": {
+   "systems": {
+    "western": {
+     "facts": [
+      "New Moon in Libra",
+      "Full Moon in Taurus",
+      "Venus turns retrograde in Scorpio",
+      "Pluto turns direct in Aquarius",
+      "Mercury turns retrograde in Scorpio",
+      "Venus moves back into Libra",
+      "Mid-month: Jupiter in Leo, Saturn in Aries, Uranus in Gemini, Neptune in Aries, Pluto in Aquarius",
+      "Retrograde for most of the month: Venus, Saturn, Uranus, Neptune"
+     ],
+     "themes": [
+      {
+       "theme": "relationships",
+       "score": 5,
+       "why": [
+        "Venus turns retrograde",
+        "New Moon in Libra"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 2,
+       "why": [
+        "Mercury turns retrograde"
+       ]
+      }
+     ]
+    },
+    "vedic": {
+     "facts": [
+      "New Moon (Amavasya) in Hasta, Kanya: placing what we seek in our hands",
+      "Full Moon (Purnima) in Ashwini, Mesha: quick healing",
+      "Jupiter enters Simha (Leo)",
+      "Mars debilitated in Karka mid-month",
+      "Jupiter exalted in Karka mid-month",
+      "Venus in its own sign in Tula mid-month",
+      "Mid-month: Sun in Kanya, Jupiter in Karka, Saturn in Meena, Rahu in Kumbha, Ketu in Simha"
+     ],
+     "themes": [
+      {
+       "theme": "growth",
+       "score": 4.5,
+       "why": [
+        "Jupiter enters Simha (Leo)",
+        "Jupiter exalted"
+       ]
+      },
+      {
+       "theme": "beginnings",
+       "score": 2,
+       "why": [
+        "Full Moon in Ashwini"
+       ]
+      }
+     ]
+    },
+    "chinese": {
+     "facts": [
+      "Fire Horse year (Yang Fire, Bing Wu)",
+      "Earth Dog month (Yang Earth, Wu Xu) for most of the month, after the Fire Rooster month ends",
+      "Earth: stability, trust and steady work; the year’s Fire feeds Earth",
+      "The Dog is in the year animal’s group of three allies, which brings support",
+      "Double Ninth Festival"
+     ],
+     "themes": [
+      {
+       "theme": "foundations",
+       "score": 3.7,
+       "why": [
+        "Earth month",
+        "Dog (Earth)"
+       ]
+      },
+      {
+       "theme": "relationships",
+       "score": 2,
+       "why": [
+        "Dog allied with the Horse year"
+       ]
+      }
+     ]
+    },
+    "human-design": {
+     "facts": [
+      "Channel 30-41, Recognition (Solar Plexus to Root): open all month",
+      "Channel 20-57, The Brainwave (Throat to Spleen): open 6 days",
+      "Channel 25-51, Initiation (G (Identity) to Heart (Ego)): open 6 days",
+      "Channel 27-50, Preservation (Sacral to Spleen): open 6 days",
+      "Mid-month: North Node in Gate 30 (Recognition of Feelings), Jupiter in Gate 4 (Formulization), Saturn in Gate 21 (The Hunter/Huntress), Uranus in Gate 20 (The Now), Neptune in Gate 25 (The Spirit of the Self), Pluto in Gate 41 (Contraction)"
+     ],
+     "themes": [
+      {
+       "theme": "beginnings",
+       "score": 5.1,
+       "why": [
+        "Recognition channel (30-41)",
+        "Initiation channel (25-51)"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 2.1,
+       "why": [
+        "The Brainwave channel (20-57)"
+       ]
+      }
+     ]
+    },
+    "gene-keys": {
+     "facts": [
+      "Sun’s path: 18 (Judgment to Integrity), 48 (Inadequacy to Resourcefulness), 57 (Unease to Intuition), 32 (Failure to Preservation), 50 (Corruption to Equilibrium), 28 (Purposelessness to Totality), 44 (Interference to Teamwork)",
+      "New Moon in Key 57 (Unease to Intuition)",
+      "Full Moon in Key 27 (Selfishness to Altruism)",
+      "Saturn moves back into Key 17 (Opinion to Far-sightedness)",
+      "Slow keys mid-month: Jupiter in 4 (Intolerance to Understanding), Saturn in 21 (Control to Authority), Uranus in 20 (Superficiality to Self-Assurance), Neptune in 25 (Constriction to Acceptance), Pluto in 41 (Fantasy to Anticipation)"
+     ],
+     "themes": [
+      {
+       "theme": "foundations",
+       "score": 2.5,
+       "why": [
+        "Sun in Key 32 (Preservation)",
+        "Sun in Key 50 (Equilibrium)",
+        "Sun in Key 18 (Integrity)"
+       ]
+      },
+      {
+       "theme": "reflection",
+       "score": 2.2,
+       "why": [
+        "New Moon in Key 57 (Intuition)",
+        "Sun in Key 57 (Intuition)"
+       ]
+      }
+     ]
+    },
+    "numerology": {
+     "facts": [
+      "Universal month 2: partnership, sensitivity and cooperation",
+      "Universal year 1: independence, leadership and starting things",
+      "Worked out as 1 (year) + 10 (month) = 11, which reduces to 2"
+     ],
+     "themes": [
+      {
+       "theme": "relationships",
+       "score": 3,
+       "why": [
+        "universal month 2"
+       ]
+      },
+      {
+       "theme": "care",
+       "score": 2,
+       "why": [
+        "universal month 2"
+       ]
+      }
+     ]
+    }
+   },
+   "shared": [
+    {
+     "theme": "relationships",
+     "voices": 3,
+     "systems": [
+      "western",
+      "chinese",
+      "numerology"
+     ]
+    },
+    {
+     "theme": "beginnings",
+     "voices": 2,
+     "systems": [
+      "vedic",
+      "human-design"
+     ]
+    },
+    {
+     "theme": "reflection",
+     "voices": 2,
+     "systems": [
+      "western",
+      "human-design",
+      "gene-keys"
+     ]
+    },
+    {
+     "theme": "foundations",
+     "voices": 2,
+     "systems": [
+      "chinese",
+      "gene-keys"
+     ]
+    }
+   ],
+   "pull": null
+  },
+  "2026-11": {
+   "systems": {
+    "western": {
+     "facts": [
+      "New Moon in Scorpio",
+      "Full Moon in Gemini",
+      "Mercury turns direct in Scorpio",
+      "Venus turns direct in Libra",
+      "Exact: Uranus trine Pluto",
+      "Mars enters Virgo",
+      "Mid-month: Jupiter in Leo, Saturn in Aries, Uranus in Gemini, Neptune in Aries, Pluto in Aquarius",
+      "Retrograde for most of the month: Saturn, Uranus, Neptune"
+     ],
+     "themes": [
+      {
+       "theme": "expression",
+       "score": 4,
+       "why": [
+        "Full Moon in Gemini",
+        "Mercury turns direct"
+       ]
+      },
+      {
+       "theme": "completion",
+       "score": 3.2,
+       "why": [
+        "New Moon in Scorpio",
+        "Uranus trine Pluto"
+       ]
+      }
+     ]
+    },
+    "vedic": {
+     "facts": [
+      "New Moon (Amavasya) in Vishakha, Tula: achieving many fruits",
+      "Full Moon (Purnima) in Krittika, Vrishabha: burning and purifying",
+      "Sun debilitated in Tula mid-month",
+      "Venus debilitated in Kanya mid-month",
+      "Mid-month: Sun in Tula, Jupiter in Simha, Saturn in Meena, Rahu in Kumbha, Ketu in Simha"
+     ],
+     "themes": [
+      {
+       "theme": "change",
+       "score": 2,
+       "why": [
+        "Full Moon in Krittika"
+       ]
+      },
+      {
+       "theme": "power",
+       "score": 2,
+       "why": [
+        "New Moon in Vishakha"
+       ]
+      }
+     ]
+    },
+    "chinese": {
+     "facts": [
+      "Fire Horse year (Yang Fire, Bing Wu)",
+      "Earth Pig month (Yin Earth, Ji Hai) for most of the month, after the Earth Dog month ends",
+      "Earth: stability, trust and steady work; the year’s Fire feeds Earth",
+      "The Pig is neither allied with nor opposed to the year animal"
+     ],
+     "themes": [
+      {
+       "theme": "foundations",
+       "score": 2.2,
+       "why": [
+        "Earth month"
+       ]
+      }
+     ]
+    },
+    "human-design": {
+     "facts": [
+      "Channel 30-41, Recognition (Solar Plexus to Root): open 24 days",
+      "Channel 20-34, Charisma (Throat to Sacral): open 6 days",
+      "Channel 23-43, Structuring (Throat to Ajna): open 6 days",
+      "Mid-month: North Node in Gate 30 (Recognition of Feelings), Jupiter in Gate 29 (Perseverance), Saturn in Gate 17 (Opinions), Uranus in Gate 20 (The Now), Neptune in Gate 25 (The Spirit of the Self), Pluto in Gate 41 (Contraction)"
+     ],
+     "themes": [
+      {
+       "theme": "beginnings",
+       "score": 3,
+       "why": [
+        "Recognition channel (30-41)"
+       ]
+      },
+      {
+       "theme": "change",
+       "score": 2.1,
+       "why": [
+        "Structuring channel (23-43)"
+       ]
+      }
+     ]
+    },
+    "gene-keys": {
+     "facts": [
+      "Sun’s path: 44 (Interference to Teamwork), 1 (Entropy to Freshness), 43 (Deafness to Insight), 14 (Compromise to Competence), 34 (Force to Strength), 9 (Inertia to Determination)",
+      "New Moon in Key 1 (Entropy to Freshness)",
+      "Full Moon in Key 20 (Superficiality to Self-Assurance)",
+      "Jupiter moves into Key 29 (Half-heartedness to Commitment)",
+      "Slow keys mid-month: Jupiter in 29 (Half-heartedness to Commitment), Saturn in 17 (Opinion to Far-sightedness), Uranus in 20 (Superficiality to Self-Assurance), Neptune in 25 (Constriction to Acceptance), Pluto in 41 (Fantasy to Anticipation)"
+     ],
+     "themes": [
+      {
+       "theme": "foundations",
+       "score": 2.3,
+       "why": [
+        "Jupiter into Key 29 (Commitment)",
+        "Sun in Key 9 (Determination)"
+       ]
+      },
+      {
+       "theme": "expression",
+       "score": 2.2,
+       "why": [
+        "New Moon in Key 1 (Freshness)",
+        "Sun in Key 1 (Freshness)"
+       ]
+      }
+     ]
+    },
+    "numerology": {
+     "facts": [
+      "Universal month 3: expression, creativity and joy",
+      "Universal year 1: independence, leadership and starting things",
+      "Worked out as 1 (year) + 11 (month) = 12, which reduces to 3"
+     ],
+     "themes": [
+      {
+       "theme": "expression",
+       "score": 3,
+       "why": [
+        "universal month 3"
+       ]
+      },
+      {
+       "theme": "growth",
+       "score": 2,
+       "why": [
+        "universal month 3"
+       ]
+      }
+     ]
+    }
+   },
+   "shared": [
+    {
+     "theme": "expression",
+     "voices": 3,
+     "systems": [
+      "western",
+      "gene-keys",
+      "numerology"
+     ]
+    },
+    {
+     "theme": "foundations",
+     "voices": 2,
+     "systems": [
+      "chinese",
+      "gene-keys"
+     ]
+    },
+    {
+     "theme": "change",
+     "voices": 2,
+     "systems": [
+      "vedic",
+      "human-design"
+     ]
+    }
+   ],
+   "pull": [
+    {
+     "theme": "change",
+     "systems": [
+      "vedic",
+      "human-design"
+     ]
+    },
+    {
+     "theme": "foundations",
+     "systems": [
+      "chinese",
+      "gene-keys"
+     ]
+    }
+   ]
+  },
+  "2026-12": {
+   "systems": {
+    "western": {
+     "facts": [
+      "New Moon in Sagittarius",
+      "Full Moon in Cancer",
+      "Saturn turns direct in Aries",
+      "Neptune turns direct in Aries",
+      "Jupiter turns retrograde in Leo",
+      "Venus enters Scorpio",
+      "Mercury enters Sagittarius",
+      "Mercury enters Capricorn",
+      "Mid-month: Jupiter in Leo, Saturn in Aries, Uranus in Gemini, Neptune in Aries, Pluto in Aquarius",
+      "Retrograde for most of the month: Jupiter, Uranus"
+     ],
+     "themes": [
+      {
+       "theme": "growth",
+       "score": 3.5,
+       "why": [
+        "New Moon in Sagittarius",
+        "Jupiter turns retrograde"
+       ]
+      },
+      {
+       "theme": "care",
+       "score": 2,
+       "why": [
+        "Full Moon in Cancer"
+       ]
+      }
+     ]
+    },
+    "vedic": {
+     "facts": [
+      "New Moon (Amavasya) in Jyeshtha, Vrishchika: rising and conquering",
+      "Full Moon (Purnima) in Ardra, Mithuna: effort that breaks through",
+      "Rahu enters Makara, Ketu Karka",
+      "Venus in its own sign in Tula mid-month",
+      "Mid-month: Sun in Dhanu, Jupiter in Simha, Saturn in Meena, Rahu in Makara, Ketu in Karka"
+     ],
+     "themes": [
+      {
+       "theme": "change",
+       "score": 5,
+       "why": [
+        "Rahu enters Makara, Ketu Karka",
+        "Full Moon in Ardra"
+       ]
+      },
+      {
+       "theme": "power",
+       "score": 2,
+       "why": [
+        "New Moon in Jyeshtha"
+       ]
+      }
+     ]
+    },
+    "chinese": {
+     "facts": [
+      "Fire Horse year (Yang Fire, Bing Wu)",
+      "Metal Rat month (Yang Metal, Geng Zi) for most of the month, after the Earth Pig month ends",
+      "Metal: clarity, cutting back and completion; the year’s Fire holds Metal in check",
+      "The Rat is the direct opposite of the year animal: a clash, which stirs things up"
+     ],
+     "themes": [
+      {
+       "theme": "change",
+       "score": 3,
+       "why": [
+        "Rat clashes with the Horse year"
+       ]
+      },
+      {
+       "theme": "completion",
+       "score": 2.2,
+       "why": [
+        "Metal month"
+       ]
+      }
+     ]
+    },
+    "human-design": {
+     "facts": [
+      "Channel 10-20, Awakening (G (Identity) to Throat): open 8 days",
+      "Channel 20-34, Charisma (Throat to Sacral): open 4 days",
+      "Channel 26-44, Surrender (Heart (Ego) to Spleen): open 4 days",
+      "Mid-month: North Node in Gate 49 (Principles), Jupiter in Gate 29 (Perseverance), Saturn in Gate 17 (Opinions), Uranus in Gate 20 (The Now), Neptune in Gate 25 (The Spirit of the Self), Pluto in Gate 41 (Contraction)"
+     ],
+     "themes": [
+      {
+       "theme": "power",
+       "score": 3.87,
+       "why": [
+        "Charisma channel (20-34)",
+        "Surrender channel (26-44)"
+       ]
+      },
+      {
+       "theme": "expression",
+       "score": 2.27,
+       "why": [
+        "Awakening channel (10-20)"
+       ]
+      }
+     ]
+    },
+    "gene-keys": {
+     "facts": [
+      "Sun’s path: 9 (Inertia to Determination), 5 (Impatience to Patience), 26 (Pride to Artfulness), 11 (Obscurity to Idealism), 10 (Self-Obsession to Naturalness), 58 (Dissatisfaction to Vitality), 38 (Struggle to Perseverance)",
+      "New Moon in Key 5 (Impatience to Patience)",
+      "Full Moon in Key 15 (Dullness to Magnetism)",
+      "Slow keys mid-month: Jupiter in 29 (Half-heartedness to Commitment), Saturn in 17 (Opinion to Far-sightedness), Uranus in 20 (Superficiality to Self-Assurance), Neptune in 25 (Constriction to Acceptance), Pluto in 41 (Fantasy to Anticipation)"
+     ],
+     "themes": [
+      {
+       "theme": "foundations",
+       "score": 3.2,
+       "why": [
+        "New Moon in Key 5 (Patience)",
+        "Sun in Key 5 (Patience)",
+        "Sun in Key 9 (Determination)"
+       ]
+      },
+      {
+       "theme": "growth",
+       "score": 2,
+       "why": [
+        "Sun in Key 11 (Idealism)",
+        "Sun in Key 58 (Vitality)"
+       ]
+      }
+     ]
+    },
+    "numerology": {
+     "facts": [
+      "Universal month 4: structure, steady work and solid foundations",
+      "Universal year 1: independence, leadership and starting things",
+      "Worked out as 1 (year) + 12 (month) = 13, which reduces to 4"
+     ],
+     "themes": [
+      {
+       "theme": "foundations",
+       "score": 3,
+       "why": [
+        "universal month 4"
+       ]
+      }
+     ]
+    }
+   },
+   "shared": [
+    {
+     "theme": "change",
+     "voices": 2,
+     "systems": [
+      "vedic",
+      "chinese"
+     ]
+    },
+    {
+     "theme": "foundations",
+     "voices": 2,
+     "systems": [
+      "gene-keys",
+      "numerology"
+     ]
+    },
+    {
+     "theme": "power",
+     "voices": 2,
+     "systems": [
+      "vedic",
+      "human-design"
+     ]
+    },
+    {
+     "theme": "growth",
+     "voices": 2,
+     "systems": [
+      "western",
+      "gene-keys"
+     ]
+    }
+   ],
+   "pull": [
+    {
+     "theme": "change",
+     "systems": [
+      "vedic",
+      "chinese"
+     ]
+    },
+    {
+     "theme": "foundations",
+     "systems": [
+      "gene-keys",
+      "numerology"
+     ]
+    }
+   ]
+  }
+ }
+}
