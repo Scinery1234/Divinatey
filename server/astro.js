@@ -355,9 +355,9 @@ export function partnerChatContext(parsed, history) {
   return { voice: you.voice, system: you.system, title: out.title, about, kind: parsed.kind, you: you.facts, other: other && other.facts, pairing: out.facts, days, today: you.today };
 }
 
-// Birth details that are kept: coordinates rounded to about 1 km (the chart doesn't
-// change), and never a place name; the timezone labels them instead.
-export const keptPlace = inp => "lat" in inp ? { lat: Math.round(inp.lat * 100) / 100, lon: Math.round(inp.lon * 100) / 100 } : {};
+// What's kept of a birth place, the same as for a saved chart (server/index.js):
+// coordinates rounded to about 1 km, and never the place name.
+const keptPlace = inp => "lat" in inp ? { lat: Math.round(inp.lat * 100) / 100, lon: Math.round(inp.lon * 100) / 100 } : {};
 
 // Who a chart chat is about, for keeping it with a paid account: a stable key
 // from the recalculated inputs, a title, and what's needed to reopen it.

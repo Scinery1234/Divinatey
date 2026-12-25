@@ -11,7 +11,7 @@ import { freeChartLimit } from "./free-limit.js";
 import { createStore, SLOTS, isMissingSchema } from "./store.js";
 import { createBilling, BillingError, BUNDLE_CREDITS } from "./billing.js";
 import { securityHeaders } from "./headers.js";
-import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, chatIdentity, keptPlace } from "./astro.js";
+import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, chatIdentity } from "./astro.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, "..", "dist");
@@ -583,8 +583,10 @@ app.put("/api/charts/:slot", accountLimit, identify, requireUser, async (req, re
     if (err instanceof ChartInputError) return res.status(400).json({ error: err.message });
     return sendError(res, err);
   }
-  // Kept to what the chart needs.
-  const birth = { date: inp.date, time: inp.time, tz: inp.tz, ...keptPlace(inp) };
+  // Kept to what the chart needs: coordinates rounded to about 1 km (the chart
+  // doesn't change), and no place name; the timezone labels it instead.
+  const birth = { date: inp.date, time: inp.time, tz: inp.tz };
+  if ("lat" in inp) { birth.lat = Math.round(inp.lat * 100) / 100; birth.lon = Math.round(inp.lon * 100) / 100; }
   if (inp.birthName) birth.birthName = inp.birthName;
   try {
     await store.saveChart(req.user.id, slot, { system: inp.system, name: inp.name, birth });
