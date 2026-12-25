@@ -25,7 +25,7 @@ async function ask(opts) {
   return askOnce(opts);
 }
 
-async function askOnce({ system, messages, schema, quick }) {
+async function askOnce({ system, messages, schema, quick, onUsage }) {
   const effort = quick ? {} : { effort: EFFORT };
   const res = await client.beta.messages.create({
     model: quick ? QUICK_MODEL : MODEL,
@@ -38,6 +38,7 @@ async function askOnce({ system, messages, schema, quick }) {
     system,
     messages,
   });
+  if (onUsage && res.usage) onUsage(res.usage);
   if (res.stop_reason === "refusal") throw new OracleRefusal("declined");
   const text = res.content.filter(b => b.type === "text").map(b => b.text).join("");
   return schema ? JSON.parse(text) : text.trim();
@@ -51,10 +52,10 @@ const obj = (props) => ({
 });
 const str = { type: "string" };
 
-// Structured writing for scripts (see scripts/forecast/write.mjs): props are the
-// text fields wanted back.
-export const writeFields = (system, content, fields) =>
-  ask({ system, schema: obj(Object.fromEntries(fields.map(f => [f, str]))), messages: [{ role: "user", content }] });
+// Structured writing for the forecasts (see forecast-text.js): fields are the text
+// fields wanted back. onUsage gets each call's token counts.
+export const writeFields = (system, content, fields, onUsage) =>
+  ask({ system, schema: obj(Object.fromEntries(fields.map(f => [f, str]))), messages: [{ role: "user", content }], onUsage });
 
 const ICHING_SCHEMA = obj({ primary: str, lines: str, resulting: str });
 const TAROT_SCHEMA = obj({ cards: { type: "array", items: obj({ pos: str, card: str, insight: str }) } });

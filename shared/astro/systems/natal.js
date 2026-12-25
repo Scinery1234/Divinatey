@@ -356,6 +356,146 @@ const month={
   }
 };
 
+// ─── One person's year ──────────────────────────────────────────────────────
+// The slow planets' exact contacts with the birth chart, the houses Jupiter and
+// Saturn cross, eclipses close to key points, the progressed Moon, and the
+// profected house (which moves on one house each birthday).
+// Not known birth time: nothing that needs the Ascendant or houses is used.
+const POINT_THEME={Sun:'expression',Moon:'care',Mercury:'expression',Venus:'relationships',Mars:'power',ASC:'beginnings',MC:'power'};
+const HOUSE_THEME=[,'beginnings','power','expression','care','expression','foundations','relationships','completion','growth','power','relationships','reflection'];
+const HOUSE_AREA=[,'you and how you come across','money and what you value','talk, learning and your local world','home and family','creativity, play and romance','work, health and routines',
+  'partnership','shared resources and deep change','travel, study and beliefs','career and public life','friends and groups','rest and solitude'];
+const TRAD_RULER=['Mars','Venus','Mercury','the Moon','the Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
+const TOUCH={0:'meets',180:'opposes',90:'squares',120:'trines'};
+const PLANET_WEIGHT={Jupiter:2,Saturn:3,Uranus:3,Neptune:2.5,Pluto:3};
+const POINT_WEIGHT={Sun:1.2,Moon:1.2,ASC:1.1,MC:1.1,Mercury:.7,Venus:.8,Mars:.8};
+const ANGLE_WEIGHT={0:1.2,180:1,90:1,120:.5};
+const pointName=k=>'natal '+NAME[k];
+// A slow planet back at, or opposite or square, its own birth position.
+const OWN_CYCLE={
+  'Jupiter-0':['Jupiter return','Your Jupiter return: Jupiter is back where it was at your birth, the start of a new twelve-year round','growth',4],
+  'Saturn-0':['Saturn return','Your Saturn return: Saturn is back where it was at your birth, which happens about every 29 years','foundations',6],
+  'Saturn-180':['Saturn opposite its birth place','Saturn opposite its birth position, the halfway point of its 29-year round','foundations',4],
+  'Saturn-90':['Saturn square its birth place','Saturn square its birth position, a quarter turn of its 29-year round','foundations',2.5],
+  'Uranus-0':['Uranus return','Your Uranus return: Uranus is back where it was at your birth, around age 84','change',6],
+  'Uranus-180':['Uranus opposition','Your Uranus opposition: Uranus is opposite its birth position, which happens around age 42','change',5],
+  'Uranus-90':['Uranus square','Uranus square its birth position, a quarter turn of its 84-year round','change',3.5],
+  'Neptune-90':['Neptune square','Neptune square its birth position, which happens around age 41','reflection',3.5],
+  'Neptune-180':['Neptune opposition','Neptune opposite its birth position, around age 82','reflection',3.5],
+  'Pluto-90':['Pluto square','Pluto square its birth position, a once-in-a-lifetime contact','completion',4],
+};
+// When a planet comes to an angle from a birth position: each exact time or, if it
+// stops within a degree without reaching it, the closest day.
+function contacts(sky,body,lon,ang){
+  const out=[];
+  for(const t of ang%180?[lon+ang,lon-ang]:[lon+ang]){
+    let best=null,hit=false;
+    const L=sky.lon[body],d=i=>sdiff(L[i],t);
+    for(let i=0;i<sky.days;i++){
+      const u=d(i),v=d(i+1);
+      if(Math.abs(u)<5&&(u<0)!==(v<0)){hit=true;out.push({at:skyDay(sky,i+u/(u-v))});}
+      if(!best||Math.abs(u)<best.o)best={o:Math.abs(u),i};
+    }
+    // The edges of the year don't count as stopping: it's still moving there.
+    if(!hit&&best.o<=1&&best.i>0&&best.i<sky.days-1)out.push({at:skyDay(sky,best.i),near:true});
+  }
+  return out.sort((a,b)=>a.at-b.at);
+}
+function person(c,{sky,timed,born}){
+  const y=sky.year,S=themeSheet(),months=Array.from({length:12},themeSheet),facts=[],events=[];
+  const points=['Sun','Moon','Mercury','Venus','Mars',...(timed?['ASC','MC']:[])];
+  const monthOf=t=>months[new Date(t).getUTCMonth()];
+  facts.push(...['Sun','Moon',...(timed?['ASC']:[])].map(k=>({k:'natal-'+k,text:'Your '+pointName(k)+' is in '+signName(c.P[k].lon)})));
+
+  // Contacts with the birth chart, strongest first.
+  const touches=[];
+  SLOW.forEach(b=>{
+    points.forEach(k=>Object.keys(TOUCH).map(Number).forEach(ang=>{
+      const at=contacts(sky,b,c.P[k].lon,ang);if(!at.length)return;
+      touches.push({b,k,ang,at,w:PLANET_WEIGHT[b]*POINT_WEIGHT[k]*ANGLE_WEIGHT[ang],theme:SLOW_THEME[b],also:POINT_THEME[k],
+        text:`${b} ${TOUCH[ang]} your ${pointName(k)} in ${signName(c.P[k].lon)}`,title:`${b} ${TOUCH[ang]} your ${pointName(k)}`,why:`${b} ${TOUCH[ang]} your ${NAME[k]}`});
+    }));
+    [0,90,180].filter(ang=>OWN_CYCLE[b+'-'+ang]).forEach(ang=>{
+      const at=contacts(sky,b,c.P[b].lon,ang),own=OWN_CYCLE[b+'-'+ang];if(!at.length)return;
+      touches.push({b,k:b,ang,at,w:own[3],theme:own[2],also:null,text:own[1],title:/place$/.test(own[0])?own[0]:'Your '+own[0],why:own[0]});
+    });
+  });
+  // A planet's second and third contacts say less than its first, so a year isn't
+  // called "growth" just because Jupiter covers a lot of ground.
+  touches.sort((p,q)=>q.w-p.w);
+  const nth={};
+  touches.forEach((t,n)=>{
+    const near=t.at.every(x=>x.near),w=t.w*(near?.7:1),i=nth[t.b]=(nth[t.b]||0)+1;
+    if(n<9)facts.push({k:'touch-'+t.b+t.k+t.ang,text:t.text,at:t.at.map(x=>x.at),pre:near?'closest':'exact'});
+    S.add(t.theme,w*.7*.5**(i-1),t.why);
+    if(t.also)S.add(t.also,w*.5,t.why);
+    t.at.forEach((x,i)=>{
+      monthOf(x.at).add(t.theme,Math.min(3,w*.7),t.why);
+      if(t.also)monthOf(x.at).add(t.also,Math.min(2,w*.45),t.why);
+      if(t.ang!==120)events.push({k:'touch-'+t.b+t.k+t.ang+'-'+i,at:x.at,title:t.title,w:w*(i?.6:1),theme:t.theme});
+    });
+  });
+
+  if(timed){
+    ['Jupiter','Saturn'].forEach(b=>{
+      const path=stays(sky,b,lon=>houseOf(lon,c.cusps),25);
+      facts.push({k:'house-'+b,text:`${b} moves through ${pathWords(path,h=>`your ${NTH[h]} house`,h=>HOUSE_AREA[h],s=>skyDay(sky,s.from))}`});
+      path.forEach((s,i)=>{
+        S.add(HOUSE_THEME[s.v],(b==='Jupiter'?2.4:2)*s.days/365+(i?.6:0),b+' in your '+NTH[s.v]+' house');
+        if(i){monthOf(skyDay(sky,s.from)).add(HOUSE_THEME[s.v],2,b+' enters your '+NTH[s.v]+' house');
+          events.push({k:'house-'+b+s.v,at:skyDay(sky,s.from),title:`${b} enters your ${NTH[s.v]} house`,w:b==='Jupiter'?2.6:2.8,theme:HOUSE_THEME[s.v]});}
+      });
+    });
+    // Profections: one whole-sign house from the Ascendant each birthday.
+    const age=y-born.y,rise=signIdx(c.asc),turn=n=>({h:mod12(n)+1,sign:SIGNS[(rise+mod12(n))%12],ruler:TRAD_RULER[(rise+mod12(n))%12]});
+    const was=turn(age-1),now=turn(age),share=1-dayOfYear(y,born)/365;
+    facts.push({k:'profection',text:`By profection (one house each birthday), the year's focus until your birthday is your ${NTH[was.h]} house (${HOUSE_AREA[was.h]}); from your birthday it is your ${NTH[now.h]} house (${HOUSE_AREA[now.h]}), in ${now.sign}, so ${now.ruler} is your planet of the year`});
+    S.add(HOUSE_THEME[was.h],3*(1-share),`your ${NTH[was.h]}-house year, until your birthday`);
+    S.add(HOUSE_THEME[now.h],3*share+.5,`your ${NTH[now.h]}-house year, from your birthday`);
+  }
+  events.push({k:'birthday',day:birthdayIn(y,born),title:'Your birthday',w:0});
+  monthOf(Date.parse(birthdayIn(y,born))).add('beginnings',2,'your birthday month');
+
+  // Eclipses within 3° of the Sun, Moon or an angle (or straight across from it).
+  sky.moons.filter(e=>e.eclipse&&e.eclipse!=='penumbral').forEach(e=>{
+    const kind=(e.full?'lunar':'solar')+' eclipse',where=timed?houseOf(e.lon,c.cusps):0;
+    const near=points.filter(k=>k in{Sun:1,Moon:1,ASC:1,MC:1}&&Math.min(arcD(c.P[k].lon,e.lon),arcD(c.P[k].lon,e.lon+180))<=3);
+    if(where)facts.push({k:'eclipse-house-'+e.at,text:`${e.eclipse==='annular'?'An':'A'} ${e.eclipse} ${kind} in ${signName(e.lon)} falls in your ${NTH[where]} house (${HOUSE_AREA[where]})`,at:[e.at]});
+    near.forEach(k=>{
+      const how=arcD(c.P[k].lon,e.lon)<=3?'close to':'opposite';
+      facts.push({k:'eclipse-'+k+e.at,text:`The ${kind} in ${signName(e.lon)} falls ${how} your ${pointName(k)}`,at:[e.at]});
+      S.add('change',2.4,kind+' '+how+' your '+NAME[k]);S.add(POINT_THEME[k],1.4,kind+' '+how+' your '+NAME[k]);
+      monthOf(e.at).add('change',2.6,kind+' '+how+' your '+NAME[k]);
+      events.push({k:'eclipse-'+k+e.at,at:e.at,title:`${kind[0].toUpperCase()+kind.slice(1)} ${how} your ${pointName(k)}`,w:4,theme:'change'});
+    });
+    if(where){S.add(HOUSE_THEME[where],.8,kind+' in your '+NTH[where]+' house');monthOf(e.at).add(HOUSE_THEME[where],1.5,kind+' in your '+NTH[where]+' house');}
+  });
+
+  // Secondary progressed Moon: about two and a half years in each sign.
+  const moonAt=t=>tropLon('Moon',new Date(+c.d+(t-+c.d)/365.2422)),end=skyDay(sky,sky.days),from=signIdx(moonAt(sky.start)),to=signIdx(moonAt(end));
+  if(from===to){facts.push({k:'progressed',text:`Your progressed Moon stays in ${SIGNS[from]} all year`});S.add(SIGN_THEME[from],1.2,'progressed Moon in '+SIGNS[from]);}
+  else{
+    const at=+crossing(t=>sdiff(moonAt(t),to*30),sky.start,end);
+    facts.push({k:'progressed',text:`Your progressed Moon moves from ${SIGNS[from]} into ${SIGNS[to]}, which happens about every two and a half years`,at:[at]});
+    S.add(SIGN_THEME[to],2.6,'progressed Moon enters '+SIGNS[to]);
+    monthOf(at).add(SIGN_THEME[to],2.4,'progressed Moon enters '+SIGNS[to]);
+    events.push({k:'progressed',at,title:'Your progressed Moon enters '+SIGNS[to],w:3,theme:SIGN_THEME[to]});
+  }
+
+  // Month by month: where the Sun and the New Moons fall in the chart.
+  const sunMeets=k=>contacts(sky,'Sun',c.P[k].lon,0).filter(x=>!x.near);
+  Object.entries({Mercury:'expression',Venus:'relationships',Mars:'power',Jupiter:'growth',Saturn:'foundations',Moon:'care'}).forEach(([k,theme])=>
+    sunMeets(k).forEach(x=>monthOf(x.at).add(theme,1.6,'the Sun meets your '+NAME[k])));
+  if(timed)months.forEach((M,m)=>{
+    const h=houseOf(sky.lon.Sun[midIndex(sky,m)],c.cusps);
+    M.add(HOUSE_THEME[h],1.8,'the Sun in your '+NTH[h]+' house');
+  });
+  if(timed)sky.moons.filter(e=>!e.eclipse).forEach(e=>{const h=houseOf(e.lon,c.cusps);monthOf(e.at).add(HOUSE_THEME[h],e.full?.7:1,(e.full?'Full':'New')+' Moon in your '+NTH[h]+' house');});
+  return{facts,sheet:S,months,events};
+}
+
+month.personal=(charts,ctx)=>personalYear(person,charts,ctx);
+
 window.SYSTEM={
   id:'natal',pageTitle:'Natal Astrology Chart',title:'Natal Chart',noun:'Chart',
   formTitle:'Natal Astrology Chart',formSub:'Tropical zodiac · Placidus houses · aspects, patterns and transits.',

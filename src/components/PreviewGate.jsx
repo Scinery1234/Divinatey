@@ -58,7 +58,7 @@ const LABELS = {
   visitor: "Devices that used the preview", unlock: "Password entered", unlock_failed: "Wrong password",
   draw: "Cards drawn", interpret: "Readings", chat: "Oracle chat messages", chart: "Charts opened", "chart-explain": "Chart explanations",
   "chart-reading": "Chart reading sections", "chart-chat": "Chart chat messages", partner: "Partner charts",
-  "partner-reading": "Partner readings",
+  "partner-reading": "Partner readings", "personal-forecast": "Personal years opened", "personal-forecast/write": "Personal years written",
 };
 
 function UsageScreen() {

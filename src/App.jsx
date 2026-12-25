@@ -17,7 +17,10 @@ import { loadSession, saveSession } from "./session.js";
 // The forecast is a test page: reachable at /forecast, linked from nowhere.
 // Loaded only when opened, since most visitors never see it.
 const Forecast = lazy(() => import("./components/Forecast.jsx").catch(() => ({ default: () => <p role="alert" style={{textAlign:"center",color:T.muted,padding:40}}>This page couldn't load. Please refresh and try again.</p> })));
+const PersonalForecast = lazy(() => import("./components/PersonalForecast.jsx").catch(() => ({ default: () => <p role="alert" style={{textAlign:"center",color:T.muted,padding:40}}>This page couldn't load. Please refresh and try again.</p> })));
 const isForecast = p => /^forecast(\/|$)/.test(p || "");
+// One person's year: in the password-locked preview only, for now.
+const isOwnYear = p => PREVIEW && p === "forecast/you";
 
 const now = () => new Date().toLocaleTimeString("en-AU",{hour:"2-digit",minute:"2-digit"});
 const hexChar = n => n ? String.fromCodePoint(0x4DC0+n-1) : "?";
@@ -286,7 +289,7 @@ export default function App() {
         <div style={{maxWidth:chart==="account"?560:isForecast(chart)?720:980,margin:"0 auto",padding:"14px 14px 24px"}}>
           {!isForecast(chart) && <ChartNav current={chart} onNav={goChart}/>}
           {isForecast(chart)
-            ? <Suspense fallback={<p role="status" style={{textAlign:"center",color:T.muted,padding:40}}>Loading…</p>}><Forecast path={chart} onNav={goChart}/></Suspense>
+            ? <Suspense fallback={<p role="status" style={{textAlign:"center",color:T.muted,padding:40}}>Loading…</p>}>{isOwnYear(chart) ? <PersonalForecast auth={auth} onNav={goChart}/> : <Forecast path={chart} onNav={goChart}/>}</Suspense>
             : chart === "account"
             ? <AccountScreen auth={auth} onOpenChart={openSaved} onOpenReading={openPast} onOpenChat={openChat} initialMode={authMode}/>
             : <ChartScreen system={chart} meta={systems} auth={auth} canChat={paying} onAccount={function(){goChart("account");}} onCrisis={function(){setCrisis(true);}} prefill={prefill} onPrefillUsed={function(){setPrefill(null);}} onOpenSaved={openSaved} onSignIn={signUp} aiReading={paying} onUpgrade={function(){goAccount();}}/>}

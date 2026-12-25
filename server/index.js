@@ -12,6 +12,8 @@ import { createStore, SLOTS, isMissingSchema } from "./store.js";
 import { createBilling, BillingError, BUNDLE_CREDITS } from "./billing.js";
 import { securityHeaders } from "./headers.js";
 import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, chatIdentity } from "./astro.js";
+import { freePart, parsePersonInput, personalFacts } from "./personal-forecast.js";
+import { finished, progress, startWriting, writingById } from "./personal-text.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, "..", "dist");
@@ -733,6 +735,27 @@ app.post("/api/partner", chartLimit, premiumAccess, (req, res) => {
 app.post("/api/partner-reading", explainLimit, partnerReadingAccess, (req, res) => {
   const r = partnerFrom(req, res);
   if (r) respondWithText(res, () => r.out.prompt);
+});
+
+// ── One person's year ────────────────────────────────────────────────────────
+// Preview only for now. The free part is calculated; the full year is written by
+// Claude in the background, and the page asks after it. It will be a one-off $3
+// per person and year, with no credits involved.
+const yearLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 40 });
+const yearWriteLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: Number(process.env.PERSONAL_FORECASTS_PER_10MIN) || 8 });
+const previewOnly = (req, res, next) => req.preview ? next() : res.status(404).json({ error: "not found" });
+const personRoute = fn => (req, res) => {
+  try { res.json(fn(parsePersonInput(req.body))); }
+  catch (err) { err instanceof ChartInputError ? res.status(400).json({ error: err.message }) : sendError(res, err); }
+};
+app.post("/api/personal-forecast", previewOnly, yearLimit, personRoute(p => freePart(personalFacts(p))));
+app.post("/api/personal-forecast/write", previewOnly, yearWriteLimit, personRoute(p => progress(startWriting(p))));
+app.get("/api/personal-forecast/write/:id", previewOnly, (req, res) => {
+  const job = writingById(String(req.params.id));
+  if (!job) return res.status(404).json({ error: "not_found" });
+  if (job.status === "failed") return sendError(res, job.error);
+  res.set("Cache-Control", "no-store");
+  res.json(job.status === "ready" ? finished(job) : progress(job));
 });
 
 // ── Billing ──────────────────────────────────────────────────────────────────

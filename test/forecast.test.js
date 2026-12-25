@@ -9,7 +9,7 @@ import http from "node:http";
 import { spawn } from "node:child_process";
 import { load } from "../scripts/astro/load.mjs";
 import { SYSTEMS, VOICES, compare } from "../scripts/forecast/compute.mjs";
-import { checkMonth, checkSystem, checkYear } from "../scripts/forecast/check.mjs";
+import { checkMonth, checkSystem, checkYear } from "../shared/forecast/check.js";
 import { AREAS, THEME_LABELS, areaMonths, themeStrip } from "../shared/forecast/systems.js";
 
 const YEARS = [2026, 2027];

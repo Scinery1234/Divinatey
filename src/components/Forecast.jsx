@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { T, SCRIPT } from "../theme.js";
+import { PREVIEW } from "../preview.js";
 import { MONTH_SYSTEMS, VOICES, THEME_LABELS, AREAS, themeStrip, areaMonths } from "../../shared/forecast/systems.js";
 
 // The forecast: a page for the year, with its months underneath. The same for
@@ -8,13 +9,13 @@ import { MONTH_SYSTEMS, VOICES, THEME_LABELS, AREAS, themeStrip, areaMonths } fr
 // See scripts/forecast. Unlisted while it's being tested.
 const FILES = import.meta.glob("../../shared/forecast/*.json", { import: "default" });
 const file = (year, kind) => FILES[`../../shared/forecast/${year}.${kind}.json`];
-const YEARS = [...new Set(Object.keys(FILES).map(f => f.match(/(\d{4})\.\w+\.json$/)[1]))].filter(y => file(y, "facts") && file(y, "text")).sort();
-const pad = n => String(n).padStart(2, "0");
+export const YEARS = [...new Set(Object.keys(FILES).map(f => f.match(/(\d{4})\.\w+\.json$/)[1]))].filter(y => file(y, "facts") && file(y, "text")).sort();
+export const pad = n => String(n).padStart(2, "0");
 const MONTHS = YEARS.flatMap(y => Array.from({ length: 12 }, (_, i) => y + "-" + pad(i + 1)));
 
 const nameOf = (key, opts) => new Date(+key.slice(0, 4), +key.slice(5) - 1, 1).toLocaleDateString("en-AU", opts);
 const monthName = key => nameOf(key, { month: "long", year: "numeric" });
-const justMonth = key => nameOf(key, { month: "long" });
+export const justMonth = key => nameOf(key, { month: "long" });
 const keyOf = d => d.getFullYear() + "-" + pad(d.getMonth() + 1);
 const pathOf = key => "forecast/" + key.replace("-", "/");
 // /forecast, /forecast/2027 or /forecast/2027/03 → {year, month}. With no year:
@@ -27,13 +28,13 @@ const parsePath = path => {
 };
 // Festivals are calendar days; everything else is an instant, shown on the visitor's own date.
 const localDate = e => e.day ? new Date(+e.day.slice(0, 4), +e.day.slice(5, 7) - 1, +e.day.slice(8)) : new Date(e.at);
-const system = id => MONTH_SYSTEMS.find(s => s.id === id);
+export const system = id => MONTH_SYSTEMS.find(s => s.id === id);
 const list = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 
-const card = { background: T.surface, border: "1px solid " + T.border, borderRadius: 16, padding: "18px 18px 16px", margin: "14px 0 0" };
-const h2 = { fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", color: T.purple, margin: "0 0 12px" };
-const body = { fontSize: 15, lineHeight: 1.75, color: T.text, margin: 0 };
-const small = { fontSize: 12.5, lineHeight: 1.6, color: T.muted, margin: 0 };
+export const card = { background: T.surface, border: "1px solid " + T.border, borderRadius: 16, padding: "18px 18px 16px", margin: "14px 0 0" };
+export const h2 = { fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", color: T.purple, margin: "0 0 12px" };
+export const body = { fontSize: 15, lineHeight: 1.75, color: T.text, margin: 0 };
+export const small = { fontSize: 12.5, lineHeight: 1.6, color: T.muted, margin: 0 };
 const navBtn = { width: 44, height: 44, flexShrink: 0, borderRadius: 999, border: "1px solid " + T.border, background: T.surface, color: T.purple, fontSize: 18, cursor: "pointer" };
 
 function MonthPicker({ month, onPick }) {
@@ -62,12 +63,13 @@ function Voices({ n }) {
 }
 
 // Counted from the facts, never taken from the written text.
-function Agreement({ facts }) {
+export function Agreement({ facts }) {
   const why = (id, theme) => facts.systems[id].themes.find(t => t.theme === theme).why.join(", ");
   const names = side => list(side.systems.map(id => system(id).short));
   return (
     <section aria-labelledby="m-agree" style={card}>
       <h2 id="m-agree" style={h2}>Where the systems agree</h2>
+      {!facts.shared.length && <p style={body}>No theme is held by two or more voices, so this is a mixed year: each system points somewhere different.</p>}
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 14 }}>
         {facts.shared.map(s => (
           <li key={s.theme}>
@@ -98,10 +100,10 @@ function DateRows({ rows }) {
   return (
     <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
       {rows.map((e, i) => (
-        <li key={(e.at || e.day) + e.title} style={{ display: "flex", gap: 14, padding: "9px 0", borderTop: i ? "1px solid " + T.border : "none" }}>
+        <li key={(e.at || e.day) + e.title + i} style={{ display: "flex", gap: 14, padding: "9px 0", borderTop: i ? "1px solid " + T.border : "none" }}>
           <span style={{ width: 52, flexShrink: 0, fontSize: 13, lineHeight: 1.45, color: T.muted, fontWeight: 600 }}>
-            {e.date.toLocaleDateString("en-AU", { day: "numeric", month: "short" })}
-            <span style={{ display: "block", fontWeight: 400 }}>{e.date.toLocaleDateString("en-AU", { weekday: "short" })}</span>
+            {e.date.toLocaleDateString("en-AU", e.about ? { month: "short" } : { day: "numeric", month: "short" })}
+            <span style={{ display: "block", fontWeight: 400 }}>{e.about ? "about" : e.date.toLocaleDateString("en-AU", { weekday: "short" })}</span>
           </span>
           <span style={{ minWidth: 0 }}>
             <span style={{ display: "block", fontSize: 14.5, lineHeight: 1.45, color: T.text, fontWeight: e.big ? 700 : 500 }}>{e.title}</span>
@@ -112,9 +114,9 @@ function DateRows({ rows }) {
     </ol>
   );
 }
-function ZoneNote() {
+function ZoneNote({ festivals = true }) {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return <p style={{ ...small, marginTop: 10 }}>Dates are in your time zone{zone ? " (" + zone.replace(/_/g, " ") + ")" : ""}. Lunar festivals use the Chinese calendar date.</p>;
+  return <p style={{ ...small, marginTop: 10 }}>Dates are in your time zone{zone ? " (" + zone.replace(/_/g, " ") + ")" : ""}.{festivals && " Lunar festivals use the Chinese calendar date."}</p>;
 }
 const sources = e => e.notes.map(n => system(n.system).short + (n.text && n.text !== "exact" ? ": " + n.text : "")).join(" · ");
 
@@ -129,18 +131,18 @@ function KeyDates({ events, month }) {
   );
 }
 
-function SystemSection({ s, facts, text }) {
+export function SystemSection({ s, facts, text, quiet = "Quiet month" }) {
   const starts = (facts.starts || []).map(x => localDate(x).toLocaleDateString("en-AU", { day: "numeric", month: "long" }) + " (" + x.note + ")");
   return (
     <section aria-labelledby={"m-" + s.id} style={card}>
       <h2 id={"m-" + s.id} style={{ fontSize: 18, fontWeight: 700, color: T.text, margin: "0 0 6px" }}>{s.label}</h2>
-      <p style={{ ...small, color: T.purple, fontWeight: 600, marginBottom: 8 }}>{facts.themes.length ? facts.themes.map(t => THEME_LABELS[t.theme]).join(" · ") : "Quiet month"}</p>
+      <p style={{ ...small, color: T.purple, fontWeight: 600, marginBottom: 8 }}>{facts.themes.length ? facts.themes.map(t => THEME_LABELS[t.theme]).join(" · ") : quiet}</p>
       <p style={body}>{text}</p>
       {starts.length > 0 && <p style={{ ...small, marginTop: 10 }}><b style={{ fontWeight: 650 }}>Its year starts:</b> {list(starts)}.</p>}
-      <details style={{ marginTop: 12 }}>
+      {facts.facts.length > 0 && <details style={{ marginTop: 12 }}>
         <summary style={{ fontSize: 13, color: T.purple, fontWeight: 600, cursor: "pointer", padding: "4px 0" }}>What this is based on</summary>
         <ul style={{ ...small, paddingLeft: 18, marginTop: 6, display: "grid", gap: 4 }}>{facts.facts.map(f => <li key={f}>{f}</li>)}</ul>
-      </details>
+      </details>}
     </section>
   );
 }
@@ -150,7 +152,7 @@ function SystemSection({ s, facts, text }) {
 const STEPS = ["#f3eefc", "#bb9cf5", "#9b6ff0", "#7c3aed", "#5b21b6", "#3b1080"];
 const cellText = (n, theme, key) => justMonth(key) + ", " + THEME_LABELS[theme] + ": " + (n ? n + " of " + VOICES.length + " voices" : "no voices");
 
-function Strip({ strip, year, onOpen }) {
+export function Strip({ strip, year, onOpen }) {
   const [at, setAt] = useState(null);                         // {theme, i}
   const keys = Array.from({ length: 12 }, (_, i) => year + "-" + pad(i + 1));
   const on = (theme, i) => at && at.theme === theme && at.i === i;
@@ -165,7 +167,7 @@ function Strip({ strip, year, onOpen }) {
         <tbody>
           {Object.entries(strip).map(([theme, row]) => (
             <tr key={theme}>
-              <th scope="row" style={{ textAlign: "left", fontSize: 12.5, lineHeight: 1.25, fontWeight: 500, color: T.text, paddingRight: 6 }}>{THEME_LABELS[theme]}</th>
+              <th scope="row" style={{ textAlign: "left", fontSize: "clamp(11.5px, 3.6vw, 12.5px)", lineHeight: 1.25, fontWeight: 500, color: T.text, paddingRight: 6 }}>{THEME_LABELS[theme]}</th>
               {row.map((n, i) => (
                 <td key={i} onMouseEnter={() => setAt({ theme, i })} onClick={() => setAt({ theme, i })}
                   style={{ height: 30, padding: 0, borderRadius: 4, background: STEPS[n], cursor: "pointer", outline: on(theme, i) ? "2px solid " + T.text : "none", outlineOffset: -1 }}><span className="sr-only">{n}</span></td>
@@ -179,12 +181,18 @@ function Strip({ strip, year, onOpen }) {
           0 {STEPS.map((c, i) => <span key={c} aria-hidden="true" style={{ width: 16, height: 12, borderRadius: 3, background: c, marginLeft: i ? -3 : 0 }}/>)} {VOICES.length} voices
         </span>
         <span style={small}>{at
-          ? <>{cellText(strip[at.theme][at.i], at.theme, keys[at.i])}. <button className="link-btn" onClick={() => onOpen(keys[at.i])} style={{ color: T.purple, fontWeight: 650, fontSize: 12.5 }}>Open {justMonth(keys[at.i])}</button></>
+          ? <>{cellText(strip[at.theme][at.i], at.theme, keys[at.i])}. {onOpen && <button className="link-btn" onClick={() => onOpen(keys[at.i])} style={{ color: T.purple, fontWeight: 650, fontSize: 12.5 }}>Open {justMonth(keys[at.i])}</button>}</>
           : "Tap a square to see the count."}</span>
       </div>
     </section>
   );
 }
+
+export const ChapterWords = ({ from, to, words }) => <>
+  <p style={{ ...small, color: T.purple, fontWeight: 600 }}>{justMonth(from)} to {justMonth(to)}</p>
+  <h3 style={{ fontSize: 18, fontWeight: 700, color: T.text, margin: "2px 0 6px" }}>{words.title}</h3>
+  <p style={body}>{words.text}</p>
+</>;
 
 function Chapters({ facts, text, onOpen }) {
   const y = facts.year, now = keyOf(new Date());
@@ -195,9 +203,7 @@ function Chapters({ facts, text, onOpen }) {
         const keys = Array.from({ length: c.to - c.from + 1 }, (_, k) => y + "-" + pad(c.from + k)), words = text.year.chapters[i];
         return (
           <div key={c.from} style={card}>
-            <p style={{ ...small, color: T.purple, fontWeight: 600 }}>{justMonth(keys[0])} to {justMonth(keys[keys.length - 1])}</p>
-            <h3 style={{ fontSize: 18, fontWeight: 700, color: T.text, margin: "2px 0 6px" }}>{words.title}</h3>
-            <p style={body}>{words.text}</p>
+            <ChapterWords from={keys[0]} to={keys[keys.length - 1]} words={words}/>
             <ul style={{ listStyle: "none", margin: "12px 0 0", padding: 0 }}>
               {keys.map(k => (
                 <li key={k} style={{ borderTop: "1px solid " + T.border }}>
@@ -216,18 +222,21 @@ function Chapters({ facts, text, onOpen }) {
   );
 }
 
-function TurningPoints({ facts, text }) {
-  const rows = facts.annual.turning.map((e, i) => ({ ...e, date: localDate(e), sub: text.year.turning[i] }));
+// lines: what each one brings, in the same order.
+export function TurningPoints({ turning, lines, festivals, children }) {
+  const rows = turning.map((e, i) => ({ ...e, date: localDate(e), sub: lines[i] }));
   return (
     <section aria-labelledby="y-turning" style={card}>
       <h2 id="y-turning" style={h2}>Turning points</h2>
       <DateRows rows={rows}/>
-      <ZoneNote/>
+      {children}
+      <ZoneNote festivals={festivals}/>
     </section>
   );
 }
 
-function Areas({ strip, year, text, onOpen }) {
+const chip = { fontSize: 13, fontWeight: 600, color: T.purple, background: T.bg, border: "1px solid " + T.border, borderRadius: 999, padding: "6px 14px" };
+export function Areas({ strip, year, text, onOpen }) {
   return (
     <section aria-labelledby="y-areas" style={card}>
       <h2 id="y-areas" style={h2}>Areas of life</h2>
@@ -235,10 +244,12 @@ function Areas({ strip, year, text, onOpen }) {
         {AREAS.map(a => (
           <div key={a.id}>
             <h3 style={{ fontSize: 16.5, fontWeight: 700, color: T.text, margin: "0 0 4px" }}>{a.label}</h3>
-            <p style={body}>{text.year.areas[a.id]}</p>
-            <p style={{ ...small, marginTop: 8, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>Strongest:
-              {areaMonths(strip, a).map(m => { const k = year + "-" + pad(m); return <button key={k} onClick={() => onOpen(k)} style={{ fontSize: 13, fontWeight: 600, color: T.purple, background: T.bg, border: "1px solid " + T.border, borderRadius: 999, padding: "6px 14px", cursor: "pointer" }}>{justMonth(k)}</button>; })}
-            </p>
+            <p style={body}>{text.areas[a.id]}</p>
+            {areaMonths(strip, a).length > 0 && <p style={{ ...small, marginTop: 8, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>Strongest:
+              {areaMonths(strip, a).map(m => { const k = year + "-" + pad(m); return onOpen
+                ? <button key={k} onClick={() => onOpen(k)} style={{ ...chip, cursor: "pointer" }}>{justMonth(k)}</button>
+                : <span key={k} style={chip}>{justMonth(k)}</span>; })}
+            </p>}
           </div>
         ))}
       </div>
@@ -254,8 +265,8 @@ function YearView({ year, facts, text, onOpen }) {
     <Agreement facts={facts.annual}/>
     <Strip key={year} strip={strip} year={year} onOpen={onOpen}/>
     <Chapters facts={facts} text={text} onOpen={onOpen}/>
-    <TurningPoints facts={facts} text={text}/>
-    <Areas strip={strip} year={year} text={text} onOpen={onOpen}/>
+    <TurningPoints turning={facts.annual.turning} lines={t.turning}/>
+    <Areas strip={strip} year={year} text={t} onOpen={onOpen}/>
     <section aria-labelledby="y-shift" style={card}>
       <h2 id="y-shift" style={h2}>From {facts.annual.before.year} to {year}</h2>
       <p style={body}>{t.shift}</p>
@@ -276,13 +287,13 @@ function MonthView({ month, facts, text }) {
   </>;
 }
 
-const Hero = ({ title, line, big }) => (
+export const Hero = ({ title, line, big }) => (
   <header style={{ textAlign: "center", padding: "22px 8px 4px" }}>
     <h1 style={{ fontSize: big ? 60 : 40, lineHeight: 1.15, fontWeight: 400, color: T.text, margin: 0, fontFamily: SCRIPT }}>{title}</h1>
     <p style={{ fontSize: 17, lineHeight: 1.4, color: T.purple, fontWeight: 600, margin: "8px 0 0" }}>{line}</p>
   </header>
 );
-const Summary = ({ text }) => (
+export const Summary = ({ text }) => (
   <section aria-label="Summary" style={{ ...card, padding: 20 }}>
     {text.summary.split("\n\n").map((p, i) => <p key={i} style={{ ...body, fontSize: 16.5, marginTop: i ? 12 : 0 }}>{p}</p>)}
     <p style={{ ...body, fontSize: 15, marginTop: 14, padding: "12px 14px", borderRadius: 12, background: T.bg }}><b style={{ color: T.purple }}>Try this:</b> {text.try}</p>
@@ -329,6 +340,7 @@ export default function Forecast({ path, onNav }) {
   return (
     <div ref={top} style={{ paddingTop: 6 }}>
       <YearPicker year={year} current={known && !month} onPick={y => onNav("forecast/" + y)}/>
+      {PREVIEW && <p style={{ textAlign: "center", margin: "0 0 12px" }}><button className="link-btn" onClick={() => onNav("forecast/you")} style={{ color: T.purple, fontWeight: 650, fontSize: 14 }}>Read your own year →</button></p>}
       {known && month && <MonthPicker month={month} onPick={open}/>}
       {!known || (got && !ready) ? (
         <div style={{ ...card, textAlign: "center", padding: 32 }}>

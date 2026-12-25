@@ -1,7 +1,8 @@
 // ═════════════════════════════════════════════════════════════════════════════
 // System module: Chinese astrology — the Four Pillars calendar (stems, branches,
 // solar terms) and the lunar calendar's festivals.
-// Forecast pages only for now: it has no birth chart, so it isn't a chart system.
+// Forecast pages only: it isn't one of the site's chart systems. The personal
+// forecast uses the birth year's animal and the birth day's pillar.
 // Pillar years start at Li Chun (Sun at 315°) and pillar months at each jie term,
 // the usual Four Pillars rule. Lunar New Year starts the lunar calendar's year.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -174,6 +175,63 @@ function year(y){
   return{starts:[{at:start,note:'Li Chun, in the Four Pillars calendar'},{day:lny,note:'Lunar New Year'}],facts,themes:S.top()};
 }
 
-window.SYSTEM={id:'chinese',title:'Chinese astrology',month:{events,read,year},
-  calendar:{yearPillar,monthPillar,lunarDate,festivals,relation}};
+// ─── One person's year ──────────────────────────────────────────────────────
+// The birth day's stem (the Day Master, which stands for the person), the birth
+// year's animal and the birth day's animal, against the year and its months.
+// The 60-day count has run unbroken for centuries: 1 January 2000 was a Wu Wu day.
+function dayPillar(iso){
+  const n=mod(Math.round((Date.parse(iso+'T00:00:00Z')-Date.UTC(2000,0,1))/DAY_MS)+54,60);
+  return pillar(n%10,n%12);
+}
+// inp.date is the calendar day at the birth place; inp.utc the moment.
+function compute(inp){return{d:inp.utc,date:inp.date,year:yearPillar(inp.utc),month:monthPillar(inp.utc),day:dayPillar(inp.date)};}
+const an=s=>(/^[AEIOU]/.test(s)?'an ':'a ')+s;
+// How an element meets the Day Master's own.
+function meets(me,other){
+  if(me===other)return{kind:'peers',theme:'relationships',text:'your own element: a stretch of peers, friends, siblings and working side by side'};
+  if(FEEDS[me]===other)return{kind:'output',theme:'expression',text:'the element yours feeds: a stretch for making, teaching and being seen'};
+  if(CONTROLS[me]===other)return{kind:'wealth',theme:'power',text:'the element yours manages: a stretch of practical results, money and handling resources'};
+  if(CONTROLS[other]===me)return{kind:'duty',theme:'foundations',text:'the element that shapes yours: a stretch of duty, structure and being held to a standard'};
+  return{kind:'support',theme:'care',text:'the element that feeds yours: a stretch of support, learning and being looked after'};
+}
+const MATCH={
+  same:{text:'the same animal, traditionally a year to go steadily and look after yourself',theme:'reflection',w:2.4},
+  clash:{text:'directly opposite: a clash, which tends to shake things loose and move them along',theme:'change',w:3},
+  harmony:{text:'closest partners: a harmony, which smooths cooperation',theme:'relationships',w:2.8},
+  trine:{text:'allies in the same group of three, which brings support',theme:'relationships',w:2},
+  harm:{text:'an awkward match (a harm): small frictions need care',theme:'reflection',w:1.4},
+  neutral:{text:'neither allied nor opposed',theme:null,w:0}};
+function person(c,{sky}){
+  const y=sky.year,yp=pillar(mod(y-4,10),mod(y-4,12)),S=themeSheet(),sheets=Array.from({length:12},themeSheet),facts=[],events=[];
+  const me=c.day.element,how=meets(me,yp.element),root=meets(me,yp.branchElement),birth=MATCH[relation(c.year.branch,yp.branch).kind],home=MATCH[relation(c.day.branch,yp.branch).kind];
+  const start=solarTerms(new Date(Date.UTC(y,0,25)),new Date(Date.UTC(y,1,12))).find(t=>t.index===21).at;
+  facts.push({k:'master',text:`Your Day Master, the element that stands for you, is ${c.day.polarity} ${me} (${c.day.pinyin})`},
+    {k:'born',text:`You were born in ${an(c.year.name)} year, on ${an(c.day.name)} day`},
+    {k:'year',text:`The ${yp.name} year begins in early February; its ${yp.element} is ${how.text}`},
+    {k:'root',text:`The ${yp.animal}'s own element, ${yp.branchElement}, is ${root.text}`},
+    {k:'birth-match',text:`Your birth animal, the ${c.year.animal}, and the year's ${yp.animal} are ${birth.text}`},
+    {k:'day-match',text:`Your day animal, the ${c.day.animal} (your closest relationships and home), and the year's ${yp.animal} are ${home.text}`});
+  S.add(how.theme,3,`${yp.element} year for ${an(me)} Day Master`);
+  S.add(root.theme,1.6,`${yp.animal} (${yp.branchElement}) for ${an(me)} Day Master`);
+  if(birth.theme)S.add(birth.theme,birth.w,`the year's ${yp.animal} and your birth ${c.year.animal}`);
+  if(home.theme)S.add(home.theme,home.w*.8,`the year's ${yp.animal} and your day ${c.day.animal}`);
+  events.push({k:'pillar-year',at:start,title:`The ${yp.name} year begins`+(birth.w>=2?`, ${birth===MATCH.clash?'opposite':birth===MATCH.same?'the same as':'allied with'} your birth animal, the ${c.year.animal}`:''),w:birth===MATCH.clash?4:birth.w>=2?3:2,theme:birth.w>=2?birth.theme:how.theme});
+  const kinds={clash:[],harmony:[],trine:[]};
+  sheets.forEach((M,m)=>{
+    const p=monthPillar(monthMid(y,m+1)),h=meets(me,p.element),r=meets(me,p.branchElement);
+    M.add(h.theme,2.2,`${p.element} month for ${an(me)} Day Master`);M.add(r.theme,1.2,`${p.animal} month (${p.branchElement})`);
+    [['birth',c.year],['day',c.day]].forEach(([w,q])=>{
+      const k=relation(p.branch,q.branch).kind,t=MATCH[k];
+      if(w==='birth'&&kinds[k])kinds[k].push(`${p.name} month (${MONTH_NAMES[m]})`);
+      if(t.theme&&k!=='harm')M.add(t.theme,t.w*(w==='birth'?.9:.7),`${p.animal} month and your ${w} ${q.animal}`);
+    });
+    if(m===1)M.add('beginnings',1,'a new pillar year');
+  });
+  if(kinds.harmony.length||kinds.trine.length)facts.push({k:'good-months',text:`Months allied with your birth animal: ${[...kinds.harmony,...kinds.trine].join(', ')}`});
+  if(kinds.clash.length)facts.push({k:'clash-months',text:`Month opposite your birth animal, better for flexible plans: ${kinds.clash.join(', ')}`});
+  return{facts,sheet:S,months:sheets,events};
+}
+
+window.SYSTEM={id:'chinese',title:'Chinese astrology',compute,month:{events,read,year,personal:(charts,ctx)=>personalYear(person,charts,ctx)},
+  calendar:{yearPillar,monthPillar,dayPillar,lunarDate,festivals,relation}};
 })();

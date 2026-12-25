@@ -1,0 +1,229 @@
+import { useState, useEffect, useRef } from "react";
+import { T, GRAD } from "../theme.js";
+import { AREAS, THEME_LABELS, VOICES, MONTH_SYSTEMS } from "../../shared/forecast/systems.js";
+import { DateFields } from "./DateFields.jsx";
+import { PlacePicker } from "./ChartScreen.jsx";
+import { loadSession, saveSession } from "../session.js";
+import { personalYear, writeYear, yearProgress, chartErrorText, oracleErrorText } from "../api.js";
+import { Agreement, Areas, ChapterWords, Hero, Strip, Summary, SystemSection, TurningPoints, YEARS, body, card, h2, pad, small, system } from "./Forecast.jsx";
+
+// One person's year. The free part (main theme, twelve months, two turning
+// points) is calculated from the birth details; the full year is written on
+// request. No name is asked for. In the preview the full year is open; on the
+// site it will be a one-off price.
+export const YEAR_PRICE = "$3";
+
+const button = { background: GRAD, border: "none", borderRadius: 999, color: "#fff", fontWeight: 700, cursor: "pointer", letterSpacing: 0.5, padding: "13px 28px", fontSize: 15, minHeight: 46 };
+const field = { width: "100%", padding: "10px 12px", border: "1px solid " + T.border, borderRadius: 10, fontSize: 16, color: T.text, background: T.bg, fontFamily: "Georgia,serif" };
+const label = { display: "block", fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: T.muted, fontWeight: 700, margin: "0 0 6px" };
+const defaultYear = () => { const n = new Date(), want = String(n.getFullYear() + (n.getMonth() === 11 ? 1 : 0)); return YEARS.includes(want) ? want : YEARS[YEARS.length - 1]; };
+
+// The chart pages' person on screen, if there is one, saves typing it again.
+function startFrom() {
+  const s = loadSession(), kept = s.ownYear && s.ownYear.form;
+  if (kept) return kept;
+  const p = s.person;
+  return p && p.date ? { year: defaultYear(), date: p.date, time: p.time || "", unknown: false, place: p.place && isFinite(p.place.lat) ? p.place : null } : { year: defaultYear(), date: "", time: "", unknown: false, place: null };
+}
+const personOf = f => ({ year: +f.year, date: f.date, ...(f.unknown ? { timeUnknown: true } : { time: f.time }), tz: f.place.tz, lat: f.place.lat, lon: f.place.lon });
+
+function Form({ start, saved, busy, error, onSubmit }) {
+  const [f, setF] = useState(start), [missing, setMissing] = useState(null);
+  const set = patch => { setF(x => ({ ...x, ...patch })); setMissing(null); };
+  const submit = e => {
+    e.preventDefault();
+    const m = !f.date ? "Enter your birth date." : !f.unknown && !f.time ? "Enter your birth time, or tick “I don't know my birth time”." : !f.place ? "Choose your birth place from the list." : +f.date.slice(0, 4) >= +f.year ? "The birth year has to be before " + f.year + "." : null;
+    if (m) return setMissing(m);
+    onSubmit(f);
+  };
+  // Saved charts with a place can be used as they are.
+  const usable = saved.filter(c => c.birth && c.birth.tz && isFinite(c.birth.lat) && c.birth.lat != null);
+  return (
+    <form onSubmit={submit} noValidate style={{ ...card, padding: "22px 20px" }}>
+      <fieldset style={{ border: "none", margin: "0 0 18px", padding: 0 }}>
+        <legend style={label}>Year</legend>
+        <div style={{ display: "flex", gap: 8 }}>
+          {YEARS.map(y => <button key={y} type="button" aria-pressed={y === f.year} onClick={() => set({ year: y })}
+            style={{ fontSize: 14.5, fontWeight: 700, minHeight: 42, padding: "0 20px", borderRadius: 999, cursor: "pointer", border: "1px solid " + (y === f.year ? T.purple : T.border), background: y === f.year ? T.purple : T.surface, color: y === f.year ? "#fff" : T.purple }}>{y}</button>)}
+        </div>
+      </fieldset>
+      {usable.length > 0 && (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", margin: "0 0 16px" }}>
+          <span style={small}>Your saved charts:</span>
+          {usable.map(c => <button key={c.slot} type="button" onClick={() => set({ date: c.birth.date, time: c.birth.time, unknown: false, place: { label: c.birth.place || c.birth.tz, tz: c.birth.tz, lat: c.birth.lat, lon: c.birth.lon } })}
+            style={{ fontSize: 13, padding: "6px 14px", borderRadius: 999, cursor: "pointer", border: "1px solid " + T.border, background: T.bg, color: T.text }}>{c.name || "Slot " + c.slot}</button>)}
+        </div>
+      )}
+      <div style={{ display: "grid", gap: 16 }}>
+        <div><label style={label} htmlFor="ydate">Birth date</label><DateFields id="ydate" value={f.date} onChange={date => set({ date })}/></div>
+        <div>
+          <label style={label} htmlFor="ytime">Birth time</label>
+          <input id="ytime" type="time" style={{ ...field, maxWidth: 220, opacity: f.unknown ? 0.45 : 1 }} disabled={f.unknown} value={f.unknown ? "" : f.time} onChange={e => set({ time: e.target.value })}/>
+          <label style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 40, fontSize: 14.5, color: T.text, cursor: "pointer" }}>
+            <input type="checkbox" checked={f.unknown} onChange={e => set({ unknown: e.target.checked })} style={{ width: 18, height: 18, accentColor: T.purple, flexShrink: 0 }}/> I don't know my birth time
+          </label>
+          {f.unknown && <p style={small}>That's fine. We'll use only what stays true for the whole day, so some sections will be shorter.</p>}
+        </div>
+        <div><label style={label} htmlFor="place">Birth place</label><PlacePicker value={f.place} onPick={place => set({ place })}/></div>
+        {(missing || error) && <p role="alert" style={{ margin: 0, fontSize: 14, color: "#b91c1c" }}>{missing || error}</p>}
+        <div><button type="submit" disabled={busy} style={{ ...button, opacity: busy ? 0.6 : 1 }}>{busy ? "Calculating…" : "See my " + f.year}</button></div>
+        <p style={small}>No name needed. Your birth details are used only to calculate your year. They stay in this browser tab and aren't saved to an account.</p>
+      </div>
+    </form>
+  );
+}
+
+const PACES = { quiet: ["A quieter year than most", "Fewer big contacts and changes than about three in four people have."], steady: ["A steady year", "About as eventful as most people's."], full: ["A fuller year than most", "More big contacts and changes than about three in four people have."] };
+function MainTheme({ free }) {
+  const pace = PACES[free.pace];
+  return (
+    <section aria-labelledby="p-theme" style={{ ...card, padding: 20, textAlign: "center" }}>
+      <h2 id="p-theme" style={{ ...h2, marginBottom: 6 }}>Your main theme</h2>
+      <p style={{ fontSize: 25, lineHeight: 1.3, fontWeight: 700, color: T.text, margin: 0 }}>{THEME_LABELS[free.lead]}</p>
+      <p style={{ ...small, marginTop: 6 }}>{free.leadVoices > 1 ? free.leadVoices + " of " + VOICES.length + " voices point to it" : "A mixed year: this is its strongest single thread"}</p>
+      {pace ? <p style={{ ...body, fontSize: 15, marginTop: 14, padding: "12px 14px", borderRadius: 12, background: T.bg }}><b style={{ color: T.purple }}>{pace[0]}.</b> {pace[1]}</p>
+        : <p style={{ ...small, marginTop: 14, padding: "12px 14px", borderRadius: 12, background: T.bg }}>Read without a birth time: only what holds true for the whole day is counted.</p>}
+    </section>
+  );
+}
+
+function Offer({ free, job, error, onWrite }) {
+  const writing = job && job.status === "writing";
+  return (
+    <section aria-labelledby="p-full" style={{ ...card, padding: 20, border: "1px solid " + T.purple + "55" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
+        <h2 id="p-full" style={{ fontSize: 20, fontWeight: 700, color: T.text, margin: 0 }}>Your full {free.year}</h2>
+        <p style={{ margin: 0, fontSize: 15, color: T.text }}><b style={{ fontSize: 20 }}>{YEAR_PRICE}</b> once</p>
+      </div>
+      <ul style={{ ...body, margin: "10px 0 16px", paddingLeft: 20, fontSize: 14.5, lineHeight: 1.7 }}>
+        <li>Your year in four chapters, written for you</li>
+        <li>All {free.turning.length + free.more} turning points, and what each could bring</li>
+        <li>{AREAS.map(a => a.label.toLowerCase()).join("; ").replace(/^./, c => c.toUpperCase())}</li>
+        <li>What each of the six systems says about you this year</li>
+        <li>Where your year differs from everyone else's</li>
+      </ul>
+      {writing ? (
+        <div role="status" aria-live="polite">
+          <p style={{ ...body, fontWeight: 650 }}>Writing your year… {job.done} of {job.of} parts done</p>
+          <div aria-hidden="true" style={{ height: 8, borderRadius: 8, background: T.bg, border: "1px solid " + T.border, marginTop: 8, overflow: "hidden" }}>
+            <div style={{ width: Math.max(4, 100 * job.done / job.of) + "%", height: "100%", background: T.purple, transition: "width .6s" }}/>
+          </div>
+          <p style={{ ...small, marginTop: 8 }}>This can take a minute or two. You can leave this page open and come back to it.</p>
+        </div>
+      ) : <>
+        {error && <p role="alert" style={{ margin: "0 0 12px", fontSize: 14, color: "#b91c1c" }}>{error}</p>}
+        <button onClick={onWrite} style={button}>{error ? "Try again" : "Write my full year"}</button>
+        <p style={{ ...small, marginTop: 10 }}>Free while you're in the preview. On the site it will be {YEAR_PRICE}, paid once, with no credits or subscription.</p>
+      </>}
+    </section>
+  );
+}
+
+function Differs({ facts, text }) {
+  const rows = [["Stronger for you", facts.differs.yours], ["Strong for both", facts.differs.both], ["Stronger for everyone else", facts.differs.others]].filter(([, t]) => t.length);
+  return (
+    <section aria-labelledby="p-differs" style={card}>
+      <h2 id="p-differs" style={h2}>Where your year differs</h2>
+      <p style={body}>{text}</p>
+      <dl style={{ ...small, margin: "12px 0 0", display: "grid", gap: 6 }}>
+        {rows.map(([k, t]) => <div key={k} style={{ display: "flex", flexWrap: "wrap", gap: "0 8px" }}><dt style={{ fontWeight: 650 }}>{k}:</dt><dd style={{ margin: 0 }}>{t.map(x => THEME_LABELS[x]).join(", ")}</dd></div>)}
+      </dl>
+    </section>
+  );
+}
+
+function FullYear({ facts, text }) {
+  const y = facts.year;
+  return <>
+    <Summary text={text}/>
+    <Agreement facts={facts}/>
+    <section aria-labelledby="p-chapters" style={{ marginTop: 28 }}>
+      <h2 id="p-chapters" style={{ ...h2, margin: "0 0 0 4px" }}>Your year in four chapters</h2>
+      {facts.chapters.map((c, i) => <div key={c.from} style={card}><ChapterWords from={y + "-" + pad(c.from)} to={y + "-" + pad(c.to)} words={text.chapters[i]}/></div>)}
+    </section>
+    <TurningPoints festivals={false} turning={facts.turning} lines={text.turning.map((l, i) => <>{l}<Source e={facts.turning[i]}/></>)}/>
+    <Areas strip={facts.strip} year={y} text={text}/>
+    <Differs facts={facts} text={text.differs}/>
+    <h2 style={{ ...h2, margin: "28px 0 0 4px" }}>What each system says about your {y}</h2>
+    {MONTH_SYSTEMS.map(s => <SystemSection key={s.id} s={s} facts={facts.systems[s.id]} text={text.systems[s.id]} quiet="No strong theme"/>)}
+  </>;
+}
+// What a turning point is about, and which system it comes from. The birthday belongs to none.
+const Source = ({ e }) => !e.theme ? null : <span style={{ display: "block" }}><b style={{ color: T.purple, fontWeight: 600 }}>{THEME_LABELS[e.theme]}</b> · {system(e.system).label}</span>;
+
+export default function PersonalForecast({ auth, onNav }) {
+  const kept = useRef(loadSession().ownYear || null);
+  const [form, setForm] = useState(startFrom);
+  const [free, setFree] = useState(kept.current ? kept.current.free : null);
+  const [job, setJob] = useState(kept.current ? kept.current.job : null);          // {id, status, done, of, facts, text}
+  const [busy, setBusy] = useState(false), [error, setError] = useState(null), [writeError, setWriteError] = useState(null);
+  const top = useRef(null);
+  // Kept in this tab, so a refresh doesn't lose the year or the writing in progress.
+  useEffect(() => { saveSession({ ownYear: free ? { form, free, job } : null }); }, [form, free, job]);
+  useEffect(() => {
+    document.title = (free ? "Your " + free.year : "Your year") + " · Divinaity";
+    return () => { document.title = "Divinaity — I Ching + Tarot"; };
+  }, [free]);
+
+  const calculate = async f => {
+    setBusy(true); setError(null); setWriteError(null);
+    try { const r = await personalYear(personOf(f)); setForm(f); setJob(null); setFree(r); if (top.current) top.current.scrollIntoView({ block: "start" }); }
+    catch (e) { setError(e && e.code === "invalid birth year" ? "Check the birth year." : chartErrorText(e)); }
+    setBusy(false);
+  };
+  const write = async () => {
+    setWriteError(null);
+    try { setJob(await writeYear(personOf(form))); }
+    catch (e) { setJob(null); setWriteError(e && e.status === 429 ? "That's a lot of years at once. Wait ten minutes, then try again." : oracleErrorText(e)); }
+  };
+  // While it's being written, ask every few seconds. A network blip is retried;
+  // if the server has restarted and lost the job, it's started again once.
+  const restarted = useRef(false);
+  const writing = job && job.status === "writing" ? job.id : null;
+  useEffect(() => {
+    if (!writing) return;
+    let live = true, timer, misses = 0;
+    const ask = async () => {
+      try {
+        const r = await yearProgress(writing);
+        if (!live) return;
+        misses = 0; setJob(r);
+        if (r.status === "writing") timer = setTimeout(ask, 2500);
+      } catch (e) {
+        if (!live) return;
+        if (e && e.status === 404 && !restarted.current) { restarted.current = true; return write(); }
+        if (e && ["network", "timeout"].includes(e.code) && ++misses < 20) { timer = setTimeout(ask, 4000); return; }
+        setJob(null); setWriteError(oracleErrorText(e));
+      }
+    };
+    timer = setTimeout(ask, 1200);
+    return () => { live = false; clearTimeout(timer); };
+  }, [writing]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const done = job && job.status === "ready" && job.text;
+  const birth = free && (new Date(form.date + "T12:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" }) + (form.unknown ? ", time unknown" : ", " + form.time) + (form.place ? ", " + form.place.label : ""));
+  return (
+    <div ref={top} style={{ paddingTop: 6 }}>
+      <p style={{ textAlign: "center", margin: "0 0 4px" }}><button className="link-btn" onClick={() => onNav("forecast/" + (free ? free.year : form.year))} style={{ color: T.purple, fontWeight: 650, fontSize: 14 }}>← The year for everyone</button></p>
+      {!free ? <>
+        <Hero title="Your year" line="Six systems, read against your own birth details" big/>
+        <Form start={form} saved={auth && auth.me ? auth.me.charts || [] : []} busy={busy} error={error} onSubmit={calculate}/>
+      </> : <>
+        <Hero title={"Your " + free.year} line={done ? done.title : "Read from your own birth details"} big/>
+        <p style={{ ...small, textAlign: "center", marginTop: 4 }}>{birth} · <button className="link-btn" onClick={() => { setFree(null); setJob(null); setWriteError(null); }} style={{ color: T.purple, fontWeight: 650, fontSize: 12.5 }}>change</button></p>
+        <MainTheme free={free}/>
+        <Strip strip={free.strip} year={String(free.year)}/>
+        {done ? <FullYear facts={job.facts} text={done}/> : <>
+          <TurningPoints festivals={false} turning={free.turning} lines={free.turning.map(e => <Source key={e.title} e={e}/>)}>
+            {free.more > 0 && <p style={{ ...small, borderTop: "1px solid " + T.border, paddingTop: 10 }}>And {free.more} more in your full year.</p>}
+          </TurningPoints>
+          <Offer free={free} job={job} error={writeError} onWrite={write}/>
+        </>}
+        <section aria-label="About this page" style={{ ...small, padding: "18px 6px 0", display: "grid", gap: 8 }}>
+          <p style={{ margin: 0 }}>Your positions and dates are calculated from your birth details, and the agreement is counted from them. The words are written by AI, which is given what was calculated, not your birth details. It's for reflection, not a prediction or advice.</p>
+          <p style={{ margin: 0 }}>Human Design and Gene Keys read the same 64 gates, so together they count as one voice: six systems, five voices.</p>
+        </section>
+      </>}
+    </div>
+  );
+}

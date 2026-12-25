@@ -669,6 +669,76 @@ const month={
   }
 };
 
+// ─── One person's year ──────────────────────────────────────────────────────
+// The Vimshottari periods running through the year, and Jupiter, Saturn and Rahu
+// counted from the birth Moon. The Muntha is left out on purpose: it moves one
+// house each birthday, exactly like the Western profected house, so counting
+// both would make two systems agree by arithmetic.
+const LORD_THEME={Sun:'power',Moon:'care',Mars:'power',Mercury:'expression',Jupiter:'growth',Venus:'relationships',Saturn:'foundations',Rahu:'change',Ketu:'completion'};
+const MOON_THEME=[,'beginnings','power','expression','care','expression','foundations','relationships','change','growth','power','relationships','reflection'];
+const MOON_AREA=[,'yourself and your state of mind','money, speech and family','effort, courage and siblings','home and inner peace','creativity, children and learning','work, health and obstacles',
+  'partnership','change and what is hidden','fortune, teachers and belief','career and standing','gains, friends and networks','rest, spending and letting go'];
+const EASY={Jupiter:[2,5,7,9,11],Saturn:[3,6,11],Rahu:[3,6,10,11]};
+function person(c,{sky}){
+  const y=sky.year,S=themeSheet(),months=Array.from({length:12},themeSheet),facts=[],events=[];
+  const monthOf=t=>months[new Date(t).getUTCMonth()],start=new Date(sky.start),end=new Date(skyDay(sky,sky.days));
+  const n=c.G.Moon.nak;
+  facts.push({k:'moon',text:`Your birth Moon is in ${RASHI[c.moonSign]} (${SIGNS[c.moonSign]}), in the nakshatra ${n.name}`});
+
+  // Dashas: the long period (mahadasha) and the shorter ones inside it (antardasha).
+  const run=[];
+  for(let t=+start;t<+end;){const da=dashaAt(c.v,new Date(t));if(!da||!da.ad)break;run.push({md:da.md,ad:da.ad,from:t,to:Math.min(+da.ad.end,+end)});t=+da.ad.end+1000;}
+  run.forEach((r,i)=>{
+    const share=(r.to-r.from)/(+end- +start),fresh=i>0,newMd=fresh&&run[i-1].md!==r.md;
+    if(!fresh)facts.push({k:'maha',text:`Your long period (mahadasha) is ${r.md.lord}'s, until ${r.md.end.getUTCFullYear()}: ${GRAHA_ROLE[r.md.lord]}`},
+      {k:'antar-0',text:`The year opens in ${r.ad.lord}'s shorter period (antardasha) within it: ${GRAHA_ROLE[r.ad.lord]}`});
+    else{
+      facts.push(newMd?{k:'maha-new',text:`A new long period begins, ${r.md.lord}'s mahadasha, which lasts ${DASHA_YEARS[r.md.lord]} years: ${GRAHA_ROLE[r.md.lord]}`,at:[r.from],pre:'starting'}
+        :{k:'antar-'+i,text:`The shorter period changes to ${r.ad.lord}'s antardasha: ${GRAHA_ROLE[r.ad.lord]}`,at:[r.from],pre:'starting'});
+      events.push({k:(newMd?'maha-':'antar-')+r.ad.lord,at:r.from,title:newMd?`Your ${r.md.lord} mahadasha begins`:`Your ${r.ad.lord} antardasha begins`,w:newMd?7:3.4,theme:LORD_THEME[newMd?r.md.lord:r.ad.lord]});
+      monthOf(r.from).add(LORD_THEME[r.ad.lord],2.4,`${r.ad.lord} period begins`);
+    }
+    S.add(LORD_THEME[r.md.lord],1.8*share+(newMd?3:0),`${r.md.lord} mahadasha`);
+    S.add(LORD_THEME[r.ad.lord],2.6*share+(fresh?1:0),`${r.ad.lord} antardasha`);
+  });
+  months.forEach((M,m)=>{const da=dashaAt(c.v,new Date(skyDay(sky,midIndex(sky,m))));if(da&&da.ad)M.add(LORD_THEME[da.ad.lord],.9,`${da.ad.lord} antardasha`);});
+
+  // Gochara: the slow grahas by house from the birth Moon.
+  const ayan=ayanamsaLahiri(new Date(skyDay(sky,sky.days/2)));
+  const lonOf=(g,i)=>g==='Rahu'?sidLon('Rahu',new Date(skyDay(sky,i))):norm(sky.lon[g][i]-ayan);
+  const house=lon=>mod12(signIdx(lon)-c.moonSign)+1;
+  ['Jupiter','Saturn','Rahu'].forEach(g=>{
+    const path=[];
+    for(let i=0;i<sky.days;i++){const h=house(lonOf(g,i)),last=path[path.length-1];if(last&&last.h===h)last.days++;else path.push({h,v:h,from:i,days:1});}
+    const long=path.filter(s=>s.days>=20);
+    facts.push({k:'gochara-'+g,text:`${g} travels through ${pathWords(long,h=>`the ${NTH[h]} from your Moon`,h=>MOON_AREA[h]+(EASY[g].includes(h)?'; counted as one of its easier places':'; counted as one of its more demanding places'),s=>skyDay(sky,s.from))}`});
+    path.forEach((s,i)=>{
+      const why=`${g} ${NTH[s.h]} from your Moon`;
+      S.add(MOON_THEME[s.h],{Jupiter:2.6,Saturn:2.4,Rahu:1.4}[g]*s.days/365+(i&&s.days>=45?.7:0),why);
+      if(i&&s.days>=20){monthOf(skyDay(sky,s.from)).add(MOON_THEME[s.h],2.2,why);
+        events.push({k:'gochara-'+g+s.h+'-'+i,at:skyDay(sky,s.from),title:`${g} moves to the ${NTH[s.h]} from your Moon`,w:g==='Saturn'?3.2:2.4,theme:MOON_THEME[s.h]});}
+    });
+    if(g==='Saturn'){
+      const phase={12:'first',1:'middle',2:'last'},sade=long.filter(s=>phase[s.h]);
+      if(sade.length){facts.push({k:'sade',text:`Sade Sati, Saturn's seven-and-a-half-year passage around your Moon, is in its ${[...new Set(sade.map(s=>phase[s.h]))].join(' and ')} phase${new Set(sade.map(s=>s.h)).size>1?'s':''}: traditionally a time of growing up through effort, not of bad luck`});S.add('foundations',1.6,'Sade Sati');}
+      if(long.some(s=>s.h===8)){facts.push({k:'ashtama',text:'Saturn is eighth from your Moon (Ashtama Shani): traditionally a slower stretch that rewards patience'});S.add('reflection',1.4,'Ashtama Shani');}
+    }
+  });
+
+  // Eclipses in the birth star.
+  sky.moons.filter(e=>e.eclipse&&e.eclipse!=='penumbral').forEach(e=>{
+    if(nakOf(norm(e.lon-ayan)).i!==n.i)return;
+    facts.push({k:'eclipse-'+e.at,text:`The ${e.full?'lunar':'solar'} eclipse falls in your birth star, ${n.name}`,at:[e.at]});
+    S.add('change',2,'an eclipse in your birth star');monthOf(e.at).add('change',2.4,'an eclipse in your birth star');
+    events.push({k:'eclipse-nak-'+e.at,at:e.at,title:`${e.full?'Lunar':'Solar'} eclipse in your birth star, ${n.name}`,w:3.6,theme:'change'});
+  });
+
+  // Month by month: the Sun's place from the birth Moon.
+  months.forEach((M,m)=>{const h=house(lonOf('Sun',midIndex(sky,m)));M.add(MOON_THEME[h],2,`the Sun ${NTH[h]} from your Moon`);});
+  return{facts,sheet:S,months,events};
+}
+month.personal=(charts,ctx)=>personalYear(person,charts,ctx);
+
 window.SYSTEM={
   id:'vedic',pageTitle:'Vedic Astrology Chart',title:'Vedic Chart',noun:'Chart',
   formTitle:'Vedic Astrology (Jyotish)',formSub:'Sidereal zodiac · Lahiri ayanamsa · whole-sign houses · Vimshottari dasha.',
