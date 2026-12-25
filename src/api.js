@@ -67,6 +67,11 @@ export const partnerChart = (chart, partner, role) => call("POST", "/api/partner
 export const partnerText = (chart, partner, role) => call("POST", "/api/partner-reading", { chart, partner, role }, true);
 export const explainChart = (chart, tab, item) => call("POST", "/api/chart-explain", { chart, tab, item }, true);
 export const chartReading = (chart, section, technical) => call("POST", "/api/chart-reading", { chart, section, technical }, true);
+// One person's year (preview): the calculated part, then the written year, which
+// is asked for once and checked on until it's ready.
+export const personalYear = person => call("POST", "/api/personal-forecast", person, true);
+export const writeYear = person => call("POST", "/api/personal-forecast/write", person, true);
+export const yearProgress = id => call("GET", "/api/personal-forecast/write/" + encodeURIComponent(id), undefined, true);
 // Both return a Stripe page to send the person to.
 export const startCheckout = (kind, returnPath) => call("POST", "/api/billing/checkout", { kind, returnPath }, true);
 export const openPortal = returnPath => call("POST", "/api/billing/portal", { returnPath }, true);

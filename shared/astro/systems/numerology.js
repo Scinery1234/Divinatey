@@ -315,6 +315,32 @@ const month={
   }
 };
 
+// ─── One person's year ──────────────────────────────────────────────────────
+// From the birth date alone: the personal year and months, and the long stretch
+// of life (pinnacle and challenge) the year falls in. No name is needed.
+function person(c,{sky,born}){
+  const y=sky.year,b=born,S=themeSheet(),months=Array.from({length:12},themeSheet),facts=[],events=[];
+  const py=one(one(b.m)+one(b.d)+one(y)),pm=m=>one(py+m),names=n=>NUMBER_THEME[n>9?one(n):n];
+  facts.push({k:'year',text:`Personal year ${py}: ${KEY[py]}`},
+    {k:'cycle',text:`This is year ${py} of your nine-year cycle, which runs from ${y-py+1} to ${y-py+9}`},
+    {k:'path',text:`Your life path is ${c.lifePath.n}: ${KEY[c.lifePath.n]}`});
+  NUMBER_THEME[py].forEach((t,i)=>S.add(t,i?2.3:3,'personal year '+py));
+  const turns=y-b.y,now=c.periods.find(p=>turns-1>=p.from&&(p.to==null||turns-1<=p.to)),next=c.periods.find(p=>p.from===turns&&p.i>0);
+  const say=p=>`pinnacle ${p.pinnacle} (${KEY[p.pinnacle]}), with challenge ${p.challenge} (${KEY[p.challenge]})`;
+  if(now){facts.push({k:'stage',text:`The long stretch of life you are in carries ${say(now)}`+(next?', and it ends at your birthday':'')});S.add(names(now.pinnacle)[0],next?.6:1,'your '+ORD[now.i].toLowerCase()+' pinnacle, '+now.pinnacle);}
+  if(next){
+    facts.push({k:'stage-new',text:`From your birthday a new long stretch of life begins, your ${ORD[next.i].toLowerCase()}: ${say(next)}`});
+    S.add(names(next.pinnacle)[0],2.6,'a new pinnacle, '+next.pinnacle);
+    events.push({k:'stage',day:birthdayIn(y,b),title:`Your ${ORD[next.i].toLowerCase()} pinnacle begins (${next.pinnacle})`,w:5,theme:names(next.pinnacle)[0]});
+    months[b.m-1].add(names(next.pinnacle)[0],2.5,'a new pinnacle, '+next.pinnacle);
+  }
+  const fresh=[...Array(12).keys()].filter(i=>pm(i+1)===1).map(i=>MONTH_NAMES[i]),close=[...Array(12).keys()].filter(i=>pm(i+1)===9).map(i=>MONTH_NAMES[i]);
+  facts.push({k:'months',text:`Your personal months run from ${pm(1)} in January to ${pm(12)} in December; your 1 month, a fresh start, falls in ${fresh.join(' and ')}, and your 9 month, for finishing, in ${close.join(' and ')}`});
+  months.forEach((M,m)=>NUMBER_THEME[pm(m+1)].forEach((t,i)=>M.add(t,i?2:3,'personal month '+pm(m+1))));
+  return{facts,sheet:S,months,events};
+}
+month.personal=(charts,ctx)=>personalYear(person,charts,ctx);
+
 window.SYSTEM={
   id:'numerology',pageTitle:'Numerology Chart',title:'Numerology Chart',noun:'Chart',
   formTitle:'Numerology',formSub:'Pythagorean numerology from your full name at birth and your birth date: core numbers, pinnacles, challenges and your personal year, month and day.',

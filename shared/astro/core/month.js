@@ -1,7 +1,7 @@
 // ═════════════════════════════════════════════════════════════════════════════
 // Forecast helpers: exact sky events between two moments, and the theme score sheet.
-// Used by each system's `month` module (the /forecast pages). Collective only: no
-// birth details, no interpretation. Not part of the standalone chart pages.
+// Used by each system's `month` module (the /forecast pages, and one person's year).
+// No interpretation. Not part of the standalone chart pages.
 // ═════════════════════════════════════════════════════════════════════════════
 
 // The themes every system is read into. Each system maps its own symbols to
@@ -125,21 +125,114 @@ function monthDays(y,m){
   return out;
 }
 
-// Adds up weighted reasons per theme and returns the strongest two:
+// The strongest two themes from weighted reasons [{theme, score, why}]:
 // [{theme, score, why:[…]}]. A theme needs a score of 2 to count at all.
-function themeSheet(){
+function topThemes(rows){
   const sheet={};
+  rows.forEach(({theme,score,why})=>{const t=sheet[theme]||(sheet[theme]={theme,score:0,why:[]});t.score+=score;t.why.push({why,score});});
+  return Object.values(sheet).filter(t=>t.score>=2)
+    .sort((a,b)=>b.score-a.score||MONTH_THEMES.indexOf(a.theme)-MONTH_THEMES.indexOf(b.theme)).slice(0,2)
+    .map(t=>({theme:t.theme,score:+t.score.toFixed(2),
+      why:[...new Set(t.why.sort((a,b)=>b.score-a.score).map(w=>w.why))].slice(0,3)}));
+}
+// Collects weighted reasons per theme.
+function themeSheet(){
+  const rows=[];
   return{
+    rows,
     add(theme,score,why){
       if(!MONTH_THEMES.includes(theme))throw new Error('unknown theme '+theme);
-      const t=sheet[theme]||(sheet[theme]={theme,score:0,why:[]});
-      t.score+=score;t.why.push({why,score});
+      rows.push({theme,score,why});
     },
-    top(){
-      return Object.values(sheet).filter(t=>t.score>=2)
-        .sort((a,b)=>b.score-a.score||MONTH_THEMES.indexOf(a.theme)-MONTH_THEMES.indexOf(b.theme)).slice(0,2)
-        .map(t=>({theme:t.theme,score:+t.score.toFixed(2),
-          why:[...new Set(t.why.sort((a,b)=>b.score-a.score).map(w=>w.why))].slice(0,3)}));
-    }
+    top:()=>topThemes(rows)
   };
+}
+
+// ─── One person's year ───────────────────────────────────────────────────────
+const NTH=[,'first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
+
+const mod12=n=>((n%12)+12)%12;
+// A birth date as {y,m,d}, and its birthday in a given year (29 February falls on the 28th).
+const birthdayIn=(y,b)=>`${y}-${String(b.m).padStart(2,'0')}-${String(Math.min(b.d,new Date(Date.UTC(y,b.m,0)).getUTCDate())).padStart(2,'0')}`;
+const dayOfYear=(y,b)=>(Date.parse(birthdayIn(y,b))-Date.UTC(y,0,1))/DAY_MS;
+
+// The slow sky of a year, worked out once and shared by everyone's personal year:
+// each body's longitude at 0h UTC every day (one extra day at the end), and the
+// New and Full Moons. Positions only, nothing from any system.
+const SKY_BODIES=['Sun','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto','NorthNode'];
+function yearSky(y){
+  const a=Date.UTC(y,0,1),n=Math.round((Date.UTC(y+1,0,1)-a)/DAY_MS)+1;
+  const lon=Object.fromEntries(SKY_BODIES.map(b=>[b,Array.from({length:n},(_,i)=>tropLon(b,new Date(a+i*DAY_MS)))]));
+  return{year:y,start:a,days:n-1,lon,
+    moons:lunationTimes(new Date(a),new Date(Date.UTC(y+1,0,1))).map(e=>({at:+e.at,full:e.phase==='Full Moon',lon:e.lon,eclipse:e.eclipse}))};
+}
+const skyDay=(sky,i)=>sky.start+i*DAY_MS;
+// The middle of month m (0–11) as an index into the sky's days.
+const midIndex=(sky,m)=>Math.round((+monthMid(sky.year,m+1)-sky.start)/DAY_MS);
+const monthOfDay=(sky,i)=>new Date(skyDay(sky,i)).getUTCMonth();
+// Where a body spends the year, from the daily sky: [{v, from, to, days}] for any
+// fn(longitude) → value. Stays shorter than `min` days are folded into the one before.
+function stays(sky,body,fn,min=0){
+  const out=[];
+  for(let i=0;i<sky.days;i++){
+    const v=fn(sky.lon[body][i],i),last=out[out.length-1];
+    if(last&&last.v===v){last.to=i;last.days++;}else out.push({v,from:i,to:i,days:1});
+  }
+  return out.reduce((kept,s)=>{
+    const last=kept[kept.length-1];
+    if(last&&(s.days<min||last.v===s.v)){last.to=s.to;last.days+=s.days;}else kept.push({...s});
+    return kept;
+  },[]);
+}
+// Names a path of places, describing each one only the first time:
+// "your ninth house (travel, study and beliefs), then your tenth house (…) from early May, then back to your ninth house from late October".
+function pathWords(path,name,about,when){
+  const seen=new Set();
+  return path.map((s,i)=>{
+    const again=seen.has(s.v);seen.add(s.v);
+    return(i?'then ':'')+(again?'back to ':'')+name(s.v)+(again?'':` (${about(s.v)})`)+(i?' from '+roughly(when(s)):'');
+  }).join(', ');
+}
+// Month numbers (0–11) as "January to May" or "March, June and July".
+function monthSpans(ms){
+  const runs=[];
+  ms.forEach(m=>{const r=runs[runs.length-1];if(r&&r[1]===m-1)r[1]=m;else runs.push([m,m]);});
+  const parts=runs.map(([a,b])=>a===b?MONTH_NAMES[a]:MONTH_NAMES[a]+(b-a>1?' to ':' and ')+MONTH_NAMES[b]);
+  return parts.length<2?parts.join(''):parts.slice(0,-1).join(', ')+(parts.length>2||parts[0].includes(' and ')?',':'')+' and '+parts[parts.length-1];
+}
+// "early March and late June", each stretch of the month named once.
+const whenList=(at,fuzzy)=>[...new Set(at.map(t=>fuzzy?'around '+MONTH_NAMES[new Date(t).getUTCMonth()]:inRoughly(t)))].join(' and ');
+
+// One person's year in one system. read(chart, ctx) returns the raw material:
+//   facts:  [{k, text, at:[times], pre}]      what the text is written from
+//   sheet, months: a themeSheet for the year and for each month
+//   events: [{k, at|day, title, w, theme}]    candidates for turning points
+// Several charts means the birth time isn't known: the same day read at several
+// times, keeping only what comes out the same each time.
+const SPREAD=20*DAY_MS;
+function personalYear(read,charts,ctx){
+  const runs=charts.map(c=>read(c,ctx)),mid=runs[Math.floor(runs.length/2)],rest=runs.filter(r=>r!==mid);
+  const spread=ats=>Math.max(...ats)-Math.min(...ats);
+  const facts=mid.facts.map(f=>{
+    const at=(f.at||[]).map(Number),mates=rest.map(o=>o.facts.find(x=>x.k===f.k&&x.text===f.text));
+    if(mates.some(x=>!x))return null;
+    if(!at.length)return f.text;
+    const all=[at,...mates.map(x=>(x.at||[]).map(Number))];
+    const steady=all.every(l=>l.length===at.length)&&at.every((_,i)=>spread(all.map(l=>l[i]))<=SPREAD);
+    return f.text+(steady?(f.join||', ')+(f.pre?f.pre+' ':'')+whenList(at,rest.length&&at.some((_,i)=>spread(all.map(l=>l[i]))>DAY_MS)):'');
+  }).filter(Boolean);
+  const events=mid.events.map(e=>{
+    const mates=rest.map(o=>o.events.find(x=>x.k===e.k&&x.title===e.title));
+    if(mates.some(x=>!x))return null;
+    const theme=e.theme?{theme:e.theme}:{};
+    if(e.day)return{day:e.day,title:e.title,w:e.w,k:e.k,...theme};
+    const gap=spread([+e.at,...mates.map(x=>+x.at)]);
+    return gap>SPREAD?null:{at:new Date(+e.at).toISOString().slice(0,16)+'Z',title:e.title,w:e.w,k:e.k,...theme,...(gap>DAY_MS?{about:true}:{})};
+  }).filter(Boolean);
+  // A reason counts at its lowest weight across the day.
+  const agree=pick=>topThemes(pick(mid).rows.map(r=>{
+    const mates=rest.map(o=>pick(o).rows.find(x=>x.theme===r.theme&&x.why===r.why));
+    return mates.some(x=>!x)?null:{...r,score:Math.min(r.score,...mates.map(x=>x.score))};
+  }).filter(Boolean));
+  return{facts,themes:agree(r=>r.sheet),months:mid.months.map((_,m)=>agree(r=>r.months[m])),events};
 }

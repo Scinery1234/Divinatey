@@ -1,8 +1,7 @@
 // Checks the written text for a month or a year against its calculated facts.
 // Returns a list of problems (empty when it's fine). Used by the tests and by the AI writer, so
 // nothing reaches the page that the calculation doesn't support.
-import { SYSTEMS } from "./compute.mjs";
-import { AREAS } from "../../shared/forecast/systems.js";
+import { MONTH_SYSTEMS as SYSTEMS, AREAS } from "./systems.js";
 
 const SIGNS = "Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces";
 const RASHIS = "Mesha|Vrishabha|Mithuna|Karka|Simha|Kanya|Tula|Vrishchika|Dhanu|Makara|Kumbha|Meena";
@@ -55,12 +54,13 @@ const onPath = (facts, v) => {
   return !!m && facts.some(f => new RegExp("^" + m[1] + "( and Ketu)?: .*then (back in )?" + m[2] + "\\b").test(f));
 };
 
-// One system's paragraph against that system's own facts.
-export function checkSystem(id, sys, t, [lo, hi] = [18, 80]) {
+// One system's paragraph against that system's own facts. named: what the text may
+// name and how to look it up (see NAMED).
+export function checkSystem(id, sys, t, [lo, hi] = [18, 80], named = NAMED[id]) {
   const n = typeof t === "string" ? words(t) : 0;
   if (n < lo || n > hi) return [`has ${n} words (${lo}–${hi})`];
   const bad = checkProse(t), known = sys.facts.join("\n") + "\n";
-  for (const [re, as] of NAMED[id]) for (const v of all(re, t)) if (!known.includes(as(v)) && !onPath(sys.facts, v)) bad.push(`mentions "${v}", which isn't in its facts`);
+  for (const [re, as] of named) for (const v of all(re, t)) if (!known.includes(as(v)) && !onPath(sys.facts, v)) bad.push(`mentions "${v}", which isn't in its facts`);
   for (const v of wrongMoons(id, sys.facts, t)) bad.push(`says "${v}", which isn't in its facts`);
   for (const [other, re] of Object.entries(OWN)) if (other !== id && re.test(t)) bad.push(`uses another system's language (${other})`);
   return bad;
@@ -70,7 +70,8 @@ export function checkSystem(id, sys, t, [lo, hi] = [18, 80]) {
 const MONTH_LENGTHS = [["title", 1, 10], ["summary", 45, 110], ["try", 4, 25]];
 export function checkSummary(facts, text, lengths = MONTH_LENGTHS) {
   const bad = [];
-  if (!facts.shared.length || text.lead !== facts.shared[0].theme) bad.push(`leads with "${text.lead}" but the strongest shared theme is "${facts.shared[0] && facts.shared[0].theme}"`);
+  const lead = facts.lead || (facts.shared[0] && facts.shared[0].theme);    // a personal year always has a lead
+  if (!lead || text.lead !== lead) bad.push(`leads with "${text.lead}" but the strongest shared theme is "${lead}"`);
   for (const [k, lo, hi] of lengths) {
     const n = typeof text[k] === "string" ? words(text[k]) : 0;
     if (n < lo || n > hi) bad.push(`${k} has ${n} words (${lo}–${hi})`);
@@ -90,9 +91,10 @@ export function checkMonth(key, facts, text) {
 export const YEAR_SYSTEM_WORDS = [50, 125];
 const JARGON = new RegExp("\\b(" + [SIGNS, RASHIS, NAKSHATRAS].join("|") + ")\\b|\\b(Gate|Key) \\d|\\(\\d+-\\d+\\)|\\b(nakshatra|retrograde)\\b");
 
-// Everything on the year page except the six system sections.
-export function checkYearSummary(facts, text) {
-  const bad = checkSummary(facts, text, [["title", 1, 10], ["summary", 120, 240], ["try", 4, 25], ["shift", 30, 90]]);
+// Everything on the year page except the six system sections. last: the closing
+// section's field ("shift" on the shared page, "differs" on a personal one).
+export function checkYearSummary(facts, text, last = "shift") {
+  const bad = checkSummary(facts, text, [["title", 1, 10], ["summary", 120, 240], ["try", 4, 25], [last, 30, 90]]);
   const sized = (name, t, lo, hi) => { const n = typeof t === "string" ? words(t) : 0; if (n < lo || n > hi) bad.push(`${name} has ${n} words (${lo}–${hi})`); };
   const chapters = text.chapters || [], turning = text.turning || [], areas = text.areas || {};
   if (chapters.length !== facts.chapters.length) bad.push(`has ${chapters.length} chapters, not ${facts.chapters.length}`);
@@ -105,7 +107,7 @@ export function checkYearSummary(facts, text) {
   if (turning.length !== facts.turning.length) bad.push(`has ${turning.length} turning points, not ${facts.turning.length}`);
   turning.forEach((t, i) => sized(`turning point ${i + 1}`, t, 5, 25));
   AREAS.forEach(a => sized(a.label, areas[a.id], 30, 80));
-  const prose = [text.title, text.summary, text.try, text.shift, ...chapters.flatMap(c => [c.title, c.text]), ...turning, ...AREAS.map(a => areas[a.id])].join("\n");
+  const prose = [text.title, text.summary, text.try, text[last], ...chapters.flatMap(c => [c.title, c.text]), ...turning, ...AREAS.map(a => areas[a.id])].join("\n");
   bad.push(...checkProse(prose).filter(b => !bad.includes(b)));
   const term = JARGON.exec(prose);
   if (term) bad.push(`uses a technical term outside the system sections ("${term[0]}")`);
@@ -118,4 +120,52 @@ export function checkYear(y, facts, text) {
     ...checkYearSummary(facts, text).map(b => y + ": " + b),
     ...SYSTEMS.flatMap(s => checkSystem(s.id, facts.systems[s.id], (text.systems || {})[s.id], YEAR_SYSTEM_WORDS).map(b => `${y}: ${s.label} ${b}`)),
   ];
+}
+
+// ─── One person's year ───────────────────────────────────────────────────────
+// Stricter than the shared pages, because this is read as being about someone.
+const NTHS = "first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth";
+const ANIMALS = "Rat|Ox|Tiger|Rabbit|Dragon|Snake|Horse|Goat|Monkey|Rooster|Dog|Pig";
+const ELEMENTS = "Wood|Fire|Earth|Metal|Water";
+const PERSONAL = {
+  "western": [["\\b(" + PLANETS + ")\\b", v => v], ["\\b((?:" + NTHS + ") house)\\b", v => v], ["\\b(Ascendant|Midheaven|[Pp]rogressed|[Pp]rofection)\\b", v => v], ["\\b((?:Jupiter|Saturn|Uranus) return)\\b", v => v]],
+  "vedic": [["\\b(" + GRAHAS + "|Ketu)\\b", v => v], ["\\b((?:" + NTHS + ") (?:house )?from your Moon)\\b", v => v.replace("house ", "")], ["\\b(Sade Sati|Ashtama Shani|birth star)\\b", v => v]],
+  "chinese": [["\\b(" + ANIMALS + ")\\b", v => v], ["\\b((?:Yin|Yang) (?:" + ELEMENTS + "))\\b", v => v], ["\\b(clash|harmony)\\b", v => v]],
+  "human-design": [["\\b((?:Manifesting )?Generator|Manifestor|Projector|Reflector)\\b", v => v], ["\\b(Head|Ajna|Throat|Heart|Sacral|Solar Plexus|Spleen|Splenic|Root|Identity)\\b", v => v], ["\\b(" + PLANETS + ")\\b", v => v]],
+  "gene-keys": [["\\b(" + PLANETS + ")\\b", v => v], ["\\byour (Life's Work|Evolution|Radiance|Purpose|Attraction|IQ|EQ|SQ|Core|Culture|Pearl)\\b", v => v]],
+  "numerology": [["\\b(\\d+) (?:personal )?month\\b", v => v + " month"], ["\\b(?:personal year|year) (\\d)\\b", v => "year " + v]],
+};
+const VERBS = "meets|crosses|joins|touches|squares|opposes|trines|supports|challenges|presses|tests";
+const SENSITIVE = /\b(divorc\w*|pregnan\w*|miscarr\w*|infertil\w*|affair|diagnos\w*|illness(es)?|disease\w*|surger\w*|death|dying|dies|bankrupt\w*|lawsuits?|accidents?|doomed|cursed?)\b/i;
+const GROWN_UP = /\b(romance|romantic\w*|sex\w*|lovers?|dating|marriage|married)\b/i;
+const PERSONAL_JARGON = new RegExp("\\b(natal|transit\\w*|mahadasha|antardasha|dasha|Day Master|Ascendant|Midheaven|pinnacle|profect\\w*|Sade Sati|personal (?:year|month)|life path)\\b", "i");
+const PERSONAL_NAMES = new RegExp("\\b(" + PLANETS + "|Rahu|Ketu|(?:" + ANIMALS + ") (?:year|month))\\b");
+const straight = s => String(s).replace(/[\u2018\u2019]/g, "'");
+
+function checkCare(s, facts) {
+  const bad = [], hit = SENSITIVE.exec(s), young = facts.age < 18 && GROWN_UP.exec(s);
+  if (hit) bad.push(`raises something too sensitive to predict ("${hit[0]}")`);
+  if (young) bad.push(`isn't right for someone under 18 ("${young[0]}")`);
+  return bad;
+}
+
+// One system's section of a personal year, against that system's own facts.
+export function checkPersonalSystem(id, facts, text) {
+  const t = straight(text || ""), sys = { ...facts.systems[id], facts: facts.systems[id].facts.map(straight) }, known = sys.facts.join("\n");
+  // Numerology's shared rules look for the universal year, which isn't in a person's facts.
+  const bad = checkSystem(id, sys, t, YEAR_SYSTEM_WORDS, id === "numerology" ? [] : NAMED[id]);
+  for (const [re, as] of PERSONAL[id]) for (const v of new Set(all(re, t))) if (!known.toLowerCase().includes(as(v).toLowerCase())) bad.push(`mentions "${v}", which isn't in its facts`);
+  for (const n of new Set(all("\\b\\d+\\b", t))) if (+n !== facts.year && !new RegExp("\\b" + n + "\\b").test(known)) bad.push(`uses the number ${n}, which isn't in its facts`);
+  // "Saturn squares your Moon" has to be one of the contacts found.
+  if (id === "western") for (const [, planet, point] of t.matchAll(new RegExp("\\b(" + PLANETS + ") (?:" + VERBS + ") your (?:natal )?(Sun|Moon|Mercury|Venus|Mars|Ascendant|Midheaven)\\b", "g")))
+    if (!sys.facts.some(f => new RegExp("^" + planet + " \\w+ your natal " + point + "\\b").test(f))) bad.push(`says ${planet} reaches your ${point}, which isn't in its facts`);
+  return [...new Set(bad.concat(checkCare(t, facts)))];
+}
+
+export function checkPersonalSummary(facts, text) {
+  const bad = checkYearSummary(facts, text, "differs");
+  const prose = [text.title, text.summary, text.try, text.differs, ...(text.chapters || []).flatMap(c => [c.title, c.text]), ...(text.turning || []), ...AREAS.map(a => (text.areas || {})[a.id])].join("\n");
+  const term = PERSONAL_JARGON.exec(prose) || PERSONAL_NAMES.exec(prose);
+  if (term) bad.push(`uses a technical term outside the system sections ("${term[0]}")`);
+  return [...new Set(bad.concat(checkCare(prose, facts)))];
 }

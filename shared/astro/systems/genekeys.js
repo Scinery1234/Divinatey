@@ -472,6 +472,42 @@ const month={
   }
 };
 
+// ─── One person's year ──────────────────────────────────────────────────────
+// When the slow planets, eclipses, Moons and the Sun reach the keys of the profile.
+const SPHERE_AREA={"Life's Work":'what you are here to do',Evolution:'what stretches you',Radiance:'what keeps you well',Purpose:'your deeper why',Attraction:'who and what you draw in',
+  IQ:'how you think',EQ:'how you feel',SQ:'how you connect',Core:'your oldest wound and its gift',Culture:'your people',Pearl:'what brings you prosperity'};
+function person(p,{sky}){
+  const S=themeSheet(),months=Array.from({length:12},themeSheet),facts=[],events=[];
+  const monthOf=t=>months[new Date(t).getUTCMonth()],seen=new Set();
+  const spheres=[...p.activation,...p.venus,...p.pearl].filter(s=>SPHERE_AREA[s.label]&&!seen.has(s.label)&&seen.add(s.label));
+  const at={};spheres.forEach(s=>(at[s.gate]||(at[s.gate]=[])).push(s.label));
+  const names=g=>at[g].join(' and '),area=g=>at[g].map(l=>SPHERE_AREA[l]).join('; ');
+  const lw=p.activation[0],pu=p.activation[3];
+  facts.push({k:'lw',text:`Your Life's Work is Key ${keyName(lw.gate)}`},{k:'pu',text:`Your Purpose is Key ${keyName(pu.gate)}`});
+  const found=[];
+  SLOW_KEYS.forEach(b=>stays(sky,b,lon=>gateLine(lon).gate).filter(s=>at[s.v]).forEach(s=>{
+    let f=found.find(x=>x.b===b&&x.g===s.v);if(!f)found.push(f={b,g:s.v,days:0,parts:[]});f.days+=s.days;f.parts.push(s);
+  }));
+  found.sort((a,b)=>b.days-a.days).filter(f=>f.days>=7).slice(0,7).forEach(f=>{
+    const part=s=>s.from===0&&s.to===sky.days-1?'all year':s.from===0?'until '+roughly(skyDay(sky,s.to)):s.to===sky.days-1?'from '+roughly(skyDay(sky,s.from))+' on':'from '+roughly(skyDay(sky,s.from))+' to '+roughly(skyDay(sky,s.to));
+    facts.push({k:'slow-'+f.b+f.g,text:`${f.b} is in Key ${keyName(f.g)}, your ${names(f.g)} (${area(f.g)}), ${[...new Set(f.parts.map(part))].join(' and ')}`});
+    S.add(KEY_THEME[f.g],Math.min(4,1.6+f.days/90),`${f.b} on your ${names(f.g)}, Key ${f.g} (${GK[f.g].gift})`);
+    if(f.parts[0].from>0)events.push({k:'slow-'+f.b+f.g,at:skyDay(sky,f.parts[0].from),title:`${f.b} reaches your ${names(f.g)} key, ${f.g}`,w:Math.min(3.4,1.8+f.days/80),theme:KEY_THEME[f.g]});
+    for(let m=0;m<12;m++){const n=f.parts.reduce((t,s)=>{for(let i=s.from;i<=s.to;i++)if(monthOfDay(sky,i)===m)t++;return t;},0);if(n>=5)months[m].add(KEY_THEME[f.g],1.2+Math.min(1,n/30),`${f.b} on your ${names(f.g)}`);}
+  });
+  if(!facts.some(f=>f.k.startsWith('slow-')))facts.push({k:'none',text:'No slow planet reaches the keys of your profile: a year for living the gifts you already have rather than meeting a new one'});
+  sky.moons.forEach(e=>{
+    const g=gateLine(e.lon).gate;if(!at[g])return;
+    const what=(e.full?'Full':'New')+' Moon'+(e.eclipse&&e.eclipse!=='penumbral'?' (an eclipse)':'');
+    facts.push({k:'moon-'+e.at,text:`The ${what} in Key ${keyName(g)} lights your ${names(g)}`,at:[e.at]});
+    S.add(KEY_THEME[g],e.eclipse?1.4:.6,`${e.full?'Full':'New'} Moon on your ${names(g)}`);
+    monthOf(e.at).add(KEY_THEME[g],2,`${e.full?'Full':'New'} Moon on your ${names(g)}`);
+  });
+  stays(sky,'Sun',lon=>gateLine(lon).gate).filter(s=>at[s.v]&&s.days>=3).forEach(s=>monthOf(skyDay(sky,Math.round((s.from+s.to)/2))).add(KEY_THEME[s.v],2,`the Sun on your ${names(s.v)}, Key ${s.v} (${GK[s.v].gift})`));
+  return{facts,sheet:S,months,events};
+}
+month.personal=(charts,ctx)=>personalYear(person,charts,ctx);
+
 window.SYSTEM={
   id:'gene-keys',pageTitle:'Gene Keys Hologenetic Profile',title:'Hologenetic Profile',noun:'Profile',
   formTitle:'Gene Keys Hologenetic Profile',formSub:'Activation, Venus and Pearl sequences from your birth moment and design moment.',

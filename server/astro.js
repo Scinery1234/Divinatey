@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "shared", "astro");
 const read = f => fs.readFileSync(path.join(dir, f), "utf8");
-const CORE = ["core/astronomy.js", "core/tz.js", "core/core.js"].map(read).join("\n;\n");
+const CORE = ["core/astronomy.js", "core/tz.js", "core/core.js", "core/month.js"].map(read).join("\n;\n");
 
 export const SYSTEMS = {
   "gene-keys": "genekeys",
@@ -32,8 +32,14 @@ function instantiate(extraSrc, exportsSrc) {
 const engines = {};
 for (const [id, mod] of Object.entries(SYSTEMS)) {
   engines[id] = instantiate(read(`systems/${mod}.js`),
-    "{ SYSTEM, chartBodyHTML, referenceData, toUTC, tzUsable }");
+    "{ SYSTEM, chartBodyHTML, referenceData, toUTC, tzUsable, yearSky }");
 }
+// One person's year (see personal-forecast.js). Chinese astrology is only used there,
+// so it's loaded the first time it's needed.
+let chineseEngine = null;
+export const yearEngine = id => id === "chinese"
+  ? (chineseEngine ||= instantiate(read("systems/chinese.js"), "{ SYSTEM }"))
+  : engines[id === "western" ? "natal" : id];
 const placeEngine = instantiate(read("core/cities.js"), "{ searchPlaces }");
 
 // Builds the place index (111k places) ahead of the first search.

@@ -358,6 +358,39 @@ const month={
   }
 };
 
+// ─── One person's year ──────────────────────────────────────────────────────
+// The channels a planet completes with one of the person's own gates. Channels
+// both planets hold (open for everyone) and channels already defined are left out.
+const SLOW_BODIES=['NorthNode','SouthNode','Jupiter','Saturn','Uranus','Neptune','Pluto'];
+function person(c,{sky}){
+  const S=themeSheet(),months=Array.from({length:12},themeSheet),facts=[],events=[];
+  const lonAt=(b,i)=>b==='Earth'?norm(sky.lon.Sun[i]+180):b==='SouthNode'?norm(sky.lon.NorthNode[i]+180):sky.lon[b][i];
+  const own=new Set(c.defined.map(d=>d.key)),hanging=CHANNELS.filter(ch=>!own.has(ch.key)&&c.all.has(ch.a)!==c.all.has(ch.b))
+    .map(ch=>({ch,mine:c.all.has(ch.a)?ch.a:ch.b,need:c.all.has(ch.a)?ch.b:ch.a,slow:[],any:Array(12).fill(0)}));
+  for(let i=0;i<sky.days;i++){
+    const by={};
+    FC_BODIES.forEach(b=>{const g=gateLine(lonAt(b,i)).gate;(by[g]||(by[g]=[])).push(b);});
+    const m=monthOfDay(sky,i);
+    hanging.forEach(h=>{const who=by[h.need];if(!who)return;
+      h.any[m]++;
+      const slow=who.filter(b=>SLOW_BODIES.includes(b));if(slow.length)h.slow.push({i,by:slow});});
+  }
+  facts.push({k:'type',text:`You are a ${c.type}; your strategy is ${c.info.strategy.toLowerCase()}`},{k:'authority',text:`Your authority is ${c.authority}`});
+  hanging.filter(h=>h.slow.length>=21).sort((p,q)=>q.slow.length-p.slow.length||p.ch.a-q.ch.a).slice(0,7).forEach(h=>{
+    const n=h.slow.length,bodies=[...new Set(h.slow.flatMap(x=>x.by))],months_=[...new Set(h.slow.map(x=>monthOfDay(sky,x.i)))].filter(m=>h.slow.filter(x=>monthOfDay(sky,x.i)===m).length>=5);
+    const opens=[h.ch.ca,h.ch.cb].filter(k=>!c.dc.has(k)).map(k=>CENTERS[k].name);
+    const span=n>=sky.days-2?'all year':'mainly '+monthSpans(months_);
+    facts.push({k:'channel-'+h.ch.key,text:`Channel ${h.ch.key}, ${h.ch.name}: your Gate ${h.mine} (${GATE_NAME[h.mine]}) is completed by ${bodies.map(b=>BODY_NAME[b]).join(' and ')} in Gate ${h.need} (${GATE_NAME[h.need]}), ${span}`+(opens.length?`; this lends definition to your open ${opens.join(' and ')}`:'')});
+    S.add(CHANNEL_THEME[h.ch.key],Math.min(4,1+n/60),`${h.ch.name} channel (${h.ch.key}) completed`);
+    const first=h.slow[0].i;
+    if(first>0)events.push({k:'channel-'+h.ch.key,at:skyDay(sky,first),title:`${BODY_NAME[h.slow[0].by[0]]} completes your channel of ${h.ch.name.replace(/^The /,'the ')} (${h.ch.key})`,w:Math.min(3.4,1.6+n/80),theme:CHANNEL_THEME[h.ch.key]});
+  });
+  if(!facts.some(f=>f.k.startsWith('channel-')))facts.push({k:'no-channel',text:'No slow planet completes one of your open channels for long: the year leaves your design much as it is'});
+  hanging.forEach(h=>h.any.forEach((n,m)=>{if(n>=MIN_DAYS)months[m].add(CHANNEL_THEME[h.ch.key],Math.min(2.8,1.3+n/14),`${h.ch.name} channel (${h.ch.key}) completed`);}));
+  return{facts,sheet:S,months,events};
+}
+month.personal=(charts,ctx)=>personalYear(person,charts,ctx);
+
 window.SYSTEM={
   id:'human-design',pageTitle:'Human Design Bodygraph',title:'Human Design Bodygraph',noun:'Bodygraph',
   formTitle:'Human Design Bodygraph',formSub:'Type, strategy, authority, centres and channels from your birth and design moments.',

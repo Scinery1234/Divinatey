@@ -144,12 +144,23 @@ Set `PAID_PREVIEW=0` to close the preview once Stripe is live.
 Six systems feed it: Western, Vedic and Chinese astrology, Human Design, Gene Keys and numerology. Chinese astrology (`shared/astro/systems/chinese.js`) exists only for these pages; it isn't a birth-chart system.
 
 - **Facts are calculated.** Each system has a `month` module in `shared/astro/systems/` with `events`, `read` (a month) and `year`. It maps its own symbols to at most two of ten fixed themes, runs on its own and never sees the other systems. `npm run forecast:facts -- 2026 2027` writes `shared/forecast/<year>.facts.json`.
-- **The year isn't a sum of its months.** `year` reads only what moves slowly enough to colour a whole year: slow planets' signs and aspects, eclipses, the year's animal and element, the longest-open channels, the universal year number. The months are used to show when each theme peaks. Turning points and chapters are picked by rule in `compute.mjs`.
-- **Agreement is counted**, in `scripts/forecast/compute.mjs`. Human Design and Gene Keys read the same 64 gates, so together they're one voice: six systems, five voices.
-- **Words are written ahead of time**, in `shared/forecast/<year>.text.json`, so visits cost nothing. `scripts/forecast/check.mjs` rejects text that names something missing from its system's facts, states a date (dates depend on the visitor's time zone, so the page lists them), or claims how many systems agree.
+- **The year isn't a sum of its months.** `year` reads only what moves slowly enough to colour a whole year: slow planets' signs and aspects, eclipses, the year's animal and element, the longest-open channels, the universal year number. The months are used to show when each theme peaks. Turning points and chapters are picked by rule in `compute.mjs` and `shared/forecast/compare.js`.
+- **Agreement is counted**, in `shared/forecast/compare.js`. Human Design and Gene Keys read the same 64 gates, so together they're one voice: six systems, five voices.
+- **Words are written ahead of time**, in `shared/forecast/<year>.text.json`, so visits cost nothing. `shared/forecast/check.js` rejects text that names something missing from its system's facts, states a date (dates depend on the visitor's time zone, so the page lists them), or claims how many systems agree.
 - **Later years:** `npm run forecast:write -- 2028` writes a year's months and then its year page with Claude (about 90 API calls) using `ANTHROPIC_API_KEY`. It saves as it goes, skips parts already written unless you add `--force`, and the page picks up the new year at the next build.
 
 After changing a `month` module, run `forecast:facts` again; the tests compare the stored facts with a fresh calculation.
+
+### One person's year (preview only)
+
+`/preview/forecast/you` reads the same six systems against one person's birth details. Outside the preview the page isn't there and its routes answer 404. It will be a one-off $3 per person and year, with no credits; payment and saving aren't built yet.
+
+- **Free part, no AI:** the main theme, the twelve-month chart, two turning points and whether the year is quieter or fuller than most. `POST /api/personal-forecast`.
+- **Full year, written by Claude:** six calls that each see one system, then one for the combined parts. It takes longer than a request should, so `POST /api/personal-forecast/write` starts it and the page asks after it. Finished years are kept in memory for a day and lost when the server restarts. Each one logs its token counts, so its cost can be worked out.
+- **Calculated in** `server/personal-forecast.js`, from each system's `month.personal`. The Vedic Muntha is left out because it always matches the Western profected house, which would look like two systems agreeing.
+- **Birth time unknown:** the day is read at its start, middle and end, and only what's the same each time is used.
+- **Checked** by `checkPersonalSystem` and `checkPersonalSummary` in `shared/forecast/check.js`: nothing outside that system's facts, no illness, death, divorce and the like, and nothing romantic for under-18s. Claude is never sent a name, birth date, time or place.
+- `PERSONAL_FORECASTS_PER_10MIN` (default 8) limits how many can be started from one address.
 
 ## Standalone chart pages
 
