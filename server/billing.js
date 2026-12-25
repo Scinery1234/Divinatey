@@ -77,7 +77,7 @@ export function createBilling({ store, env = process.env }) {
   // Every Premium subscription this account has with Stripe, ended ones included.
   async function subscriptionsOf(customer, userId) {
     try {
-      const list = await stripe.subscriptions.list({ customer, status: "all", limit: 100 });
+      const list = await ifAllowed(() => stripe.subscriptions.list({ customer, status: "all", limit: 100 }), { data: [] });
       return list.data.filter(s => isOurs(s) && (!s.metadata.user_id || s.metadata.user_id === userId));
     } catch (e) { if (e.code === "resource_missing") return []; throw e; }
   }
@@ -100,7 +100,10 @@ export function createBilling({ store, env = process.env }) {
     let sub = all.find(s => s.id === fromEvent.id);
     if (!sub) {
       try { sub = await stripe.subscriptions.retrieve(fromEvent.id); }
-      catch (e) { if (e.code !== "resource_missing" || !fromEvent.status) throw e; sub = fromEvent; }
+      catch (e) {                                       // can't be read: go by what the event says
+        if (!fromEvent.status || (e.code !== "resource_missing" && e.type !== "StripePermissionError")) throw e;
+        sub = fromEvent;
+      }
     }
     const live = all.filter(isLive).sort((a, b) => (a.status === "past_due") - (b.status === "past_due") || (b.created || 0) - (a.created || 0));
     const current = live[0] || sub;

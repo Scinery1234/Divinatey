@@ -10,7 +10,7 @@ const calls = [];
 let fake, server, base;
 // What the fake Stripe holds: the server reads subscriptions from here, as it does from Stripe.
 const subs = new Map(), sessions = new Map(), gone = new Set();
-let portalConfigs = [], customers = 0;
+let portalConfigs = [], customers = 0, limited = false;
 const subscription = (status, extra = {}) => ({
   id: "sub_1", object: "subscription", customer: "cus_1", status, cancel_at_period_end: false, metadata: { user_id: "u-buyer", app: "divinaity" },
   items: { data: [{ current_period_end: 1893456000, price: { id: "price_m", recurring: { interval: "month" } } }] }, ...extra,
@@ -28,6 +28,9 @@ before(async () => {
       calls.push({ method: req.method, path, query: u.search, body: b });
       res.setHeader("content-type", "application/json");
       const send = o => res.end(JSON.stringify(o));
+      // A restricted key that may read prices and write what the site sells, and no more.
+      if (limited && req.method === "GET" && path !== "/v1/prices") { res.statusCode = 403;
+        return send({ error: { type: "invalid_request_error", message: "The provided key does not have the required permissions for this endpoint" } }); }
       const missing = what => { res.statusCode = 404; send({ error: { type: "invalid_request_error", code: "resource_missing", message: "No such " + what } }); };
       let m;
       if (path === "/v1/prices") return send({ object: "list", data: [{ id: "price_" + q.get("lookup_keys[0]") }] });
@@ -249,4 +252,24 @@ test("deleting an account ends every subscription with Stripe first", async () =
   assert.deepEqual(r.body, { deleted: true });
   assert.deepEqual(["1", "2", "3", "x"].map(k => subs.get("sub_leaver" + k).status), ["canceled", "canceled", "canceled", "active"]);
   assert.ok(![...sessions.values()].some(s => s.customer === a.customer && s.status === "open"), "no checkout page left open");
+});
+
+test("a Stripe key that can't look things up still sells, switches Premium on and off, and cancels", async () => {
+  const a = person("limited"), buy = kind => call("POST", "/api/billing/checkout", a.token, { kind }).then(r => r.status);
+  limited = true;
+  try {
+    assert.equal(await buy("bundle"), 200);
+    await a.paidFor("payment");
+    assert.equal(await buy("bundle"), 200, "again, now that there's a Stripe customer to look up");
+    assert.equal(await buy("monthly"), 200);
+    assert.equal((await webhook("customer.subscription.created", inStripe(a.sub("1", "active")))).body.result, "subscription_active");
+    let me = await meOf(a);
+    assert.equal(me.plan, "paid"); assert.equal(me.credits, 20);
+    assert.equal((await call("POST", "/api/billing/portal", a.token, {})).status, 200);
+    await webhook("customer.subscription.deleted", a.sub("1", "active"));
+    assert.equal((await meOf(a)).plan, "free");
+    await webhook("customer.subscription.created", inStripe(a.sub("2", "active")));
+    assert.equal((await call("DELETE", "/api/me", a.token, { confirm: "DELETE" })).status, 200);
+    assert.equal(subs.get("sub_limited2").status, "canceled");
+  } finally { limited = false; }
 });
