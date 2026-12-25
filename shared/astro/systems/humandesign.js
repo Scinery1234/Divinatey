@@ -310,12 +310,60 @@ function gateItems(c){
 }
 const ov=(label,list)=>GUIDE+' Write a 200–260 word overview of the '+label+' in one person’s bodygraph, as one connected picture. Second person, warm, no headings or lists.\n\n'+list;
 
+// ─── Month module: channels and gates the planets hold open for everyone ────
+// The Moon is left out (it passes through every gate each month).
+const CHANNEL_THEME={'1-8':'expression','2-14':'power','3-60':'change','4-63':'reflection','5-15':'foundations','6-59':'relationships','7-31':'power','9-52':'foundations',
+  '10-20':'expression','10-34':'beginnings','10-57':'care','11-56':'expression','12-22':'expression','13-33':'reflection','16-48':'growth','17-62':'foundations','18-58':'foundations',
+  '19-49':'relationships','20-34':'power','20-57':'reflection','21-45':'power','23-43':'change','24-61':'reflection','25-51':'beginnings','26-44':'power','27-50':'care','28-38':'power',
+  '29-46':'growth','30-41':'beginnings','32-54':'power','34-57':'power','35-36':'change','37-40':'relationships','39-55':'expression','42-53':'completion','47-64':'reflection'};
+const MIN_DAYS=4;                                             // shorter visits are listed, not counted as a theme
+const month={
+  events(a,b){
+    return segmentChanges('Sun',tropLon,5.625,MANDALA_START,a,b).filter(e=>e.index===0)
+      .map(e=>({at:e.at,key:'rave-year',title:'Human Design new year',note:'Sun enters Gate 41, the start of the wheel'}));
+  },
+  read(y,m){
+    const days=monthDays(y,m),open={},S=themeSheet();
+    days.forEach(d=>{
+      const acts=FC_BODIES.map(b=>({b,g:gateLine(tropLon(b,d)).gate})),on=new Set(acts.map(x=>x.g));
+      CHANNELS.forEach(ch=>{if(on.has(ch.a)&&on.has(ch.b)){const o=open[ch.key]||(open[ch.key]={ch,days:0,by:new Set()});
+        o.days++;acts.filter(x=>x.g===ch.a||x.g===ch.b).forEach(x=>o.by.add(BODY_NAME[x.b]));}});
+    });
+    const list=Object.values(open).sort((p,q)=>q.days-p.days||p.ch.a-q.ch.a);
+    list.filter(o=>o.days>=MIN_DAYS).forEach(o=>S.add(CHANNEL_THEME[o.ch.key],Math.min(3,1.6+o.days/12),o.ch.name+' channel ('+o.ch.key+')'));
+    const mid=monthMid(y,m),g=b=>{const x=gateLine(tropLon(b,mid)).gate;return BODY_NAME[b]+' in Gate '+x+' ('+GATE_NAME[x]+')';};
+    const facts=[
+      ...list.map(o=>'Channel '+o.ch.key+', '+o.ch.name+' ('+CENTERS[o.ch.ca].name+' to '+CENTERS[o.ch.cb].name+'): open '+(o.days===days.length?'all month':o.days+(o.days===1?' day':' days'))),
+      ...(list.length?[]:['No channel is held open by the planets this month: an undefined, open sky']),
+      'Mid-month: '+['NorthNode','Jupiter','Saturn','Uranus','Neptune','Pluto'].map(g).join(', '),
+    ];
+    return{facts,themes:S.top()};
+  },
+  // The year: the channels open longest, and the slow planets' gates.
+  year(y){
+    const S=themeSheet(),open={},a=new Date(Date.UTC(y,0,1)),b=new Date(Date.UTC(y+1,0,1));
+    yearDays(y).forEach(d=>{
+      const on=new Set(FC_BODIES.map(p=>gateLine(tropLon(p,d)).gate));
+      CHANNELS.forEach(ch=>{if(on.has(ch.a)&&on.has(ch.b)){const o=open[ch.key]||(open[ch.key]={ch,days:0,months:{}}),m=d.getUTCMonth();o.days++;o.months[m]=(o.months[m]||0)+1;}});
+    });
+    const list=Object.values(open).filter(o=>o.days>=14).sort((p,q)=>q.days-p.days||p.ch.a-q.ch.a);
+    list.forEach(o=>S.add(CHANNEL_THEME[o.ch.key],Math.min(5,1+o.days/20),o.ch.name+' channel ('+o.ch.key+')'));
+    const gates=p=>pathText(yearPath(p,tropLon,5.625,MANDALA_START,y),i=>'Gate '+MANDALA_GATES[i]+' ('+GATE_NAME[MANDALA_GATES[i]]+')');
+    const start=segmentChanges('Sun',tropLon,5.625,MANDALA_START,a,b).find(e=>e.index===0).at;
+    const facts=list.slice(0,8).map(o=>'Channel '+o.ch.key+', '+o.ch.name+' ('+CENTERS[o.ch.ca].name+' to '+CENTERS[o.ch.cb].name+'): open '+o.days+' days, mostly in '+
+      Object.entries(o.months).sort((p,q)=>q[1]-p[1]).filter(([,n],i)=>i<4&&n>=4).map(([m])=>+m).sort((p,q)=>p-q).map(m=>MONTH_NAMES[m]).join(', '));
+    ['Saturn','Uranus','Neptune','Pluto','NorthNode'].forEach(p=>facts.push(BODY_NAME[p]+': '+gates(p)));
+    if(y===2027){facts.unshift('Human Design teachers date a new background cycle from 2027: the Cross of Planning gives way to the Cross of the Sleeping Phoenix');S.add('change',3,'a new background cycle from 2027');}
+    return{starts:[{at:start,note:'the Sun enters Gate 41, the start of the wheel'}],facts,themes:S.top()};
+  }
+};
+
 window.SYSTEM={
   id:'human-design',pageTitle:'Human Design Bodygraph',title:'Human Design Bodygraph',noun:'Bodygraph',
   formTitle:'Human Design Bodygraph',formSub:'Type, strategy, authority, centres and channels from your birth and design moments.',
   needsLocation:false,
   accent:{accent:'#9a2a2a','accent-dk':'#7a1c1c',deep:'#3a2020'},
-  compute,
+  compute,month,
   header:c=>`Design ${fmtUTC(c.dd)}`,
   badges:c=>[{n:c.type.split(' ').map(w=>w[0]).join(''),h:'Type',p:`${c.type} · ${c.info.strategy}`},
     {n:'◉',h:'Authority',p:c.authority},{n:c.profile,h:'Profile',p:c.profileDesc},

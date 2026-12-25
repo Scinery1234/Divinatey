@@ -135,6 +135,20 @@ Under `/preview` (for example `/preview/natal`): no daily chart limit, chat with
 
 Set `PAID_PREVIEW=0` to close the preview once Stripe is live.
 
+## Forecast (unlisted test pages)
+
+`/forecast/2027` is the year and `/forecast/2027/03` a month inside it, for 2026 and 2027. `/forecast` shows this year, or the coming one from December. It's the same for every visitor and uses no birth details. Nothing on the site links to it and the server sends `X-Robots-Tag: noindex, nofollow`, but anyone with the address can open it.
+
+Six systems feed it: Western, Vedic and Chinese astrology, Human Design, Gene Keys and numerology. Chinese astrology (`shared/astro/systems/chinese.js`) exists only for these pages; it isn't a birth-chart system.
+
+- **Facts are calculated.** Each system has a `month` module in `shared/astro/systems/` with `events`, `read` (a month) and `year`. It maps its own symbols to at most two of ten fixed themes, runs on its own and never sees the other systems. `npm run forecast:facts -- 2026 2027` writes `shared/forecast/<year>.facts.json`.
+- **The year isn't a sum of its months.** `year` reads only what moves slowly enough to colour a whole year: slow planets' signs and aspects, eclipses, the year's animal and element, the longest-open channels, the universal year number. The months are used to show when each theme peaks. Turning points and chapters are picked by rule in `compute.mjs`.
+- **Agreement is counted**, in `scripts/forecast/compute.mjs`. Human Design and Gene Keys read the same 64 gates, so together they're one voice: six systems, five voices.
+- **Words are written ahead of time**, in `shared/forecast/<year>.text.json`, so visits cost nothing. `scripts/forecast/check.mjs` rejects text that names something missing from its system's facts, states a date (dates depend on the visitor's time zone, so the page lists them), or claims how many systems agree.
+- **Later years:** `npm run forecast:write -- 2028` writes a year's months and then its year page with Claude (about 90 API calls) using `ANTHROPIC_API_KEY`. It saves as it goes, skips parts already written unless you add `--force`, and the page picks up the new year at the next build.
+
+After changing a `month` module, run `forecast:facts` again; the tests compare the stored facts with a fresh calculation.
+
 ## Standalone chart pages
 
 `npm run astro:pages` writes each chart system as a single offline HTML file to `astro-pages/` (and claude.ai artifact versions to `astro-pages/artifact/`). `scripts/astro/build-cities.mjs` regenerates the place list.

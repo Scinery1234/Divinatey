@@ -579,12 +579,102 @@ const partner={
   tables:{YONI_PTS,VASHYA_PTS,GANA_PTS,YONI_OF,GANA_OF,ashtakoota},
 };
 
+// ─── Month module: gochara and lunations of a calendar month (no birth chart) ─
+const NAK_THEME=['beginnings','completion','change','growth','growth','change','beginnings','care','reflection','power','expression','relationships','foundations','expression',
+  'change','power','relationships','power','completion','growth','power','reflection','power','care','reflection','reflection','completion'];
+const RASHI_THEME=['beginnings','power','expression','care','power','foundations','relationships','change','growth','foundations','change','completion'];
+// The 60 named years, from Prabhava (1987–88), as used in South India.
+const SAMVATSARA=['Prabhava','Vibhava','Shukla','Pramoda','Prajapati','Angirasa','Shrimukha','Bhava','Yuva','Dhatu','Ishvara','Bahudhanya','Pramathi','Vikrama','Vrisha',
+  'Chitrabhanu','Svabhanu','Tarana','Parthiva','Vyaya','Sarvajit','Sarvadhari','Virodhi','Vikriti','Khara','Nandana','Vijaya','Jaya','Manmatha','Durmukhi',
+  'Hevilambi','Vilambi','Vikari','Sharvari','Plava','Shubhakrit','Shobhakrit','Krodhi','Vishvavasu','Parabhava','Plavanga','Kilaka','Saumya','Sadharana','Virodhikrit',
+  'Paridhavi','Pramadi','Ananda','Rakshasa','Nala','Pingala','Kalayukti','Siddharthi','Raudra','Durmati','Dundubhi','Rudhirodgari','Raktakshi','Krodhana','Akshaya'];
+const LUNAR_MONTH=['Vaishakha','Jyeshtha','Ashadha','Shravana','Bhadrapada','Ashwin','Kartika','Margashirsha','Pausha','Magha','Phalguna','Chaitra'];
+const GOCHARA_THEME={Jupiter:'growth',Saturn:'foundations',Rahu:'change'};
+const DIGNITY_THEME={Sun:'power',Mars:'power',Mercury:'expression',Jupiter:'growth',Venus:'relationships'};
+const sidSign=(g,t)=>signIdx(sidLon(g,new Date(t)));
+// An extra lunar month (adhika masa): two New Moons with the Sun in one sidereal sign.
+function adhikaMonths(a,b){
+  const moons=lunationTimes(new Date(+a-40*DAY_MS),new Date(+b+40*DAY_MS)).filter(e=>e.phase==='New Moon'),out=[];
+  for(let i=1;i<moons.length;i++){
+    const s=sidSign('Sun',moons[i-1].at);
+    if(s===sidSign('Sun',moons[i].at))out.push({start:moons[i-1].at,end:moons[i].at,name:LUNAR_MONTH[s]});
+  }
+  return out;
+}
+const signMoves=(gs,a,b)=>gs.flatMap(g=>segmentChanges(SRC[g]||g,(k,d)=>sidLon(g,d),30,0,a,b).map(e=>({...e,g}))).sort((x,y)=>x.at-y.at);
+const enters=e=>(e.g==='Rahu'?'Rahu enters '+RASHI[e.index]+', Ketu '+RASHI[(e.index+6)%12]:e.g+(e.forward?' enters ':' moves back into ')+RASHI[e.index]+' ('+SIGNS[e.index]+')');
+const month={
+  events(a,b){
+    const adhika=adhikaMonths(a,b);
+    return[
+      ...lunationTimes(a,b).map(e=>{
+        const l=sidLon('Moon',e.at),x=adhika.find(k=>+k.start===+e.at),z=adhika.find(k=>+k.end===+e.at);
+        return{at:e.at,key:'moon',title:e.title,note:nakOf(l).name+' nakshatra, '+RASHI[signIdx(l)]+(x?'; the extra month of '+x.name+' begins':z?'; the extra month of '+z.name+' ends':'')};
+      }),
+      ...signMoves(['Sun'],a,b).map(e=>({at:e.at,key:'sankranti',title:RASHI[e.index]+' Sankranti',note:'Sun enters sidereal '+SIGNS[e.index]})),
+      ...signMoves(['Jupiter','Saturn','Rahu'],a,b).map(e=>({at:e.at,key:'gochara-'+e.g,title:enters(e),note:'',big:true})),
+    ];
+  },
+  read(y,m){
+    const a=monthStart(y,m),b=monthEnd(y,m),mid=monthMid(y,m),S=themeSheet(),facts=[];
+    lunationTimes(a,b).forEach(e=>{
+      const l=sidLon('Moon',e.at),n=nakOf(l);
+      facts.push((e.phase==='New Moon'?'New Moon (Amavasya)':'Full Moon (Purnima)')+' in '+n.name+', '+RASHI[signIdx(l)]+': '+n.power+(e.eclipse?'; '+e.eclipse+' eclipse':''));
+      S.add(NAK_THEME[n.i],2,(e.phase==='New Moon'?'New Moon':'Full Moon')+' in '+n.name);
+      if(e.eclipse)S.add('change',1,'eclipse (grahana)');
+    });
+    signMoves(['Jupiter','Saturn','Rahu'],a,b).forEach(e=>{facts.push(enters(e));S.add(GOCHARA_THEME[e.g],3,enters(e));});
+    const extra=adhikaMonths(a,b).map(k=>({...k,share:(Math.min(+k.end,+b)-Math.max(+k.start,+a))/DAY_MS})).find(k=>k.share>=10);
+    if(extra){facts.push('Adhika '+extra.name+': an extra lunar month, kept for reflection and devotion rather than new ventures');S.add('reflection',3,'extra month (Adhika '+extra.name+')');}
+    Object.keys(DIGNITY_THEME).forEach(g=>{
+      const s=sidSign(g,mid),d=dignity(g,s);
+      if(d==='Exalted'||d==='Own sign'){facts.push(g+' '+(d==='Exalted'?'exalted':'in its own sign')+' in '+RASHI[s]+' mid-month');S.add(DIGNITY_THEME[g],d==='Exalted'?1.5:1,g+' '+(d==='Exalted'?'exalted':'in its own sign'));}
+      if(d==='Debilitated')facts.push(g+' debilitated in '+RASHI[s]+' mid-month');
+    });
+    const sat=sidSign('Saturn',mid);
+    if(dignity('Saturn',sat))facts.push('Saturn '+dignity('Saturn',sat).toLowerCase()+' in '+RASHI[sat]);
+    facts.push('Mid-month: '+['Sun','Jupiter','Saturn','Rahu','Ketu'].map(g=>g+' in '+RASHI[sidSign(g,mid)]).join(', '));
+    return{facts,themes:S.top()};
+  },
+  // The year: gochara of the slow grahas, eclipses, any extra month, and the lunar year's name.
+  year(y){
+    const a=new Date(Date.UTC(y,0,1)),b=new Date(Date.UTC(y+1,0,1)),S=themeSheet(),facts=[];
+    const sid=(k,d)=>sidLon(k,d),weight={Jupiter:3,Saturn:2,Rahu:2};
+    ['Jupiter','Saturn','Rahu'].forEach(g=>{
+      const path=yearPath(SRC[g]||g,sid,30,0,y),byS={};
+      facts.push(g==='Rahu'?'Rahu and Ketu: '+pathText(path,i=>RASHI[i]+' and '+RASHI[(i+6)%12]):g+': '+pathText(path,i=>RASHI[i]+' ('+SIGNS[i]+')'));
+      path.forEach(s=>byS[s.index]=(byS[s.index]||0)+s.days);
+      Object.entries(byS).forEach(([i,days])=>{
+        if(days<45)return;
+        const fresh=+i!==path[0].index,d=g==='Rahu'?null:dignity(g,+i);
+        S.add(RASHI_THEME[i],weight[g]*days/365,g+' in '+RASHI[i]);
+        if(fresh)S.add(GOCHARA_THEME[g],1.5,g+' enters '+RASHI[i]);
+        if(d==='Exalted'||d==='Debilitated'){
+          facts.push(g+' is '+d.toLowerCase()+' in '+RASHI[i]+', for about '+Math.round(days/30.4)+' months of the year');
+          S.add(GOCHARA_THEME[g],1.5,g+' '+d.toLowerCase());
+        }
+      });
+    });
+    lunationTimes(a,b).filter(e=>e.eclipse).forEach(e=>{
+      const n=nakOf(sidLon('Moon',e.at));
+      facts.push(e.eclipse[0].toUpperCase()+e.eclipse.slice(1)+' '+(e.phase==='New Moon'?'solar':'lunar')+' eclipse in '+n.name+', '+roughly(e.at)+': '+n.power);
+      if(e.eclipse!=='penumbral')S.add(NAK_THEME[n.i],1,'eclipse in '+n.name);
+    });
+    adhikaMonths(a,b).filter(k=>+k.start>=+a&&+k.end<+b).forEach(k=>{facts.push('Adhika '+k.name+': an extra lunar month from '+roughly(k.start)+' to '+roughly(k.end)+', kept for reflection and devotion');S.add('reflection',1.5,'an extra month (Adhika '+k.name+')');});
+    // The lunar year begins with the New Moon while the Sun is in sidereal Pisces (Chaitra).
+    const first=lunationTimes(new Date(Date.UTC(y,2,1)),new Date(Date.UTC(y,4,1))).filter(e=>e.phase==='New Moon'&&sidSign('Sun',e.at)===11).pop();
+    const name=SAMVATSARA[(((y-1987)%60)+60)%60];
+    facts.push('The '+name+' year of the 60-year cycle begins with the New Moon '+inRoughly(first.at));
+    return{starts:[{at:first.at,note:'the New Moon that opens the lunar month of Chaitra, starting the '+name+' year'}],facts,themes:S.top()};
+  }
+};
+
 window.SYSTEM={
   id:'vedic',pageTitle:'Vedic Astrology Chart',title:'Vedic Chart',noun:'Chart',
   formTitle:'Vedic Astrology (Jyotish)',formSub:'Sidereal zodiac · Lahiri ayanamsa · whole-sign houses · Vimshottari dasha.',
   needsLocation:true,locationUse:'Lagna',
   accent:{accent:'#b4561a','accent-dk':'#8f4210',deep:'#5a2a10'},
-  compute,partner,
+  compute,partner,month,
   header:c=>`Lahiri ayanamsa ${dms(c.ayan)}`,
   badges:c=>{const da=dashaAt(c.v,new Date());return[
     {n:RASHI[c.ls].slice(0,3),h:'Lagna',p:sidPos(c.lagna)},{n:'☽︎',h:'Moon · Rashi',p:`${RASHI[c.moonSign]} · ${c.G.Moon.nak.name} ${c.G.Moon.nak.pada}`},

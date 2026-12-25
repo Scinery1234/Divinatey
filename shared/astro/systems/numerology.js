@@ -286,12 +286,41 @@ function cycleItems(c){
 const ov=(label,list)=>VOICE+' Write a 200–260 word overview of the '+label+' in one person’s numerology chart, as one connected picture. Second person, warm, no headings or lists.\n\n'+list;
 const lines=items=>items.map(i=>`${i.title}: ${i.code} (${i.sub})`).join('\n');
 
+// ─── Month module: the universal year and month everyone shares ─────────────
+const NUMBER_THEME={1:['beginnings','power'],2:['relationships','care'],3:['expression','growth'],4:['foundations'],5:['change','growth'],6:['care','relationships'],
+  7:['reflection','growth'],8:['power','foundations'],9:['completion','care']};
+// Years on a master number keep its own meaning alongside the reduced one.
+const YEAR_THEME={11:['relationships','reflection'],22:['foundations','power'],33:['care','growth']};
+const month={
+  events:()=>[],
+  read(y,m){
+    const yr=reduce(digits(y)),n=one(one(y)+m),S=themeSheet();
+    NUMBER_THEME[n].forEach((t,i)=>S.add(t,i?2:3,'universal month '+n));
+    return{facts:[
+      'Universal month '+n+': '+KEY[n],
+      'Universal year '+(MASTER.has(yr.n)?yr.n+'/'+one(yr.n):yr.n)+': '+KEY[yr.n],
+      'Worked out as '+one(y)+' (year) + '+m+' (month) = '+(one(y)+m)+(one(y)+m>9?', which reduces to '+n:''),
+    ],themes:S.top()};
+  },
+  year(y){
+    const yr=reduce(digits(y)),n=one(y),S=themeSheet(),ds=String(y).split(''),sum=ds.reduce((a,d)=>a+ +d,0);
+    const label=MASTER.has(yr.n)?yr.n+'/'+n:String(yr.n);
+    (YEAR_THEME[yr.n]||NUMBER_THEME[n]).forEach((t,i)=>S.add(t,i?2.5:3,'universal year '+label));
+    return{starts:[{day:y+'-01-01',note:'the calendar year'}],facts:[
+      'Universal year '+label+': '+KEY[yr.n],
+      'Worked out as '+ds.join(' + ')+' = '+sum+(sum===yr.n?'':', which reduces to '+yr.n),
+      'Year '+n+' of a nine-year cycle that runs from '+(y-n+1)+' to '+(y-n+9),
+      'Its months run from universal month '+one(n+1)+' in January to universal month '+one(n+12)+' in December; the 1 month, a fresh start, falls in '+MONTHS[[...Array(12).keys()].find(i=>one(n+i+1)===1)],
+    ],themes:S.top()};
+  }
+};
+
 window.SYSTEM={
   id:'numerology',pageTitle:'Numerology Chart',title:'Numerology Chart',noun:'Chart',
   formTitle:'Numerology',formSub:'Pythagorean numerology from your full name at birth and your birth date: core numbers, pinnacles, challenges and your personal year, month and day.',
   needsBirthName:true,dateOnly:true,formFoot:'only the date and name are used',
   accent:{accent:'#7a4a8a','accent-dk':'#5e3570',deep:'#3a2a4a'},
-  compute,
+  compute,month,
   header:c=>'Pythagorean',
   badges:c=>[{n:c.lifePath.n,h:'Life Path',p:kw(c.lifePath.n)},{n:c.expression.n,h:'Expression',p:kw(c.expression.n)},{n:c.soul.n,h:'Soul Urge',p:kw(c.soul.n)}],
   chartHTML,positionsHTML,transitsHTML,

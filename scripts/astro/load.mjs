@@ -2,7 +2,7 @@
 import fs from 'node:fs';import vm from 'node:vm';import path from 'node:path';
 const root=path.resolve(path.dirname(new URL(import.meta.url).pathname),'../..');
 export function load(system){
-  const files=['shared/astro/core/astronomy.js','shared/astro/core/tz.js','shared/astro/core/cities.js','shared/astro/core/core.js'];
+  const files=['shared/astro/core/astronomy.js','shared/astro/core/tz.js','shared/astro/core/cities.js','shared/astro/core/core.js','shared/astro/core/month.js'];
   if(system)files.push(`shared/astro/systems/${system}.js`);
   const ctx={console,Intl,Date,Math,JSON,setTimeout,
     document:{addEventListener(){},getElementById(){return null}},window:{}};

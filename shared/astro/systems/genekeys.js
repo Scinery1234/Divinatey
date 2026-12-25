@@ -427,6 +427,51 @@ function seqPrompt(p,meta){
     'Reference the sphere names and key qualities naturally. Warm, direct, second person. No headings, no bullet lists.';
 }
 
+// ─── Month module: the keys the sky moves through in a calendar month ───────
+const KEY_THEME=[null,'expression','growth','change','reflection','foundations','relationships','power','expression','foundations','reflection','growth','expression','reflection','power','relationships','expression',
+  'growth','foundations','relationships','reflection','power','relationships','expression','change','completion','power','care','change','foundations','completion','power','foundations',
+  'reflection','power','growth','care','relationships','foundations','change','foundations','beginnings','completion','change','relationships','power','care','completion','power',
+  'change','foundations','beginnings','reflection','growth','power','change','growth','reflection','growth','relationships','foundations','reflection','foundations','reflection','expression'];
+const SLOW_KEYS=['Jupiter','Saturn','Uranus','Neptune','Pluto'];
+const keyName=g=>g+' ('+GK[g].shadow+' to '+GK[g].gift+')';
+const month={
+  events(a,b){
+    return lunationTimes(a,b).map(e=>({at:e.at,key:'moon',title:e.title,note:'Key '+keyName(gateLine(e.lon).gate)}));
+  },
+  read(y,m){
+    const a=monthStart(y,m),b=monthEnd(y,m),mid=monthMid(y,m),S=themeSheet(),count={};
+    monthDays(y,m).forEach(d=>{const g=gateLine(tropLon('Sun',d)).gate;count[g]=(count[g]||0)+1;});
+    const sun=Object.keys(count).map(Number).sort((p,q)=>MANDALA_GATES.indexOf(p)-MANDALA_GATES.indexOf(q));
+    const from=MANDALA_GATES.indexOf(gateLine(tropLon('Sun',a)).gate);
+    sun.sort((p,q)=>(MANDALA_GATES.indexOf(p)-from+64)%64-(MANDALA_GATES.indexOf(q)-from+64)%64);
+    sun.forEach(g=>S.add(KEY_THEME[g],count[g]>=4?1:.5,'Sun in Key '+g+' ('+GK[g].gift+')'));
+    const moons=lunationTimes(a,b);
+    moons.forEach(e=>{const g=gateLine(e.lon).gate;S.add(KEY_THEME[g],1.2,e.phase+' in Key '+g+' ('+GK[g].gift+')');});
+    const moves=SLOW_KEYS.flatMap(p=>segmentChanges(p,tropLon,5.625,MANDALA_START,a,b)).sort((p,q)=>p.at-q.at);
+    moves.forEach(e=>{const g=MANDALA_GATES[e.index];S.add(KEY_THEME[g],1.8,e.body+' into Key '+g+' ('+GK[g].gift+')');});
+    const facts=[
+      'Sun’s path: '+sun.map(keyName).join(', '),
+      ...moons.map(e=>e.phase+' in Key '+keyName(gateLine(e.lon).gate)),
+      ...moves.map(e=>e.body+(e.forward?' moves into ':' moves back into ')+'Key '+keyName(MANDALA_GATES[e.index])),
+      'Slow keys mid-month: '+SLOW_KEYS.map(p=>p+' in '+keyName(gateLine(tropLon(p,mid)).gate)).join(', '),
+    ];
+    return{facts,themes:S.top()};
+  },
+  // The year: the keys the slow planets dwell in, weighted by time and by what's new.
+  year(y){
+    const S=themeSheet(),facts=[],weight={Jupiter:2,Saturn:2.5,Uranus:3,Neptune:2.5,Pluto:1};
+    SLOW_KEYS.forEach(p=>{
+      const path=yearPath(p,tropLon,5.625,MANDALA_START,y),days={};
+      facts.push(p+': '+pathText(path,i=>'Key '+keyName(MANDALA_GATES[i])));
+      path.forEach(s=>days[MANDALA_GATES[s.index]]=(days[MANDALA_GATES[s.index]]||0)+s.days);
+      const from=MANDALA_GATES[path[0].index];
+      Object.entries(days).forEach(([g,n])=>{if(n>=30)S.add(KEY_THEME[g],weight[p]*n/365+(+g!==from?.8:0),p+' in Key '+g+' ('+GK[g].gift+')');});
+    });
+    const start=segmentChanges('Sun',tropLon,5.625,MANDALA_START,new Date(Date.UTC(y,0,1)),new Date(Date.UTC(y+1,0,1))).find(e=>e.index===0).at;
+    return{starts:[{at:start,note:'the Sun reaches Key 41, the start of the wheel'}],facts,themes:S.top()};
+  }
+};
+
 window.SYSTEM={
   id:'gene-keys',pageTitle:'Gene Keys Hologenetic Profile',title:'Hologenetic Profile',noun:'Profile',
   formTitle:'Gene Keys Hologenetic Profile',formSub:'Activation, Venus and Pearl sequences from your birth moment and design moment.',
@@ -442,7 +487,7 @@ window.SYSTEM={
   },
   badges:p=>[{n:p.pLine,h:'Profile Line',p:p.pDesc}],
   chartHTML:p=>`<div class="svg-wrap">${buildSVG(p)}</div>`,
-  positionsHTML,transitsHTML,
+  positionsHTML,transitsHTML,month,
   reading:{title:'Energetic Signature Reading',sections:SECTIONS,data:readingData},
   guide:{title:'Profile Guide',fab:'Profile Guide',
     tabs:SEQ_META.map(m=>({key:m.key,name:m.name,icon:m.icon,col:m.col,blurb:m.blurb,
