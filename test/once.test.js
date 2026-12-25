@@ -107,14 +107,17 @@ test("the same draw or partner reading asked for twice at once is one reading", 
 test("a Stripe event is applied once: delivered twice at the same moment, or again after a database fault", async () => {
   const secret = "whsec_test", store = createStore({ SUPABASE_URL: "http://localhost:" + supa.address().port, SUPABASE_SERVICE_ROLE_KEY: "service" });
   const billing = createBilling({ store, env: { STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: secret, STRIPE_API_BASE: "http://localhost:1" } });
-  const deliver = (id, user) => {
-    const payload = JSON.stringify({ id, object: "event", type: "checkout.session.completed", data: { object: { id: "cs_" + id, mode: "payment", payment_status: "paid", client_reference_id: user, metadata: { user_id: user, kind: "bundle", app: "divinaity" } } } });
+  const deliver = (id, user, checkout = "cs_" + id) => {
+    const payload = JSON.stringify({ id, object: "event", type: "checkout.session.completed", data: { object: { id: checkout, mode: "payment", payment_status: "paid", client_reference_id: user, metadata: { user_id: user, kind: "bundle", app: "divinaity" } } } });
     return billing.webhook(payload, Stripe.webhooks.generateTestHeaderString({ payload, secret })).then(r => r, e => e.code);
   };
   const p = account("bundle", 0);
   assert.deepEqual((await Promise.all([deliver("evt_1", p.id), deliver("evt_1", p.id)])).sort(), ["bundle", "in_progress"], "the second is told to try later");
   assert.equal(p.credits, 20);
   assert.equal(await deliver("evt_1", p.id), "duplicate");
+  assert.equal(p.credits, 20);
+
+  assert.equal(await deliver("evt_1b", p.id, "cs_evt_1"), "duplicate", "a second event about the same checkout");
   assert.equal(p.credits, 20);
 
   // The credits can't be added: nothing is lost, Stripe's next try adds them.
@@ -127,7 +130,7 @@ test("a Stripe event is applied once: delivered twice at the same moment, or aga
   // Added, but not noted down: it still counts as done.
   failNext = (m, name) => m === "PATCH" && name === "stripe_events";
   assert.equal(await deliver("evt_3", p.id), "bundle");
-  assert.equal(await deliver("evt_3", p.id), "in_progress");
+  assert.equal(await deliver("evt_3", p.id), "duplicate");
   assert.equal(p.credits, 60);
 
   // The server stopped part-way through one: it's picked up after a couple of minutes.

@@ -120,6 +120,22 @@ export function createBilling({ store, env = process.env }) {
     return portalConfig;
   }
 
+  // Runs fn once for this id, even if Stripe asks twice at the same moment.
+  async function once(id, type, fn) {
+    const claim = await store.claimEvent(id, type);
+    if (claim === "done") return "duplicate";
+    if (claim === "busy") throw new BillingError(409, "in_progress");         // Stripe tries again later
+    let result;
+    try { result = await fn(); }
+    catch (e) {                                                              // let Stripe's next try start afresh
+      await store.releaseEvent(id).catch(err => console.error("Couldn't release a Stripe event:", err.message || err));
+      throw e;
+    }
+    // Applied: a failure to note it down must not make Stripe send it again.
+    await store.finishEvent(id, type).catch(err => console.error("Couldn't mark a Stripe event as done:", err.message || err));
+    return result;
+  }
+
   // Applies one event about something this app sold. Returns what it did.
   async function apply(type, o) {
     if (type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded") {
@@ -131,8 +147,8 @@ export function createBilling({ store, env = process.env }) {
         return "subscribed";
       }
       if (o.mode === "payment" && o.metadata.kind === "bundle" && SETTLED.has(o.payment_status)) {
-        await store.addCredits(userId, BUNDLE_CREDITS);
-        return "bundle";
+        // Stripe can send two separate events about one checkout, so the checkout counts once too.
+        return once(o.id, type, async () => { await store.addCredits(userId, BUNDLE_CREDITS); return "bundle"; });
       }
       return "ignored";
     }
@@ -225,19 +241,7 @@ export function createBilling({ store, env = process.env }) {
       // act only on checkouts and subscriptions this app created.
       const o = event.data.object;
       if (!isOurs(o)) return "ignored";
-      // Each event is applied once, even if Stripe delivers it twice at the same moment.
-      const claim = await store.claimEvent(event.id, event.type);
-      if (claim === "done") return "duplicate";
-      if (claim === "busy") throw new BillingError(409, "in_progress");         // Stripe tries again later
-      let result;
-      try { result = await apply(event.type, o); }
-      catch (e) {                                                              // let Stripe's next try start afresh
-        await store.releaseEvent(event.id).catch(err => console.error("Couldn't release a Stripe event:", err.message || err));
-        throw e;
-      }
-      // Applied: a failure to note it down must not make Stripe send it again.
-      await store.finishEvent(event.id, event.type).catch(err => console.error("Couldn't mark a Stripe event as done:", err.message || err));
-      return result;
+      return once(event.id, event.type, () => apply(event.type, o));
     },
   };
 }
