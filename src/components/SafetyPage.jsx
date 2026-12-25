@@ -71,7 +71,7 @@ function Flow() {
   const list = { listStyle: "none", padding: 0, margin: "6px 0 0", display: "grid", gap: 3 };
   return (
     <Section kick="Data flow" title="Where your birth details go" intro="From the moment you type them in, here is every place they travel, and where they stop.">
-      <div role="img" aria-label="Your birth details travel over an encrypted connection to Divinaity's server, which calculates the chart. The AI receives only the calculated chart. Saved charts are kept for your account only; unsaved ones are forgotten.">
+      <div role="img" aria-label="Your birth details travel over an encrypted connection to Divinaity's server, which calculates the chart. The AI receives only the calculated chart. Charts you save or have a paid chat about are kept for your account only; others are forgotten.">
         <Node icon="📱" title="You">Birth date, time and place, typed into your browser.</Node>
         <Arrow label="encrypted connection (HTTPS)" />
         <Node icon="⚙️" title="Divinaity's server">Calculates your chart from the birth details. Nothing is logged.</Node>
@@ -88,7 +88,7 @@ function Flow() {
             </ul>
           </Node>
           <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-            <Node icon="🔒" title="If you save a chart" tone={GOOD}>
+            <Node icon="🔒" title="If you save a chart, or have a paid chat about one" tone={GOOD}>
               Kept with your account, and only your account can read it. Delete it any time.
             </Node>
             <Node icon="💨" title="If you don't" tone={T.dim} dashed>
@@ -120,12 +120,12 @@ function Ledger() {
           ["✉️", "Your email address, your plan and your credits"],
           ["🔒", "With a bundle or Premium, up to two charts you choose to save, with coordinates rounded to about 1 km and no place name"],
           ["🔮", "Readings you draw while signed in, with their chat, so you can return to them (delete any or all)"],
-          ["💬", "With a bundle or Premium, your chats about charts and partner readings, so you can reopen them (delete any or all)"],
+          ["💬", "With a bundle or Premium, your chats about charts and partner readings, with the birth details they're about (coordinates rounded, no place name), so you can reopen them (delete any or all)"],
           ["📅", "A monthly count of the readings and questions you've used"],
         ])}
         {col(false, "Never kept", [
           ["💬", "Readings and chats when you're signed out"],
-          ["🌙", "Charts you don't save"],
+          ["🌙", "Charts you don't save or have a paid chat about"],
           ["💳", "Card numbers (Stripe handles payments)"],
           ["🌐", "Your IP address: only a scrambled daily count for the free limits, cleared each day"],
         ])}
@@ -198,7 +198,7 @@ function AiSafety() {
 // ── 6. You're in control ──────────────────────────────────────────────────────
 function Control() {
   const steps = [
-    ["1", "Choose", "Birth details are saved only when you press save. Readings are kept only while you're signed in."],
+    ["1", "Choose", "Birth details are kept only when you press save, or with a paid chat about a chart. Readings are kept only while you're signed in."],
     ["2", "Download", "Your account page has “Download my data”: everything we keep, in one file."],
     ["3", "Delete", "“Delete my account” removes your account, saved charts and history at once, and ends any subscription."],
   ];

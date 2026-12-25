@@ -126,7 +126,7 @@ export function oracleErrorText(err) {
     if (err.code === "paid_required") return "That comes with a bundle or Premium.";
     if (err.code === "payment_required") return err.what === "reading"
       ? "That's a reading: it uses 4 credits, or one of Premium's monthly readings." + (err.signedIn ? " You don't have enough left." : "")
-      : (err.credits || err.subscriber ? "You're out of questions. " : "") + "A bundle ($5 for 5 readings or 20 questions) or Premium keeps the conversation going.";
+      : (err.credits || err.subscriber ? "You're out of questions. " : "") + "A bundle (US$5 for 5 readings or 20 questions) or Premium keeps the conversation going.";
     if (err.code === "setup_needed") return "The oracle can't answer while the site's database setup is unfinished. (Site owner: run the Supabase migrations; /api/health lists which.)";
     if (err.code === "draw_limit") return "That's today's " + (err.max || 2) + " free readings. They come back tomorrow, or a bundle or Premium gives you more, written by our deepest AI model.";
     if (err.status === 429) return "The oracle needs a moment to rest. Try again in a few minutes.";

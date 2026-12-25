@@ -119,7 +119,7 @@ function PrivacyNote() {
   const item = { margin: 0, fontSize: 12.5, color: T.muted, lineHeight: 1.6 };
   return (
     <ul style={{ listStyle: "none", padding: "12px 14px", margin: "0 0 18px", border: "1px solid " + T.border, borderRadius: 12, display: "grid", gap: 6, background: T.bg }}>
-      <li style={item}>🔒 Birth details are only stored when you save a chart, and only you can see them.</li>
+      <li style={item}>🔒 Birth details are only stored when you save a chart or have a paid chat about one, and only you can see them.</li>
       <li style={item}>✦ The AI is sent chart positions, never your name, email or birth place.</li>
       <li style={item}>🔮 Your readings and chats are kept so the oracle can remember them; delete any or all.</li>
       <li style={item}>🗑 Download or delete everything any time, from your account page.</li>

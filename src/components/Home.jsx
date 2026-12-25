@@ -24,8 +24,8 @@ const FAQ = [
   ["Does it predict the future?", "No. Divinaity is a tool for reflection: a prompt to look at your situation from a new angle. Take every interpretation with a grain of salt."],
   ["Do I need an account?", "Not for the free readings or charts. An account is where a bundle's credits or Premium live, along with your saved charts and reading history."],
   ["What's the difference between free and paid readings?", "Free readings are written by a faster, lighter AI model. Paid readings and answers (a bundle or Premium) are written by our deepest model, which reads the cards and your question more closely."],
-  ["How do credits work?", "A $5 bundle gives you 20 credits. A reading uses 4 and a question to the oracle uses 1, so that's 5 readings, 20 questions, or any mix. A chart's AI reading counts as a reading, and its explanations are then open all month. Credits never expire."],
-  ["What happens to my birth details?", "They're used to calculate your chart and then discarded, unless you save the chart to your account. See the safety page for the details."],
+  ["How do credits work?", "A US$5 bundle gives you 20 credits. A reading uses 4 and a question to the oracle uses 1, so that's 5 readings, 20 questions, or any mix. A chart's AI reading counts as a reading, and its explanations are then open all month. Credits never expire."],
+  ["What happens to my birth details?", "They're used to calculate your chart and then discarded, unless you save the chart to your account or, with a bundle or Premium, chat about it. See the safety page for the details."],
   ["Are there ads?", "No."],
   ["Can I cancel Premium?", "Any time, from Manage billing on your account page. You keep Premium until the end of the period you've paid for, and any credits you've bought stay."],
 ];

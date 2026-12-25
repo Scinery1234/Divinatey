@@ -110,7 +110,7 @@ function LinkPanel({ linked, auth, onClose, onSave }) {
           <strong style={{ fontFamily: "Georgia,serif", fontSize: 18, fontWeight: 400, color: T.text }}>Bring in your charts</strong>
           <button type="button" onClick={onClose} aria-label="Close" style={{ background: "none", border: "none", fontSize: 22, cursor: "pointer", color: T.dim }}>×</button>
         </div>
-        <p style={{ margin: 0, fontSize: 13, color: T.muted, lineHeight: 1.6 }}>The oracle looks at these charts only when it helps answer what you ask, and explains them in everyday words.</p>
+        <p style={{ margin: 0, fontSize: 13, color: T.muted, lineHeight: 1.6 }}>The oracle looks at these charts only when it helps answer what you ask, and explains them in everyday words. If you've already asked something, changing your charts asks your latest question again, which counts as another question.</p>
         <div>
           <span style={lbl}>Charts</span>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

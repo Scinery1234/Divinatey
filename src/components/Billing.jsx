@@ -9,8 +9,8 @@ import { href, PREVIEW } from "../preview.js";
 // Premium: $20/month or $180/year, the deepest model, 100 readings and
 // 300 questions a month, everything else unlocked.
 export const PLANS = [
-  { kind: "monthly", name: "Monthly", price: "$20", per: "a month", note: "Cancel any time" },
-  { kind: "yearly", name: "Yearly", price: "$180", per: "a year", note: "Save $60 · two months free" },
+  { kind: "monthly", name: "Monthly", price: "US$20", per: "a month", note: "Cancel any time" },
+  { kind: "yearly", name: "Yearly", price: "US$180", per: "a year", note: "Save US$60 · two months free" },
 ];
 export const FREE_FEATURES = [
   "2 readings a day",
@@ -33,7 +33,7 @@ export const PREMIUM_FEATURES = [
   "AI readings and explanations of every chart, and chat about them",
   "Partner readings: you beside another person, a business, the next New or Full Moon, or a year (Vedic first)",
   "Two saved charts, your reading history, no daily chart limit",
-  "Need more in a month? Add a $5 bundle any time",
+  "Need more in a month? Add a US$5 bundle any time",
 ];
 
 const primary = { background: GRAD, border: "none", borderRadius: 999, color: "#fff", fontWeight: 700, cursor: "pointer", letterSpacing: 0.5 };
@@ -94,14 +94,14 @@ export function PricingCards({ choose, busy, showFree = true, signedIn, billingO
       </div>}
       <div style={card}>
         <h3 style={{ ...lbl, color: T.purple }}>bundle</h3>
-        {price("$5", "one-off")}
+        {price("US$5", "one-off")}
         <Ticks items={BUNDLE_FEATURES} />
         {btn("bundle", "Buy a bundle")}
       </div>
       <div style={{ ...card, border: "1px solid " + T.purple + "66", background: "#f7f2ff" }}>
         <h3 style={{ ...lbl, color: T.purple }}>premium</h3>
-        {price("$20", "a month")}
-        <div style={{ fontSize: 12, color: T.dim, marginTop: -6 }}>or $180 a year (two months free)</div>
+        {price("US$20", "a month")}
+        <div style={{ fontSize: 12, color: T.dim, marginTop: -6 }}>or US$180 a year (two months free)</div>
         <Ticks items={PREMIUM_FEATURES} />
         {current === "premium" ? <p style={{ margin: 0, fontSize: 13, color: T.cyan, fontWeight: 600 }}>{PREVIEW ? "Unlocked in this preview." : "You're on Premium."}</p>
           : !off && <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>{btn("monthly", "Monthly")}{btn("yearly", "Yearly")}</div>}
@@ -133,9 +133,9 @@ export function Paywall({ auth, what = "question", onSignUp, returnTo = "", styl
       {billingOn === false ? <p style={{ margin: 0, fontSize: 12, color: T.dim }}>Payments open soon.</p> : <>
         <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
           <button disabled={!!busy} onClick={() => choose("bundle")} style={{ ...primary, padding: "11px 20px", fontSize: 14 }}>
-            {busy === "bundle" ? "opening…" : "$5 bundle · 5 readings or 20 questions"}</button>
+            {busy === "bundle" ? "opening…" : "US$5 bundle · 5 readings or 20 questions"}</button>
           {!(auth && auth.me && auth.me.plan === "paid") && <button disabled={!!busy} onClick={() => choose("monthly")} style={{ ...ghost, color: T.purple, borderColor: T.purple + "66" }}>
-            {busy === "monthly" ? "opening…" : "Premium · $20 a month"}</button>}
+            {busy === "monthly" ? "opening…" : "Premium · US$20 a month"}</button>}
         </div>
         <p style={{ margin: 0, fontSize: 11, color: T.dim, lineHeight: 1.6 }}>
           {signedIn ? "Secure checkout with Stripe. Credits never expire." : "You'll create an account first, so your credits have a home. Secure checkout with Stripe."}</p>
@@ -188,7 +188,7 @@ export function BillingPanel({ me, refreshMe }) {
       {notice && <p role="status" style={{ margin: 0, fontSize: 13, color: T.cyan }}>{notice}</p>}
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         {premium && <span style={{ fontSize: 11, letterSpacing: 2, textTransform: "uppercase", fontWeight: 700, padding: "5px 12px", borderRadius: 999, color: "#fff", background: GRAD }}>Premium</span>}
-        {premium && b.interval && <span style={{ fontSize: 13, color: T.muted }}>{b.interval === "year" ? "$180 a year" : "$20 a month"}</span>}
+        {premium && b.interval && <span style={{ fontSize: 13, color: T.muted }}>{b.interval === "year" ? "US$180 a year" : "US$20 a month"}</span>}
         <span style={{ fontSize: 13, color: T.text, fontWeight: 600 }}>{credits} credit{credits === 1 ? "" : "s"}</span>
         <span style={{ fontSize: 12, color: T.dim }}>(a reading uses 4, a question 1)</span>
       </div>
@@ -201,12 +201,12 @@ export function BillingPanel({ me, refreshMe }) {
         You haven't bought anything yet, so this account gets the same as everyone: 2 free readings a day with a question each. A bundle or Premium unlocks the rest.</p>}
       {b.enabled ? <>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button style={{ ...primary, padding: "9px 18px", fontSize: 13 }} disabled={!!busy} onClick={() => choose("bundle")}>{busy === "bundle" ? "opening…" : "Buy a bundle · $5 for 20 credits"}</button>
+          <button style={{ ...primary, padding: "9px 18px", fontSize: 13 }} disabled={!!busy} onClick={() => choose("bundle")}>{busy === "bundle" ? "opening…" : "Buy a bundle · US$5 for 20 credits"}</button>
           {b.hasCustomer && <button style={ghost} disabled={!!busy} onClick={manage}>{busy === "portal" ? "opening…" : "Manage billing"}</button>}
         </div>
         {!premium && <PricingCards choose={choose} busy={busy} showFree={false} signedIn billingOn />}
         <p style={{ margin: 0, fontSize: 11, color: T.dim }}>Payments are handled by Stripe. Credits never expire. Cancel Premium any time from Manage billing; you keep it until the end of the period.</p>
-      </> : <p style={{ margin: 0, fontSize: 13, color: T.muted }}>Payments open soon: a $5 bundle (5 readings or 20 questions), or Premium at $20 a month or $180 a year.</p>}
+      </> : <p style={{ margin: 0, fontSize: 13, color: T.muted }}>Payments open soon: a US$5 bundle (5 readings or 20 questions), or Premium at US$20 a month or US$180 a year.</p>}
       {error && <p role="alert" style={{ margin: 0, fontSize: 13, color: T.pink }}>{error}</p>}
     </div>
   );
