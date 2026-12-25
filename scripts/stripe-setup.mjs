@@ -67,7 +67,7 @@ if (existing) {
 if (process.env.PUBLIC_URL) {
   const url = process.env.PUBLIC_URL.replace(/\/+$/, "") + "/api/stripe/webhook";
   const hooks = await stripe.webhookEndpoints.list({ limit: 100 });
-  const events = ["checkout.session.completed", "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"];
+  const events = ["checkout.session.completed", "checkout.session.async_payment_succeeded", "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted"];
   const hook = hooks.data.find(h => h.url === url);
   if (hook) {
     await stripe.webhookEndpoints.update(hook.id, { enabled_events: events });

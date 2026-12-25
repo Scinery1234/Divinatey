@@ -26,6 +26,10 @@ const PROFILE_FIELDS = "plan, plan_renews_at, stripe_customer_id, subscription_i
 const EMPTY_PROFILE = { plan: "free", plan_renews_at: null, stripe_customer_id: null, subscription_id: null, subscription_status: null,
   billing_interval: null, cancel_at_period_end: false, credits: 0, credits_bought: 0 };
 
+// A Stripe event being applied is kept as "pending:<type>" until it's done. One left
+// pending for this long (the server stopped part-way) can be taken over.
+const PENDING = "pending:", CLAIM_MS = 2 * 60 * 1000;
+
 function supabaseStore(url, serviceKey) {
   const sb = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const must = ({ data, error }) => { if (error) throw error; return data; };
@@ -61,8 +65,10 @@ function supabaseStore(url, serviceKey) {
       const rows = must(await sb.from("profiles").select("id").eq("stripe_customer_id", customerId).limit(1));
       return rows.length ? rows[0].id : null;
     },
-    async applySubscription(userId, sub) {
-      must(await sb.from("profiles").update(sub).eq("id", userId));
+    // onlyIfCurrent: leave the account alone if it has moved on to another subscription.
+    async applySubscription(userId, sub, { onlyIfCurrent } = {}) {
+      const q = sb.from("profiles").update(sub).eq("id", userId);
+      must(await (onlyIfCurrent ? q.or(`subscription_id.is.null,subscription_id.eq.${sub.subscription_id}`) : q));
     },
     async addCredits(userId, n) {
       must(await sb.rpc("add_credits", { uid: userId, n }));
@@ -71,11 +77,23 @@ function supabaseStore(url, serviceKey) {
     async spendCredits(userId, n) {
       return Number(must(await sb.rpc("spend_credits", { uid: userId, n })));
     },
-    async eventSeen(id) {
-      return must(await sb.from("stripe_events").select("id").eq("id", id).limit(1)).length > 0;
+    // Takes a Stripe event for this delivery alone: "new" (apply it), "done" (already
+    // applied) or "busy" (another delivery is applying it). The insert decides who gets it.
+    async claimEvent(id, type) {
+      const { error } = await sb.from("stripe_events").insert({ id, type: PENDING + type });
+      if (!error) return "new";
+      if (error.code !== "23505") throw error;                 // 23505: already there
+      const rows = must(await sb.from("stripe_events").select("type").eq("id", id).limit(1));
+      if (rows.length && !rows[0].type.startsWith(PENDING)) return "done";
+      const taken = must(await sb.from("stripe_events").update({ received_at: new Date().toISOString() })
+        .eq("id", id).like("type", PENDING + "%").lt("received_at", new Date(Date.now() - CLAIM_MS).toISOString()).select("id"));
+      return taken.length ? "new" : "busy";
     },
-    async markEvent(id, type) {
-      must(await sb.from("stripe_events").upsert({ id, type }, { ignoreDuplicates: true }));
+    async finishEvent(id, type) {
+      must(await sb.from("stripe_events").update({ type }).eq("id", id));
+    },
+    async releaseEvent(id) {
+      must(await sb.from("stripe_events").delete().eq("id", id).like("type", PENDING + "%"));
     },
     async listCharts(userId) {
       return must(await sb.from("charts").select("slot, system, name, birth, updated_at").eq("user_id", userId).order("slot"));
@@ -170,7 +188,7 @@ function memoryStore({ testTokens }) {
   const usage = new Map();        // day|ipHash → Set(chartHash)
   const linked = new Map();       // userId|weekStart → Set(seed)
   const profiles = new Map();     // userId → profile fields set by billing
-  const events = new Set();
+  const events = new Map();       // Stripe event id → "pending" or "done"
   const deleted = new Set();
   const uses = new Map();         // userId|weekStart|kind → Set(key)
   const readings = new Map();     // userId → Map(seed → {data, created_at, updated_at})
@@ -197,15 +215,22 @@ function memoryStore({ testTokens }) {
       for (const [id, p] of profiles) if (p.stripe_customer_id === customerId) return id;
       return null;
     },
-    async applySubscription(userId, sub) { Object.assign(prof(userId), sub); },
+    async applySubscription(userId, sub, { onlyIfCurrent } = {}) {
+      const p = prof(userId);
+      if (!onlyIfCurrent || !p.subscription_id || p.subscription_id === sub.subscription_id) Object.assign(p, sub);
+    },
     async addCredits(userId, n) { const p = prof(userId); p.credits = (p.credits || 0) + n; p.credits_bought = (p.credits_bought || 0) + n; },
     async spendCredits(userId, n) {
       const p = prof(userId);
       if (!((p.credits || 0) >= n)) return -1;
       p.credits -= n; return p.credits;
     },
-    async eventSeen(id) { return events.has(id); },
-    async markEvent(id) { events.add(id); },
+    async claimEvent(id) {
+      if (events.has(id)) return events.get(id) === "done" ? "done" : "busy";
+      events.set(id, "pending"); return "new";
+    },
+    async finishEvent(id) { events.set(id, "done"); },
+    async releaseEvent(id) { events.delete(id); },
     async listCharts(userId) {
       const m = charts.get(userId) || new Map();
       return [...m.entries()].sort((a, b) => a[0] - b[0]).map(([slot, c]) => ({ slot, ...c }));

@@ -219,7 +219,14 @@ test("chart and partner chats are kept for paid accounts and can be listed, reop
   assert.match(pair.title, /^You and them · Vedic astrology · Ava Quill$/);
   const full = (await get("/api/me/chats/" + pair.key, U)).body;
   assert.deepEqual(full.messages.map(m => m.role), ["user", "assistant", "user", "assistant"]);
-  assert.equal(full.partner.kind, "person"); assert.equal(full.partner.place, "London"); assert.equal(full.chart.place, "Sydney, Australia");
+  assert.equal(full.partner.kind, "person"); assert.equal(full.partner.date, them.date);
+  // Kept like a saved chart: no place name, coordinates rounded to about 1 km.
+  assert.doesNotMatch(JSON.stringify(full), /"place"|Sydney, Australia/);
+  const fine = { ...chart, lat: -33.8688, lon: 151.2093 };
+  const near = await post("/api/me/chats", { chart: fine, messages: [{ role: "user", text: "Near?" }, { role: "assistant", text: "Yes." }] }, U);
+  const kept = (await get("/api/me/chats/" + near.body.key, U)).body.chart;
+  assert.deepEqual([kept.lat, kept.lon], [-33.87, 151.21]);
+  assert.equal((await post("/api/me/chats", { chart: kept, messages: [{ role: "user", text: "Near?" }, { role: "assistant", text: "Yes." }] }, U)).body.key, near.body.key, "reopened, it's still the same conversation");
   assert.equal((await get("/api/me/chats/" + pair.key, "test:u-other7:o@example.com:paid")).status, 404, "per account");
   // Free accounts: nothing kept, no list.
   assert.equal((await get("/api/me/chats", F)).body.error, "paid_required");

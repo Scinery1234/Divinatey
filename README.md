@@ -105,14 +105,16 @@ The browser keeps the latest reading, the chart on screen, chats and explanation
 
 ## Payments (Stripe)
 
-Premium is $20/month or $180/year; a bundle is $5 for 20 credits. Stripe handles checkout, card details, renewals and cancellations; the webhook is the only thing that turns the paid plan on or off.
+Premium is US$20/month or US$180/year; a bundle is US$5 for 20 credits. Stripe handles checkout, card details, renewals and cancellations; the webhook is the only thing that turns the paid plan on or off.
 
 1. Run `supabase/migrations/0003_billing.sql`.
 2. With a **test** key first: `STRIPE_SECRET_KEY=sk_test_... PUBLIC_URL=https://your-site npm run stripe:setup`. It creates the products and prices (lookup keys `divinatey_monthly`, `divinatey_yearly`, `divinaity_bundle`), a billing portal (switch monthly/yearly, update card, cancel at period end, invoices) and the webhook endpoint, and prints `STRIPE_WEBHOOK_SECRET`. It's safe to run again.
 3. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `PUBLIC_URL` on the server. Try a test card (4242 4242 4242 4242) end to end.
 4. To launch: run the setup again with the live key, set the live key and live webhook secret, and set `PAID_PREVIEW=0`.
 
-Routes: `POST /api/billing/checkout` `{kind: monthly | yearly | bundle, returnPath}`, `POST /api/billing/portal`, `POST /api/stripe/webhook` (signature-checked, each event applied once). The plan stays on while Stripe retries a failed renewal (`past_due`) and turns off when the subscription ends. A paid bundle adds 20 credits to the account.
+Routes: `POST /api/billing/checkout` `{kind: monthly | yearly | bundle, returnPath}`, `POST /api/billing/portal`, `POST /api/stripe/webhook` (signature-checked, each event applied once). The plan stays on while Stripe retries a failed renewal (`past_due`) and turns off when the subscription ends. The webhook reads the subscription from Stripe each time, so late or repeated events can't change the plan wrongly. A paid bundle adds 20 credits to the account.
+
+The webhook needs these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded` (bundles paid by a slow method, such as a bank debit), `customer.subscription.created`, `customer.subscription.updated` and `customer.subscription.deleted`. Running the setup script again adds any that are missing.
 
 ## Linking charts to the divination chat (paid)
 

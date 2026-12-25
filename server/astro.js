@@ -355,28 +355,28 @@ export function partnerChatContext(parsed, history) {
   return { voice: you.voice, system: you.system, title: out.title, about, kind: parsed.kind, you: you.facts, other: other && other.facts, pairing: out.facts, days, today: you.today };
 }
 
+// Birth details that are kept: coordinates rounded to about 1 km (the chart doesn't
+// change), and never a place name; the timezone labels them instead.
+export const keptPlace = inp => "lat" in inp ? { lat: Math.round(inp.lat * 100) / 100, lon: Math.round(inp.lon * 100) / 100 } : {};
+
 // Who a chart chat is about, for keeping it with a paid account: a stable key
 // from the recalculated inputs, a title, and what's needed to reopen it.
 export function chatIdentity(body) {
   const b = body || {};
   const you = parseChartInput(b.chart);
   const chart = { system: you.system, name: you.name || "", date: you.date, time: you.time, tz: you.tz,
-    ...("lat" in you ? { lat: you.lat, lon: you.lon } : {}), ...(you.birthName ? { birthName: you.birthName } : {}),
-    place: String((b.chart && b.chart.place) || "").slice(0, 120) };
+    ...keptPlace(you), ...(you.birthName ? { birthName: you.birthName } : {}) };
   let partner = null, role = "", title = SYSTEM_PLAIN[you.system] + (you.name ? " · " + you.name : ""), kind = "chart";
   if (b.partner) {
     const parsed = parsePartnerInput(b);
     kind = parsed.kind; role = parsed.role;
     const p = b.partner;
     partner = { kind };
-    if (parsed.other) Object.assign(partner, { date: parsed.other.date, time: parsed.other.time, tz: parsed.other.tz, lat: parsed.other.lat, lon: parsed.other.lon,
-      place: String(p.place || "").slice(0, 120) });
+    if (parsed.other) Object.assign(partner, { date: parsed.other.date, time: parsed.other.time, tz: parsed.other.tz, ...keptPlace(parsed.other) });
     if (parsed.year) partner.year = parsed.year;
     if (parsed.at) Object.assign(partner, { date: String(p.date), ...(kind === "date" ? { time: String(p.time || "12:00") } : {}) });
     title = partnerReading(parsed).title + " · " + SYSTEM_PLAIN[you.system] + (you.name ? " · " + you.name : "");
   }
-  const { place, ...forKey } = chart;
-  const { place: pPlace, ...partnerKey } = partner || {};
-  const key = crypto.createHash("sha256").update(JSON.stringify([forKey, partner ? partnerKey : null, role])).digest("hex").slice(0, 32);
+  const key = crypto.createHash("sha256").update(JSON.stringify([chart, partner, role])).digest("hex").slice(0, 32);
   return { key, chart, partner, role, title, system: you.system, kind };
 }

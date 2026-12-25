@@ -11,7 +11,7 @@ import { freeChartLimit } from "./free-limit.js";
 import { createStore, SLOTS, isMissingSchema } from "./store.js";
 import { createBilling, BillingError, BUNDLE_CREDITS } from "./billing.js";
 import { securityHeaders } from "./headers.js";
-import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, chatIdentity } from "./astro.js";
+import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, chatIdentity, keptPlace } from "./astro.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, "..", "dist");
@@ -258,6 +258,16 @@ async function balanceFor(req) {
   }
   return out;
 }
+// Runs work about one thing one request at a time, in the order they came. Two requests
+// for the same draw or chart (a double press, or its sections opened together) are one
+// reading: the second waits, then finds it already written or already paid for.
+const turns = new Map();
+async function inTurn(id, fn) {
+  const mine = (turns.get(id) || Promise.resolve()).then(fn);
+  const settled = mine.catch(() => {});
+  turns.set(id, settled);
+  try { return await mine; } finally { if (turns.get(id) === settled) turns.delete(id); }
+}
 const paymentRequired = (req, res, what) => res.status(402).json({
   error: "payment_required", what, signedIn: !!req.user, subscriber: !!(req.user && req.user.subscriber),
   credits: req.user ? req.user.credits : 0, cost: COST[what],
@@ -267,6 +277,9 @@ app.post("/api/interpret", aiLimit, (req, res, next) => identifyOptional(req, re
   const reading = readingFrom(req, res);
   if (!reading) return;
   const seed = String(req.body.seed);
+  await inTurn("draw|" + (req.user ? req.user.id : guestKey(req)) + "|" + seed, () => interpretDraw(req, res, reading, seed));
+});
+async function interpretDraw(req, res, reading, seed) {
   try {
     const a = req.preview || (req.user && (req.user.subscriber || req.user.credits > 0)) ? await allowance(req, "reading", seed) : null;
     const premium = !!(a && a.ok);
@@ -290,7 +303,7 @@ app.post("/api/interpret", aiLimit, (req, res, next) => identifyOptional(req, re
   } catch (err) {
     sendError(res, err);
   }
-});
+}
 
 // Alternating user/assistant turns, starting and ending with the user.
 function validHistory(history) {
@@ -458,7 +471,7 @@ app.get("/api/me/export", accountLimit, identify, requireUser, async (req, res) 
       linked_questions: await store.listLinked(req.user.id),
       readings: (await store.listReadings(req.user.id, 1000)).map(r => ({ seed: r.seed, drawn_at: r.created_at, ...r.data })),
       chart_chats: (await store.listChats(req.user.id, 1000)).map(r => ({ started_at: r.created_at, ...r.data })),
-      not_kept: "Unsaved charts are never stored. Payment cards are held by Stripe, not Divinaity.",
+      not_kept: "Charts you haven't saved or chatted about are never stored. Payment cards are held by Stripe, not Divinaity.",
     };
     res.set("Content-Disposition", 'attachment; filename="divinaity-my-data.json"');
     res.set("Cache-Control", "no-store");
@@ -472,7 +485,7 @@ app.get("/api/me/export", accountLimit, identify, requireUser, async (req, res) 
 app.delete("/api/me", accountLimit, identify, requireUser, async (req, res) => {
   if (!req.body || req.body.confirm !== "DELETE") return res.status(400).json({ error: "confirm_required" });
   try {
-    if (billing) await billing.cancelForDeletion(await store.getProfile(req.user.id, req.user));
+    if (billing) await billing.cancelForDeletion(await store.getProfile(req.user.id, req.user), req.user.id);
     await store.deleteUser(req.user.id);
     res.json({ deleted: true });
   } catch (err) {
@@ -570,10 +583,8 @@ app.put("/api/charts/:slot", accountLimit, identify, requireUser, async (req, re
     if (err instanceof ChartInputError) return res.status(400).json({ error: err.message });
     return sendError(res, err);
   }
-  // Kept to what the chart needs: coordinates rounded to about 1 km (the chart
-  // doesn't change), and no place name; the timezone labels it instead.
-  const birth = { date: inp.date, time: inp.time, tz: inp.tz };
-  if ("lat" in inp) { birth.lat = Math.round(inp.lat * 100) / 100; birth.lon = Math.round(inp.lon * 100) / 100; }
+  // Kept to what the chart needs.
+  const birth = { date: inp.date, time: inp.time, tz: inp.tz, ...keptPlace(inp) };
   if (inp.birthName) birth.birthName = inp.birthName;
   try {
     await store.saveChart(req.user.id, slot, { system: inp.system, name: inp.name, birth });
@@ -673,9 +684,13 @@ const chargeReading = keyOf => (req, res, next) => identifyOptional(req, res, as
   let key;
   try { key = keyOf(req); } catch { return next(); }      // the route answers 400
   try {
-    const a = await allowance(req, "reading", key);
-    if (!a.ok) return paymentRequired(req, res, "reading");
-    await settle(req, "reading", key, a);
+    // Sections of one chart opened together: the first request pays, the rest find it paid.
+    const ok = await inTurn("reading|" + (req.user ? req.user.id : "") + "|" + key, async () => {
+      const a = await allowance(req, "reading", key);
+      if (a.ok) await settle(req, "reading", key, a);
+      return a.ok;
+    });
+    if (!ok) return paymentRequired(req, res, "reading");
     next();
   } catch (err) { sendError(res, err); }
 });
