@@ -1,5 +1,379 @@
 {
  "year": 2026,
+ "annual": {
+  "systems": {
+   "western": {
+    "starts": [
+     {
+      "day": "2026-01-01",
+      "note": "the calendar year; the zodiac itself restarts at the March equinox"
+     }
+    ],
+    "facts": [
+     "Jupiter: Cancer, then Leo from the end of June",
+     "Saturn: Pisces, then Aries from mid-February",
+     "Uranus: Taurus, then Gemini from late April",
+     "Neptune: Pisces, then Aries from late January",
+     "Pluto: Aquarius all year",
+     "Exact Saturn sextile Uranus in mid-January",
+     "Exact Saturn conjunction Neptune in Aries in mid-February",
+     "Exact Saturn sextile Pluto in late March",
+     "Exact Uranus sextile Neptune in mid-July",
+     "Exact Uranus trine Pluto in mid-July and in late November",
+     "Exact Jupiter trine Neptune in mid-July",
+     "Exact Jupiter opposition Pluto in mid-July",
+     "Exact Jupiter sextile Uranus in late July",
+     "Exact Neptune sextile Pluto in late July and in mid-September",
+     "Exact Jupiter trine Saturn at the end of August",
+     "Annular solar eclipse in Aquarius, mid-February",
+     "Total lunar eclipse in Virgo, early March",
+     "Total solar eclipse in Leo, mid-August",
+     "Partial lunar eclipse in Pisces, late August",
+     "Venus retrograde from early October to mid-November, starting in Scorpio"
+    ],
+    "themes": [
+     {
+      "theme": "beginnings",
+      "score": 8.43,
+      "why": [
+       "Saturn conjunction Neptune in Aries",
+       "Neptune in Aries",
+       "Saturn in Aries"
+      ]
+     },
+     {
+      "theme": "change",
+      "score": 6,
+      "why": [
+       "Uranus changes sign",
+       "solar eclipse in Aquarius",
+       "Pluto in Aquarius"
+      ]
+     }
+    ]
+   },
+   "vedic": {
+    "starts": [
+     {
+      "at": "2026-03-19T01:24:05.931Z",
+      "note": "the New Moon that opens the lunar month of Chaitra, starting the Parabhava year"
+     }
+    ],
+    "facts": [
+     "Jupiter: Mithuna (Gemini), then Karka (Cancer) from the start of June, then Simha (Leo) from the end of October",
+     "Jupiter is exalted in Karka, for about 5 months of the year",
+     "Saturn: Meena (Pisces) all year",
+     "Rahu and Ketu: Kumbha and Simha, then Makara and Karka from early December",
+     "Annular solar eclipse in Dhanishta, mid-February: abundance and fame",
+     "Total lunar eclipse in Purva Phalguni, early March: creation and enjoyment",
+     "Total solar eclipse in Ashlesha, mid-August: embrace and penetrating insight",
+     "Partial lunar eclipse in Shatabhisha, late August: healing",
+     "Adhika Jyeshtha: an extra lunar month from mid-May to mid-June, kept for reflection and devotion",
+     "The Parabhava year of the 60-year cycle begins with the New Moon in mid-March"
+    ],
+    "themes": [
+     {
+      "theme": "growth",
+      "score": 4.5,
+      "why": [
+       "Jupiter enters Karka",
+       "Jupiter exalted",
+       "Jupiter enters Simha"
+      ]
+     },
+     {
+      "theme": "reflection",
+      "score": 2.5,
+      "why": [
+       "an extra month (Adhika Jyeshtha)",
+       "eclipse in Ashlesha"
+      ]
+     }
+    ]
+   },
+   "chinese": {
+    "starts": [
+     {
+      "at": "2026-02-03T20:01:54.587Z",
+      "note": "Li Chun, in the Four Pillars calendar"
+     },
+     {
+      "day": "2026-02-17",
+      "note": "Lunar New Year"
+     }
+    ],
+    "facts": [
+     "Fire Horse year (Yang Fire, Bing Wu) from early February; until then it is still the Wood Snake year",
+     "Fire: visibility, warmth and expression",
+     "The Horse’s own element is also Fire, so the year is Fire twice over",
+     "The Horse stands for movement, independence and speed",
+     "Smoothest month, the closest partner: Wood Goat month (July)",
+     "Supportive months, the allies: Metal Tiger month (February), Earth Dog month (October)",
+     "Clash month, which stirs things up: Metal Rat month (December)"
+    ],
+    "themes": [
+     {
+      "theme": "expression",
+      "score": 4.5,
+      "why": [
+       "Fire year",
+       "Horse (Fire)"
+      ]
+     },
+     {
+      "theme": "change",
+      "score": 3,
+      "why": [
+       "Horse year"
+      ]
+     }
+    ]
+   },
+   "human-design": {
+    "starts": [
+     {
+      "at": "2026-01-22T00:53:54.265Z",
+      "note": "the Sun enters Gate 41, the start of the wheel"
+     }
+    ],
+    "facts": [
+     "Channel 30-41, Recognition (Solar Plexus to Root): open 141 days, mostly in August, September, October, November",
+     "Channel 37-40, Community (Solar Plexus to Heart (Ego)): open 140 days, mostly in January, February, March, April",
+     "Channel 17-62, Acceptance (Ajna to Throat): open 58 days, mostly in May, June, July, August",
+     "Channel 25-51, Initiation (G (Identity) to Heart (Ego)): open 27 days, mostly in March, April, May, October",
+     "Channel 21-45, Money (Heart (Ego) to Throat): open 22 days, mostly in May, June, July",
+     "Channel 39-55, Emoting (Root to Solar Plexus): open 22 days, mostly in March, May, June, July",
+     "Channel 42-53, Maturation (Sacral to Root): open 19 days, mostly in March, April, May",
+     "Channel 20-34, Charisma (Throat to Sacral): open 16 days, mostly in May, November, December",
+     "Saturn: Gate 36 (Crisis), then Gate 25 (The Spirit of the Self) from late January, then Gate 17 (Opinions) from mid-March, then Gate 21 (The Hunter/Huntress) from early May, then back in Gate 17 (Opinions) from late October",
+     "Uranus: Gate 8 (Contribution), then Gate 20 (The Now) from late April",
+     "Neptune: Gate 25 (The Spirit of the Self), then Gate 17 (Opinions) from late May, then back in Gate 25 (The Spirit of the Self) from late August",
+     "Pluto: Gate 41 (Contraction) all year",
+     "North Node: Gate 37 (Friendship), then Gate 55 (Spirit) from mid-May, then Gate 30 (Recognition of Feelings) from late July, then Gate 49 (Principles) from late November"
+    ],
+    "themes": [
+     {
+      "theme": "beginnings",
+      "score": 7.35,
+      "why": [
+       "Recognition channel (30-41)",
+       "Initiation channel (25-51)"
+      ]
+     },
+     {
+      "theme": "relationships",
+      "score": 5,
+      "why": [
+       "Community channel (37-40)"
+      ]
+     }
+    ]
+   },
+   "gene-keys": {
+    "starts": [
+     {
+      "at": "2026-01-22T00:53:54.265Z",
+      "note": "the Sun reaches Key 41, the start of the wheel"
+     }
+    ],
+    "facts": [
+     "Jupiter: Key 62 (Intellectualisation to Precision), then Key 53 (Immaturity to Expansion) from early January, then Key 39 (Provocation to Dynamism) from early March, then back in Key 53 (Immaturity to Expansion) from mid-March, then back in Key 62 (Intellectualisation to Precision) from mid-May, then Key 56 (Distraction to Enrichment) from mid-June, then Key 31 (Arrogance to Leadership) from early July, then Key 33 (Forgetting to Mindfulness) from early August, then Key 7 (Division to Guidance) from late August, then Key 4 (Intolerance to Understanding) from late September, then Key 29 (Half-heartedness to Commitment) from early November",
+     "Saturn: Key 36 (Turbulence to Humanity), then Key 25 (Constriction to Acceptance) from late January, then Key 17 (Opinion to Far-sightedness) from mid-March, then Key 21 (Control to Authority) from early May, then back in Key 17 (Opinion to Far-sightedness) from late October",
+     "Uranus: Key 8 (Mediocrity to Style), then Key 20 (Superficiality to Self-Assurance) from late April",
+     "Neptune: Key 25 (Constriction to Acceptance), then Key 17 (Opinion to Far-sightedness) from late May, then back in Key 25 (Constriction to Acceptance) from late August",
+     "Pluto: Key 41 (Fantasy to Anticipation) all year"
+    ],
+    "themes": [
+     {
+      "theme": "growth",
+      "score": 4.44,
+      "why": [
+       "Saturn in Key 17 (Far-sightedness)",
+       "Jupiter in Key 53 (Expansion)",
+       "Neptune in Key 17 (Far-sightedness)"
+      ]
+     },
+     {
+      "theme": "reflection",
+      "score": 3.84,
+      "why": [
+       "Uranus in Key 20 (Self-Assurance)",
+       "Jupiter in Key 4 (Understanding)"
+      ]
+     }
+    ]
+   },
+   "numerology": {
+    "starts": [
+     {
+      "day": "2026-01-01",
+      "note": "the calendar year"
+     }
+    ],
+    "facts": [
+     "Universal year 1: independence, leadership and starting things",
+     "Worked out as 2 + 0 + 2 + 6 = 10, which reduces to 1",
+     "Year 1 of a nine-year cycle that runs from 2026 to 2034",
+     "Its months run from universal month 2 in January to universal month 4 in December; the 1 month, a fresh start, falls in September"
+    ],
+    "themes": [
+     {
+      "theme": "beginnings",
+      "score": 3,
+      "why": [
+       "universal year 1"
+      ]
+     },
+     {
+      "theme": "power",
+      "score": 2.5,
+      "why": [
+       "universal year 1"
+      ]
+     }
+    ]
+   }
+  },
+  "shared": [
+   {
+    "theme": "beginnings",
+    "voices": 3,
+    "systems": [
+     "western",
+     "human-design",
+     "numerology"
+    ]
+   },
+   {
+    "theme": "change",
+    "voices": 2,
+    "systems": [
+     "western",
+     "chinese"
+    ]
+   },
+   {
+    "theme": "growth",
+    "voices": 2,
+    "systems": [
+     "vedic",
+     "gene-keys"
+    ]
+   },
+   {
+    "theme": "reflection",
+    "voices": 2,
+    "systems": [
+     "vedic",
+     "gene-keys"
+    ]
+   }
+  ],
+  "pull": [
+   {
+    "theme": "expression",
+    "systems": [
+     "chinese"
+    ]
+   },
+   {
+    "theme": "reflection",
+    "systems": [
+     "vedic",
+     "gene-keys"
+    ]
+   }
+  ],
+  "turning": [
+   {
+    "at": "2026-01-26T14:30Z",
+    "title": "Neptune enters Aries"
+   },
+   {
+    "at": "2026-02-14T00:39Z",
+    "title": "Saturn enters Aries"
+   },
+   {
+    "day": "2026-02-17",
+    "title": "Lunar New Year"
+   },
+   {
+    "at": "2026-02-17T12:01Z",
+    "title": "New Moon and annular solar eclipse"
+   },
+   {
+    "at": "2026-02-20T18:29Z",
+    "title": "Saturn conjunction Neptune"
+   },
+   {
+    "at": "2026-04-26T01:01Z",
+    "title": "Uranus enters Gemini"
+   },
+   {
+    "at": "2026-06-30T05:56Z",
+    "title": "Jupiter enters Leo"
+   },
+   {
+    "at": "2026-08-12T17:37Z",
+    "title": "New Moon and total solar eclipse"
+   }
+  ],
+  "chapters": [
+   {
+    "from": 1,
+    "to": 2,
+    "themes": [
+     "relationships",
+     "foundations"
+    ]
+   },
+   {
+    "from": 3,
+    "to": 7,
+    "themes": [
+     "growth",
+     "reflection"
+    ]
+   },
+   {
+    "from": 8,
+    "to": 10,
+    "themes": [
+     "beginnings",
+     "reflection"
+    ]
+   },
+   {
+    "from": 11,
+    "to": 12,
+    "themes": [
+     "expression",
+     "foundations"
+    ]
+   }
+  ],
+  "before": {
+   "year": 2025,
+   "shared": [
+    {
+     "theme": "reflection",
+     "voices": 3
+    },
+    {
+     "theme": "change",
+     "voices": 2
+    },
+    {
+     "theme": "completion",
+     "voices": 2
+    },
+    {
+     "theme": "growth",
+     "voices": 2
+    }
+   ]
+  }
+ },
  "events": [
   {
    "at": "2026-01-03T10:03Z",

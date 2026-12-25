@@ -1,6 +1,6 @@
 // ═════════════════════════════════════════════════════════════════════════════
-// Month helpers: exact sky events between two moments, and the theme score sheet.
-// Used by each system's `month` module (the /monthly page). Collective only: no
+// Forecast helpers: exact sky events between two moments, and the theme score sheet.
+// Used by each system's `month` module (the /forecast pages). Collective only: no
 // birth details, no interpretation. Not part of the standalone chart pages.
 // ═════════════════════════════════════════════════════════════════════════════
 
@@ -23,11 +23,11 @@ const SCAN_STEP=DAY_MS/2;
 
 // When a body moves into a new segment of the circle (signs, gates, solar terms).
 // Returns [{at, body, index, forward}], index being the segment entered.
-function segmentChanges(body,lonFn,width,offset,start,end){
+function segmentChanges(body,lonFn,width,offset,start,end,step=SCAN_STEP){
   const seg=t=>Math.floor(norm(lonFn(body,new Date(t))-offset)/width+1e-9),out=[];
   let prev=seg(+start);
-  for(let t=+start;t<+end;t+=SCAN_STEP){
-    const b=Math.min(t+SCAN_STEP,+end),now=seg(b);
+  for(let t=+start;t<+end;t+=step){
+    const b=Math.min(t+step,+end),now=seg(b);
     if(now!==prev){
       const forward=sdiff(lonFn(body,new Date(b)),lonFn(body,new Date(t)))>0;
       const edge=norm(offset+(forward?now:prev)*width);
@@ -89,6 +89,33 @@ function lunationTimes(start,end){
     q=Astronomy.NextMoonQuarter(q);
   }
   return out;
+}
+
+// Days in the year (sampled at 12:00 UTC).
+function yearDays(y){
+  const out=[];
+  for(let t=Date.UTC(y,0,1,12);t<Date.UTC(y+1,0,1);t+=DAY_MS)out.push(new Date(t));
+  return out;
+}
+const MONTH_NAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
+// "early March", "the end of June": close enough to be true in every time zone.
+function roughly(at){
+  const d=new Date(at),day=d.getUTCDate(),last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate(),m=MONTH_NAMES[d.getUTCMonth()];
+  return(day===1?'the start of ':day===last?'the end of ':day<=10?'early ':day<=20?'mid-':'late ')+m;
+}
+const inRoughly=at=>{const r=roughly(at);return(r.startsWith('the ')?'at ':'in ')+r;};
+// Where a slow body spends the year: [{index, at (null for where it starts), days}].
+function yearPath(body,lonFn,width,offset,y){
+  const a=new Date(Date.UTC(y,0,1)),b=new Date(Date.UTC(y+1,0,1));
+  const out=[{index:Math.floor(norm(lonFn(body,a)-offset)/width+1e-9),at:null}];
+  segmentChanges(body,lonFn,width,offset,a,b,DAY_MS).forEach(e=>out.push({index:e.index,at:e.at}));
+  out.forEach((s,i)=>s.days=((i+1<out.length?+out[i+1].at:+b)-(s.at?+s.at:+a))/DAY_MS);
+  return out;
+}
+// "Cancer, then Leo from the end of June, then back in Cancer from …"
+function pathText(path,name){
+  const seen=new Set();
+  return path.map(s=>{const back=seen.has(s.index);seen.add(s.index);return s.at?`then ${back?'back in ':''}${name(s.index)} from ${roughly(s.at)}`:name(s.index);}).join(', ')+(path.length===1?' all year':'');
 }
 
 // Days in the month (sampled at 12:00 UTC).

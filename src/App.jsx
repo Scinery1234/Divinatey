@@ -15,10 +15,10 @@ import { useAuth } from "./auth.js";
 import { PREVIEW, routePath, href } from "./preview.js";
 import { loadSession, saveSession } from "./session.js";
 
-// The monthly forecast is a test page: reachable at /monthly, linked from nowhere.
+// The forecast is a test page: reachable at /forecast, linked from nowhere.
 // Loaded only when opened, since most visitors never see it.
-const Monthly = lazy(() => import("./components/Monthly.jsx").catch(() => ({ default: () => <p role="alert" style={{textAlign:"center",color:T.muted,padding:40}}>This page couldn't load. Please refresh and try again.</p> })));
-const isMonthly = p => /^monthly(\/|$)/.test(p || "");
+const Forecast = lazy(() => import("./components/Forecast.jsx").catch(() => ({ default: () => <p role="alert" style={{textAlign:"center",color:T.muted,padding:40}}>This page couldn't load. Please refresh and try again.</p> })));
+const isForecast = p => /^forecast(\/|$)/.test(p || "");
 
 const now = () => new Date().toLocaleTimeString("en-AU",{hour:"2-digit",minute:"2-digit"});
 const hexChar = n => n ? String.fromCodePoint(0x4DC0+n-1) : "?";
@@ -33,10 +33,10 @@ const pageFromPath = () => {
 };
 
 // Chart screens live at /gene-keys, /human-design, /natal and /vedic; the account at /account;
-// the unlisted monthly forecast at /monthly and /monthly/2026-08.
+// the unlisted forecast at /forecast, /forecast/2027 and /forecast/2027/03.
 const chartFromPath = () => {
   const p = routePath();
-  return p === "account" || isMonthly(p) || CHART_SYSTEMS.some(c => c.id === p) ? p : null;
+  return p === "account" || isForecast(p) || CHART_SYSTEMS.some(c => c.id === p) ? p : null;
 };
 
 function useChartRoute() {
@@ -141,7 +141,7 @@ export default function App() {
         <button onClick={function(){goAccount("signin");}} style={{...pill,color:T.muted,background:"none",border:"1px solid "+T.border}}>sign in</button>
         <button onClick={function(){goAccount("signup");}} style={{...pill,color:"#fff",background:GRAD,border:"1px solid transparent",fontWeight:700}}>sign up</button>
       </span>);
-  useEffect(function(){ if (chart && chart !== "account" && !isMonthly(chart) && !systems) getSystems().then(setSystems).catch(function(){}); }, [chart, systems]);
+  useEffect(function(){ if (chart && chart !== "account" && !isForecast(chart) && !systems) getSystems().then(setSystems).catch(function(){}); }, [chart, systems]);
   // Closing an overlay page returns to the screen it was opened from.
   const closePage = useCallback(function(){ closePageRaw(); if (chart) window.history.replaceState(null, "", href(chart)); }, [closePageRaw, chart]);
   const drawId = useRef(0);
@@ -280,10 +280,10 @@ export default function App() {
         <div style={{display:"flex",gap:8,alignItems:"center"}}>{accountBtn}<button onClick={function(){setCrisis(true);}} aria-label="Crisis support" style={{fontSize:11,color:"#f87171",background:"rgba(248,113,113,0.1)",border:"1px solid rgba(248,113,113,0.3)",borderRadius:999,padding:"4px 10px",cursor:"pointer"}}>🆘</button></div>
       </header>
       <main style={{flex:1,overflowY:"auto"}}>
-        <div style={{maxWidth:chart==="account"?560:isMonthly(chart)?720:980,margin:"0 auto",padding:"14px 14px 24px"}}>
-          {!isMonthly(chart) && <ChartNav current={chart} onNav={goChart}/>}
-          {isMonthly(chart)
-            ? <Suspense fallback={<p role="status" style={{textAlign:"center",color:T.muted,padding:40}}>Loading…</p>}><Monthly path={chart} onNav={goChart}/></Suspense>
+        <div style={{maxWidth:chart==="account"?560:isForecast(chart)?720:980,margin:"0 auto",padding:"14px 14px 24px"}}>
+          {!isForecast(chart) && <ChartNav current={chart} onNav={goChart}/>}
+          {isForecast(chart)
+            ? <Suspense fallback={<p role="status" style={{textAlign:"center",color:T.muted,padding:40}}>Loading…</p>}><Forecast path={chart} onNav={goChart}/></Suspense>
             : chart === "account"
             ? <AccountScreen auth={auth} onOpenChart={openSaved} onOpenReading={openPast} initialMode={authMode}/>
             : <ChartScreen system={chart} meta={systems} auth={auth} canChat={paidUser} onAccount={function(){goChart("account");}} onCrisis={function(){setCrisis(true);}} prefill={prefill} onPrefillUsed={function(){setPrefill(null);}} onOpenSaved={openSaved} onSignIn={signUp} ads={showAds ? ads : null} aiReading={canChat} onUpgrade={function(){goAccount();}}/>}

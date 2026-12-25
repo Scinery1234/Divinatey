@@ -318,6 +318,41 @@ const month={
       retro.length?'Retrograde for most of the month: '+retro.join(', '):'No planet is retrograde for most of the month',
     ];
     return{facts,themes:S.top()};
+  },
+  // The year, from its slow cycles only: Moons and quick planets belong to the months.
+  year(y){
+    const a=new Date(Date.UTC(y,0,1)),b=new Date(Date.UTC(y+1,0,1)),S=themeSheet(),facts=[];
+    SLOW.forEach(p=>{
+      const path=yearPath(p,tropLon,30,0,y),byS={};
+      facts.push(p+': '+pathText(path,i=>SIGNS[i]));
+      path.forEach(s=>byS[s.index]=(byS[s.index]||0)+s.days/365);
+      const from=path[0].index;
+      Object.entries(byS).forEach(([i,share])=>{
+        if(share<.15)return;
+        const fresh=+i!==from;                                  // a sign it didn't start the year in
+        S.add(SIGN_THEME[i],share*(fresh?3:1),p+' in '+SIGNS[i]);
+        if(fresh)S.add(SLOW_THEME[p],1.5,p+' changes sign');
+      });
+    });
+    const pairs={};
+    exactAspects(SLOW,a,b).forEach(e=>{const k=e.a+' '+e.asp.name.toLowerCase()+' '+e.b;(pairs[k]||(pairs[k]={e,at:[]})).at.push(e.at);});
+    Object.entries(pairs).forEach(([k,{e,at}])=>{
+      const conj=e.asp.ang===0;
+      facts.push('Exact '+k+(conj?' in '+signName(tropLon(e.a,at[0])):'')+' '+at.map(inRoughly).join(' and '));
+      [e.a,e.b].forEach(p=>S.add(SLOW_THEME[p],conj?1.5:e.asp.ang===90||e.asp.ang===180?1:.5,k));
+      if(conj)S.add(SIGN_THEME[signIdx(tropLon(e.a,at[0]))],3,k+' in '+signName(tropLon(e.a,at[0])));
+    });
+    lunationTimes(a,b).filter(e=>e.eclipse).forEach(e=>{
+      const solar=e.phase==='New Moon',s=signIdx(e.lon),name=e.eclipse+' '+(solar?'solar':'lunar')+' eclipse in '+SIGNS[s];
+      facts.push(name[0].toUpperCase()+name.slice(1)+', '+roughly(e.at));
+      if(e.eclipse!=='penumbral')S.add(SIGN_THEME[s],solar?1.5:1,(solar?'solar':'lunar')+' eclipse in '+SIGNS[s]);
+    });
+    const st=stationTimes(['Venus','Mars'],a,b),retro=st.filter(e=>e.type==='retrograde');
+    retro.forEach(e=>{const end=st.find(x=>x.body===e.body&&+x.at>+e.at);
+      facts.push(e.body+' retrograde from '+roughly(e.at)+(end?' to '+roughly(end.at):' into the next year')+', starting in '+signName(e.lon));
+      S.add(RETRO_THEME[e.body],2,e.body+' retrograde');});
+    if(!retro.length)facts.push('Neither Venus nor Mars turns retrograde');
+    return{starts:[{day:y+'-01-01',note:'the calendar year; the zodiac itself restarts at the March equinox'}],facts,themes:S.top()};
   }
 };
 

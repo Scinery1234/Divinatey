@@ -456,6 +456,19 @@ const month={
       'Slow keys mid-month: '+SLOW_KEYS.map(p=>p+' in '+keyName(gateLine(tropLon(p,mid)).gate)).join(', '),
     ];
     return{facts,themes:S.top()};
+  },
+  // The year: the keys the slow planets dwell in, weighted by time and by what's new.
+  year(y){
+    const S=themeSheet(),facts=[],weight={Jupiter:2,Saturn:2.5,Uranus:3,Neptune:2.5,Pluto:1};
+    SLOW_KEYS.forEach(p=>{
+      const path=yearPath(p,tropLon,5.625,MANDALA_START,y),days={};
+      facts.push(p+': '+pathText(path,i=>'Key '+keyName(MANDALA_GATES[i])));
+      path.forEach(s=>days[MANDALA_GATES[s.index]]=(days[MANDALA_GATES[s.index]]||0)+s.days);
+      const from=MANDALA_GATES[path[0].index];
+      Object.entries(days).forEach(([g,n])=>{if(n>=30)S.add(KEY_THEME[g],weight[p]*n/365+(+g!==from?.8:0),p+' in Key '+g+' ('+GK[g].gift+')');});
+    });
+    const start=segmentChanges('Sun',tropLon,5.625,MANDALA_START,new Date(Date.UTC(y,0,1)),new Date(Date.UTC(y+1,0,1))).find(e=>e.index===0).at;
+    return{starts:[{at:start,note:'the Sun reaches Key 41, the start of the wheel'}],facts,themes:S.top()};
   }
 };
 

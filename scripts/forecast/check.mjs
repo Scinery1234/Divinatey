@@ -1,7 +1,8 @@
-// Checks a month's written text against its calculated facts. Returns a list of
-// problems (empty when it's fine). Used by the tests and by the AI writer, so
+// Checks the written text for a month or a year against its calculated facts.
+// Returns a list of problems (empty when it's fine). Used by the tests and by the AI writer, so
 // nothing reaches the page that the calculation doesn't support.
 import { SYSTEMS } from "./compute.mjs";
+import { AREAS } from "../../shared/forecast/systems.js";
 
 const SIGNS = "Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces";
 const RASHIS = "Mesha|Vrishabha|Mithuna|Karka|Simha|Kanya|Tula|Vrishchika|Dhanu|Makara|Kumbha|Meena";
@@ -47,22 +48,30 @@ function checkProse(s) {
   return bad;
 }
 
+// Year facts give a planet's path ("Jupiter: Cancer, then Leo from …"), so
+// "Jupiter enters Leo" is supported by the path as well as by the plain phrase.
+const onPath = (facts, v) => {
+  const m = /^(\w+) enters (\w+)$/.exec(v);
+  return !!m && facts.some(f => new RegExp("^" + m[1] + "( and Ketu)?: .*then (back in )?" + m[2] + "\\b").test(f));
+};
+
 // One system's paragraph against that system's own facts.
-export function checkSystem(id, sys, t) {
+export function checkSystem(id, sys, t, [lo, hi] = [18, 80]) {
   const n = typeof t === "string" ? words(t) : 0;
-  if (n < 18 || n > 80) return [`has ${n} words (18–80)`];
+  if (n < lo || n > hi) return [`has ${n} words (${lo}–${hi})`];
   const bad = checkProse(t), known = sys.facts.join("\n") + "\n";
-  for (const [re, as] of NAMED[id]) for (const v of all(re, t)) if (!known.includes(as(v))) bad.push(`mentions "${v}", which isn't in its facts`);
+  for (const [re, as] of NAMED[id]) for (const v of all(re, t)) if (!known.includes(as(v)) && !onPath(sys.facts, v)) bad.push(`mentions "${v}", which isn't in its facts`);
   for (const v of wrongMoons(id, sys.facts, t)) bad.push(`says "${v}", which isn't in its facts`);
   for (const [other, re] of Object.entries(OWN)) if (other !== id && re.test(t)) bad.push(`uses another system's language (${other})`);
   return bad;
 }
 
 // The combined summary: its lead has to be the theme with the most voices.
-export function checkSummary(facts, text) {
+const MONTH_LENGTHS = [["title", 1, 10], ["summary", 45, 110], ["try", 4, 25]];
+export function checkSummary(facts, text, lengths = MONTH_LENGTHS) {
   const bad = [];
   if (!facts.shared.length || text.lead !== facts.shared[0].theme) bad.push(`leads with "${text.lead}" but the strongest shared theme is "${facts.shared[0] && facts.shared[0].theme}"`);
-  for (const [k, lo, hi] of [["title", 1, 10], ["summary", 45, 110], ["try", 4, 25]]) {
+  for (const [k, lo, hi] of lengths) {
     const n = typeof text[k] === "string" ? words(text[k]) : 0;
     if (n < lo || n > hi) bad.push(`${k} has ${n} words (${lo}–${hi})`);
   }
@@ -74,5 +83,39 @@ export function checkMonth(key, facts, text) {
   return [
     ...checkSummary(facts, text).map(b => key + ": " + b),
     ...SYSTEMS.flatMap(s => checkSystem(s.id, facts.systems[s.id], (text.systems || {})[s.id]).map(b => `${key}: ${s.label} ${b}`)),
+  ];
+}
+
+// ─── The year ────────────────────────────────────────────────────────────────
+export const YEAR_SYSTEM_WORDS = [50, 125];
+const JARGON = new RegExp("\\b(" + [SIGNS, RASHIS, NAKSHATRAS].join("|") + ")\\b|\\b(Gate|Key) \\d|\\(\\d+-\\d+\\)|\\b(nakshatra|retrograde)\\b");
+
+// Everything on the year page except the six system sections.
+export function checkYearSummary(facts, text) {
+  const bad = checkSummary(facts, text, [["title", 1, 10], ["summary", 120, 240], ["try", 4, 25], ["shift", 30, 90]]);
+  const sized = (name, t, lo, hi) => { const n = typeof t === "string" ? words(t) : 0; if (n < lo || n > hi) bad.push(`${name} has ${n} words (${lo}–${hi})`); };
+  const chapters = text.chapters || [], turning = text.turning || [], areas = text.areas || {};
+  if (chapters.length !== facts.chapters.length) bad.push(`has ${chapters.length} chapters, not ${facts.chapters.length}`);
+  chapters.forEach((c, i) => {
+    sized(`chapter ${i + 1} title`, c.title, 1, 8); sized(`chapter ${i + 1}`, c.text, 30, 90);
+    // A chapter can only talk about its own months.
+    const mine = MONTH_NAMES.split("|").slice(facts.chapters[i] ? facts.chapters[i].from - 1 : 0, facts.chapters[i] ? facts.chapters[i].to : 12);
+    for (const m of all("\\b(" + MONTH_NAMES + ")\\b", c.text || "")) if (!mine.includes(m)) bad.push(`chapter ${i + 1} mentions ${m}`);
+  });
+  if (turning.length !== facts.turning.length) bad.push(`has ${turning.length} turning points, not ${facts.turning.length}`);
+  turning.forEach((t, i) => sized(`turning point ${i + 1}`, t, 5, 25));
+  AREAS.forEach(a => sized(a.label, areas[a.id], 30, 80));
+  const prose = [text.title, text.summary, text.try, text.shift, ...chapters.flatMap(c => [c.title, c.text]), ...turning, ...AREAS.map(a => areas[a.id])].join("\n");
+  bad.push(...checkProse(prose).filter(b => !bad.includes(b)));
+  const term = JARGON.exec(prose);
+  if (term) bad.push(`uses a technical term outside the system sections ("${term[0]}")`);
+  return bad;
+}
+
+export function checkYear(y, facts, text) {
+  if (!text) return [y + ": no text"];
+  return [
+    ...checkYearSummary(facts, text).map(b => y + ": " + b),
+    ...SYSTEMS.flatMap(s => checkSystem(s.id, facts.systems[s.id], (text.systems || {})[s.id], YEAR_SYSTEM_WORDS).map(b => `${y}: ${s.label} ${b}`)),
   ];
 }

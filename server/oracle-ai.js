@@ -51,7 +51,7 @@ const obj = (props) => ({
 });
 const str = { type: "string" };
 
-// Structured writing for scripts (see scripts/months/write.mjs): props are the
+// Structured writing for scripts (see scripts/forecast/write.mjs): props are the
 // text fields wanted back.
 export const writeFields = (system, content, fields) =>
   ask({ system, schema: obj(Object.fromEntries(fields.map(f => [f, str]))), messages: [{ role: "user", content }] });

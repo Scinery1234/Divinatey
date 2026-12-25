@@ -1,14 +1,14 @@
-// Writes the calculated facts for one or more years of the /monthly page.
-// Usage: npm run months:facts -- 2026 2027   → shared/months/<year>.facts.json
+// Writes the calculated facts for one or more years of the /forecast pages.
+// Usage: npm run forecast:facts -- 2026 2027   → shared/forecast/<year>.facts.json
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { yearFacts } from "./compute.mjs";
 
-const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../shared/months");
+const dir = process.env.FORECAST_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), "../../shared/forecast");
 const years = process.argv.slice(2).map(Number);
 if (!years.length || years.some(y => !Number.isInteger(y) || y < 1901 || y > 2098)) {
-  console.error("Give one or more years, e.g. npm run months:facts -- 2026 2027");
+  console.error("Give one or more years, e.g. npm run forecast:facts -- 2026 2027");
   process.exit(1);
 }
 fs.mkdirSync(dir, { recursive: true });

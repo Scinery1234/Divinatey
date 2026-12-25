@@ -1,5 +1,365 @@
 {
  "year": 2027,
+ "annual": {
+  "systems": {
+   "western": {
+    "starts": [
+     {
+      "day": "2027-01-01",
+      "note": "the calendar year; the zodiac itself restarts at the March equinox"
+     }
+    ],
+    "facts": [
+     "Jupiter: Leo, then Virgo from late July",
+     "Saturn: Aries all year",
+     "Uranus: Gemini all year",
+     "Neptune: Aries all year",
+     "Pluto: Aquarius all year",
+     "Exact Uranus sextile Neptune in mid-January and in early June",
+     "Exact Jupiter trine Saturn in early April and in mid-July",
+     "Exact Uranus trine Pluto in mid-June",
+     "Exact Neptune sextile Pluto in late June and in mid-October",
+     "Exact Jupiter square Uranus in early September",
+     "Annular solar eclipse in Aquarius, early February",
+     "Penumbral lunar eclipse in Virgo, mid-February",
+     "Penumbral lunar eclipse in Capricorn, mid-July",
+     "Total solar eclipse in Leo, early August",
+     "Penumbral lunar eclipse in Aquarius, mid-August",
+     "Mars retrograde from early January to the start of April, starting in Virgo"
+    ],
+    "themes": [
+     {
+      "theme": "change",
+      "score": 4.5,
+      "why": [
+       "solar eclipse in Aquarius",
+       "Pluto in Aquarius",
+       "Jupiter square Uranus"
+      ]
+     },
+     {
+      "theme": "expression",
+      "score": 3.06,
+      "why": [
+       "solar eclipse in Leo",
+       "Uranus in Gemini",
+       "Jupiter in Leo"
+      ]
+     }
+    ]
+   },
+   "vedic": {
+    "starts": [
+     {
+      "at": "2027-04-06T23:51:45.366Z",
+      "note": "the New Moon that opens the lunar month of Chaitra, starting the Plavanga year"
+     }
+    ],
+    "facts": [
+     "Jupiter: Simha (Leo), then Karka (Cancer) from late January, then back in Simha (Leo) from late June, then Kanya (Virgo) from late November",
+     "Jupiter is exalted in Karka, for about 5 months of the year",
+     "Saturn: Meena (Pisces), then Mesha (Aries) from early June, then back in Meena (Pisces) from mid-October",
+     "Saturn is debilitated in Mesha, for about 5 months of the year",
+     "Rahu and Ketu: Makara and Karka all year",
+     "Annular solar eclipse in Dhanishta, early February: abundance and fame",
+     "Penumbral lunar eclipse in Magha, mid-February: leaving the body, ancestral power",
+     "Penumbral lunar eclipse in Uttara Ashadha, mid-July: unchallengeable victory",
+     "Total solar eclipse in Pushya, early August: spiritual nourishment",
+     "Penumbral lunar eclipse in Dhanishta, mid-August: abundance and fame",
+     "The Plavanga year of the 60-year cycle begins with the New Moon in early April"
+    ],
+    "themes": [
+     {
+      "theme": "foundations",
+      "score": 5,
+      "why": [
+       "Rahu in Makara",
+       "Saturn enters Mesha",
+       "Saturn debilitated"
+      ]
+     },
+     {
+      "theme": "growth",
+      "score": 3,
+      "why": [
+       "Jupiter enters Karka",
+       "Jupiter exalted"
+      ]
+     }
+    ]
+   },
+   "chinese": {
+    "starts": [
+     {
+      "at": "2027-02-04T01:46:24.484Z",
+      "note": "Li Chun, in the Four Pillars calendar"
+     },
+     {
+      "day": "2027-02-06",
+      "note": "Lunar New Year"
+     }
+    ],
+    "facts": [
+     "Fire Goat year (Yin Fire, Ding Wei) from early February; until then it is still the Fire Horse year",
+     "Fire: visibility, warmth and expression",
+     "The Goat’s own element is Earth: Fire feeds its Earth",
+     "The Goat stands for kindness, art and home comforts",
+     "Smoothest month, the closest partner: Fire Horse month (June)",
+     "Supportive months, the allies: Water Rabbit month (March), Metal Pig month (November)",
+     "Awkward month, where small frictions need care: Water Rat month (December)"
+    ],
+    "themes": [
+     {
+      "theme": "expression",
+      "score": 3,
+      "why": [
+       "Fire year"
+      ]
+     },
+     {
+      "theme": "care",
+      "score": 3,
+      "why": [
+       "Goat year"
+      ]
+     }
+    ]
+   },
+   "human-design": {
+    "starts": [
+     {
+      "at": "2027-01-22T06:40:52.478Z",
+      "note": "the Sun enters Gate 41, the start of the wheel"
+     }
+    ],
+    "facts": [
+     "Human Design teachers date a new background cycle from 2027: the Cross of Planning gives way to the Cross of the Sleeping Phoenix",
+     "Channel 30-41, Recognition (Solar Plexus to Root): open 31 days, mostly in January, February, March, August",
+     "Channel 16-48, The Wavelength (Throat to Spleen): open 24 days, mostly in August, September, October",
+     "Channel 17-62, Acceptance (Ajna to Throat): open 20 days, mostly in January, July",
+     "Channel 19-49, Synthesis (Root to Solar Plexus): open 18 days, mostly in January, March, August",
+     "Channel 20-34, Charisma (Throat to Sacral): open 17 days, mostly in January, May, November",
+     "Channel 4-63, Logic (Ajna to Head): open 14 days, mostly in March, April",
+     "Channel 25-51, Initiation (G (Identity) to Heart (Ego)): open 14 days, mostly in March, April",
+     "Saturn: Gate 17 (Opinions), then Gate 21 (The Hunter/Huntress) from late January, then Gate 51 (Shock) from mid-March, then Gate 42 (Growth) from early May, then Gate 3 (Ordering) from late June, then back in Gate 42 (Growth) from late September",
+     "Uranus: Gate 20 (The Now), then Gate 16 (Skills) from late May",
+     "Neptune: Gate 25 (The Spirit of the Self), then Gate 17 (Opinions) from mid-March, then back in Gate 25 (The Spirit of the Self) from early December, then back in Gate 17 (Opinions) from late December",
+     "Pluto: Gate 41 (Contraction) all year",
+     "North Node: Gate 49 (Principles), then Gate 13 (The Listener) from early April, then Gate 19 (Wanting) from early June, then Gate 41 (Contraction) from late October"
+    ],
+    "themes": [
+     {
+      "theme": "beginnings",
+      "score": 4.25,
+      "why": [
+       "Recognition channel (30-41)",
+       "Initiation channel (25-51)"
+      ]
+     },
+     {
+      "theme": "change",
+      "score": 3,
+      "why": [
+       "a new background cycle from 2027"
+      ]
+     }
+    ]
+   },
+   "gene-keys": {
+    "starts": [
+     {
+      "at": "2027-01-22T06:40:52.478Z",
+      "note": "the Sun reaches Key 41, the start of the wheel"
+     }
+    ],
+    "facts": [
+     "Jupiter: Key 29 (Half-heartedness to Commitment), then Key 4 (Intolerance to Understanding) from late January, then Key 7 (Division to Guidance) from early March, then back in Key 4 (Intolerance to Understanding) from mid-May, then back in Key 29 (Half-heartedness to Commitment) from late June, then Key 59 (Dishonesty to Intimacy) from late July, then Key 40 (Exhaustion to Resolve) from late August, then Key 64 (Confusion to Imagination) from mid-September, then Key 47 (Oppression to Transmutation) from mid-October, then Key 6 (Conflict to Diplomacy) from mid-November",
+     "Saturn: Key 17 (Opinion to Far-sightedness), then Key 21 (Control to Authority) from late January, then Key 51 (Agitation to Initiative) from mid-March, then Key 42 (Expectation to Detachment) from early May, then Key 3 (Chaos to Innovation) from late June, then back in Key 42 (Expectation to Detachment) from late September",
+     "Uranus: Key 20 (Superficiality to Self-Assurance), then Key 16 (Indifference to Versatility) from late May",
+     "Neptune: Key 25 (Constriction to Acceptance), then Key 17 (Opinion to Far-sightedness) from mid-March, then back in Key 25 (Constriction to Acceptance) from early December, then back in Key 17 (Opinion to Far-sightedness) from late December",
+     "Pluto: Key 41 (Fantasy to Anticipation) all year"
+    ],
+    "themes": [
+     {
+      "theme": "completion",
+      "score": 3.5,
+      "why": [
+       "Saturn in Key 42 (Detachment)",
+       "Jupiter in Key 47 (Transmutation)",
+       "Neptune in Key 25 (Acceptance)"
+      ]
+     },
+     {
+      "theme": "growth",
+      "score": 2.66,
+      "why": [
+       "Neptune in Key 17 (Far-sightedness)"
+      ]
+     }
+    ]
+   },
+   "numerology": {
+    "starts": [
+     {
+      "day": "2027-01-01",
+      "note": "the calendar year"
+     }
+    ],
+    "facts": [
+     "Universal year 11/2: intuition and inspiration (a heightened 2)",
+     "Worked out as 2 + 0 + 2 + 7 = 11",
+     "Year 2 of a nine-year cycle that runs from 2026 to 2034",
+     "Its months run from universal month 3 in January to universal month 5 in December; the 1 month, a fresh start, falls in August"
+    ],
+    "themes": [
+     {
+      "theme": "relationships",
+      "score": 3,
+      "why": [
+       "universal year 11/2"
+      ]
+     },
+     {
+      "theme": "reflection",
+      "score": 2.5,
+      "why": [
+       "universal year 11/2"
+      ]
+     }
+    ]
+   }
+  },
+  "shared": [
+   {
+    "theme": "change",
+    "voices": 2,
+    "systems": [
+     "western",
+     "human-design"
+    ]
+   },
+   {
+    "theme": "expression",
+    "voices": 2,
+    "systems": [
+     "western",
+     "chinese"
+    ]
+   },
+   {
+    "theme": "growth",
+    "voices": 2,
+    "systems": [
+     "vedic",
+     "gene-keys"
+    ]
+   }
+  ],
+  "pull": [
+   {
+    "theme": "change",
+    "systems": [
+     "western",
+     "human-design"
+    ]
+   },
+   {
+    "theme": "foundations",
+    "systems": [
+     "vedic"
+    ]
+   }
+  ],
+  "turning": [
+   {
+    "at": "2027-01-10T13:01Z",
+    "title": "Mars turns retrograde"
+   },
+   {
+    "day": "2027-02-06",
+    "title": "Lunar New Year"
+   },
+   {
+    "at": "2027-02-06T15:56Z",
+    "title": "New Moon and annular solar eclipse"
+   },
+   {
+    "at": "2027-06-03T00:33Z",
+    "title": "Saturn enters Mesha (Aries)"
+   },
+   {
+    "at": "2027-06-25T23:45Z",
+    "title": "Jupiter enters Simha (Leo)"
+   },
+   {
+    "at": "2027-07-26T04:45Z",
+    "title": "Jupiter enters Virgo"
+   },
+   {
+    "at": "2027-08-02T10:05Z",
+    "title": "New Moon and total solar eclipse"
+   },
+   {
+    "at": "2027-09-10T16:36Z",
+    "title": "Jupiter square Uranus"
+   }
+  ],
+  "chapters": [
+   {
+    "from": 1,
+    "to": 3,
+    "themes": [
+     "relationships",
+     "reflection"
+    ]
+   },
+   {
+    "from": 4,
+    "to": 5,
+    "themes": [
+     "growth",
+     "completion"
+    ]
+   },
+   {
+    "from": 6,
+    "to": 7,
+    "themes": [
+     "foundations",
+     "growth"
+    ]
+   },
+   {
+    "from": 8,
+    "to": 12,
+    "themes": [
+     "foundations",
+     "growth"
+    ]
+   }
+  ],
+  "before": {
+   "year": 2026,
+   "shared": [
+    {
+     "theme": "beginnings",
+     "voices": 3
+    },
+    {
+     "theme": "change",
+     "voices": 2
+    },
+    {
+     "theme": "growth",
+     "voices": 2
+    },
+    {
+     "theme": "reflection",
+     "voices": 2
+    }
+   ]
+  }
+ },
  "events": [
   {
    "at": "2027-01-05T14:10Z",

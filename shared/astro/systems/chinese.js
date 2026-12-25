@@ -1,7 +1,7 @@
 // ═════════════════════════════════════════════════════════════════════════════
 // System module: Chinese astrology — the Four Pillars calendar (stems, branches,
 // solar terms) and the lunar calendar's festivals.
-// Monthly page only for now: it has no birth chart, so it isn't a chart system.
+// Forecast pages only for now: it has no birth chart, so it isn't a chart system.
 // Pillar years start at Li Chun (Sun at 315°) and pillar months at each jie term,
 // the usual Four Pillars rule. Lunar New Year starts the lunar calendar's year.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -150,6 +150,30 @@ function read(y,m){
   return{facts,themes:S.top()};
 }
 
-window.SYSTEM={id:'chinese',title:'Chinese astrology',month:{events,read},
+// The year: its pillar, the animal's character, and how the months sit with it.
+const ANIMAL=[['power','resourcefulness and quick thinking'],['foundations','patience and hard work'],['change','courage and bold moves'],['relationships','tact, kindness and peace'],
+  ['power','ambition and big plans'],['reflection','insight and strategy'],['change','movement, independence and speed'],['care','kindness, art and home comforts'],
+  ['expression','wit and invention'],['foundations','precision and pride in good work'],['relationships','loyalty and fairness'],['care','generosity and ease']];
+function year(y){
+  const yp=pillar(mod(y-4,10),mod(y-4,12)),was=pillar(mod(y-5,10),mod(y-5,12)),S=themeSheet();
+  const start=solarTerms(new Date(Date.UTC(y,0,25)),new Date(Date.UTC(y,1,12))).find(t=>t.index===21).at;
+  const lny=festivals(y).find(f=>f.name==='Lunar New Year').day,leap=lunarMonths(y).find(m=>m.leap&&dayStr(m.first).startsWith(y));
+  const months=[...Array(11).keys()].map(i=>{const m=i+2;return{m,p:monthPillar(monthMid(y,m))};});
+  const of=kind=>months.filter(x=>relation(x.p.branch,yp.branch).kind===kind).map(x=>`${x.p.name} month (${MONTH_NAMES[x.m-1]})`).join(', ')||null;
+  const facts=[
+    `${yp.name} year (${yp.polarity} ${yp.element}, ${yp.pinyin}) from early February; until then it is still the ${was.name} year`,
+    `${yp.element}: ${ELEMENT_ROLE[yp.element]}`,
+    yp.branchElement===yp.element?`The ${yp.animal}’s own element is also ${yp.element}, so the year is ${yp.element} twice over`:`The ${yp.animal}’s own element is ${yp.branchElement}: ${elementTie(yp.element,yp.branchElement).replace('the year’s ','its ')}`,
+    `The ${yp.animal} stands for ${ANIMAL[yp.branch][1]}`,
+    ...[['harmony','Smoothest month, the closest partner'],['trine','Supportive months, the allies'],['harm','Awkward month, where small frictions need care'],['clash','Clash month, which stirs things up']].map(([k,t])=>of(k)&&`${t}: ${of(k)}`).filter(Boolean),
+    ...(leap?[`The lunar calendar has an extra month this year`]:[]),
+  ];
+  S.add(ELEMENT_THEME[yp.element],3,`${yp.element} year`);
+  S.add(ELEMENT_THEME[yp.branchElement],1.5,`${yp.animal} (${yp.branchElement})`);
+  S.add(ANIMAL[yp.branch][0],3,`${yp.animal} year`);
+  return{starts:[{at:start,note:'Li Chun, in the Four Pillars calendar'},{day:lny,note:'Lunar New Year'}],facts,themes:S.top()};
+}
+
+window.SYSTEM={id:'chinese',title:'Chinese astrology',month:{events,read,year},
   calendar:{yearPillar,monthPillar,lunarDate,festivals,relation}};
 })();

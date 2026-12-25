@@ -582,6 +582,12 @@ const partner={
 // ─── Month module: gochara and lunations of a calendar month (no birth chart) ─
 const NAK_THEME=['beginnings','completion','change','growth','growth','change','beginnings','care','reflection','power','expression','relationships','foundations','expression',
   'change','power','relationships','power','completion','growth','power','reflection','power','care','reflection','reflection','completion'];
+const RASHI_THEME=['beginnings','power','expression','care','power','foundations','relationships','change','growth','foundations','change','completion'];
+// The 60 named years, from Prabhava (1987–88), as used in South India.
+const SAMVATSARA=['Prabhava','Vibhava','Shukla','Pramoda','Prajapati','Angirasa','Shrimukha','Bhava','Yuva','Dhatu','Ishvara','Bahudhanya','Pramathi','Vikrama','Vrisha',
+  'Chitrabhanu','Svabhanu','Tarana','Parthiva','Vyaya','Sarvajit','Sarvadhari','Virodhi','Vikriti','Khara','Nandana','Vijaya','Jaya','Manmatha','Durmukhi',
+  'Hevilambi','Vilambi','Vikari','Sharvari','Plava','Shubhakrit','Shobhakrit','Krodhi','Vishvavasu','Parabhava','Plavanga','Kilaka','Saumya','Sadharana','Virodhikrit',
+  'Paridhavi','Pramadi','Ananda','Rakshasa','Nala','Pingala','Kalayukti','Siddharthi','Raudra','Durmati','Dundubhi','Rudhirodgari','Raktakshi','Krodhana','Akshaya'];
 const LUNAR_MONTH=['Vaishakha','Jyeshtha','Ashadha','Shravana','Bhadrapada','Ashwin','Kartika','Margashirsha','Pausha','Magha','Phalguna','Chaitra'];
 const GOCHARA_THEME={Jupiter:'growth',Saturn:'foundations',Rahu:'change'};
 const DIGNITY_THEME={Sun:'power',Mars:'power',Mercury:'expression',Jupiter:'growth',Venus:'relationships'};
@@ -629,6 +635,37 @@ const month={
     if(dignity('Saturn',sat))facts.push('Saturn '+dignity('Saturn',sat).toLowerCase()+' in '+RASHI[sat]);
     facts.push('Mid-month: '+['Sun','Jupiter','Saturn','Rahu','Ketu'].map(g=>g+' in '+RASHI[sidSign(g,mid)]).join(', '));
     return{facts,themes:S.top()};
+  },
+  // The year: gochara of the slow grahas, eclipses, any extra month, and the lunar year's name.
+  year(y){
+    const a=new Date(Date.UTC(y,0,1)),b=new Date(Date.UTC(y+1,0,1)),S=themeSheet(),facts=[];
+    const sid=(k,d)=>sidLon(k,d),weight={Jupiter:3,Saturn:2,Rahu:2};
+    ['Jupiter','Saturn','Rahu'].forEach(g=>{
+      const path=yearPath(SRC[g]||g,sid,30,0,y),byS={};
+      facts.push(g==='Rahu'?'Rahu and Ketu: '+pathText(path,i=>RASHI[i]+' and '+RASHI[(i+6)%12]):g+': '+pathText(path,i=>RASHI[i]+' ('+SIGNS[i]+')'));
+      path.forEach(s=>byS[s.index]=(byS[s.index]||0)+s.days);
+      Object.entries(byS).forEach(([i,days])=>{
+        if(days<45)return;
+        const fresh=+i!==path[0].index,d=g==='Rahu'?null:dignity(g,+i);
+        S.add(RASHI_THEME[i],weight[g]*days/365,g+' in '+RASHI[i]);
+        if(fresh)S.add(GOCHARA_THEME[g],1.5,g+' enters '+RASHI[i]);
+        if(d==='Exalted'||d==='Debilitated'){
+          facts.push(g+' is '+d.toLowerCase()+' in '+RASHI[i]+', for about '+Math.round(days/30.4)+' months of the year');
+          S.add(GOCHARA_THEME[g],1.5,g+' '+d.toLowerCase());
+        }
+      });
+    });
+    lunationTimes(a,b).filter(e=>e.eclipse).forEach(e=>{
+      const n=nakOf(sidLon('Moon',e.at));
+      facts.push(e.eclipse[0].toUpperCase()+e.eclipse.slice(1)+' '+(e.phase==='New Moon'?'solar':'lunar')+' eclipse in '+n.name+', '+roughly(e.at)+': '+n.power);
+      if(e.eclipse!=='penumbral')S.add(NAK_THEME[n.i],1,'eclipse in '+n.name);
+    });
+    adhikaMonths(a,b).filter(k=>+k.start>=+a&&+k.end<+b).forEach(k=>{facts.push('Adhika '+k.name+': an extra lunar month from '+roughly(k.start)+' to '+roughly(k.end)+', kept for reflection and devotion');S.add('reflection',1.5,'an extra month (Adhika '+k.name+')');});
+    // The lunar year begins with the New Moon while the Sun is in sidereal Pisces (Chaitra).
+    const first=lunationTimes(new Date(Date.UTC(y,2,1)),new Date(Date.UTC(y,4,1))).filter(e=>e.phase==='New Moon'&&sidSign('Sun',e.at)===11).pop();
+    const name=SAMVATSARA[(((y-1987)%60)+60)%60];
+    facts.push('The '+name+' year of the 60-year cycle begins with the New Moon '+inRoughly(first.at));
+    return{starts:[{at:first.at,note:'the New Moon that opens the lunar month of Chaitra, starting the '+name+' year'}],facts,themes:S.top()};
   }
 };
 
