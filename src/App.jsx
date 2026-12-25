@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, lazy, Suspense } from "react";
 import { T, SCRIPT, GRAD } from "./theme.js";
 import { PAGES } from "./content.js";
 import { detectCrisis } from "../shared/safety.js";
@@ -15,6 +15,11 @@ import { useAuth } from "./auth.js";
 import { PREVIEW, routePath, href } from "./preview.js";
 import { loadSession, saveSession } from "./session.js";
 
+// The forecast is a test page: reachable at /forecast, linked from nowhere.
+// Loaded only when opened, since most visitors never see it.
+const Forecast = lazy(() => import("./components/Forecast.jsx").catch(() => ({ default: () => <p role="alert" style={{textAlign:"center",color:T.muted,padding:40}}>This page couldn't load. Please refresh and try again.</p> })));
+const isForecast = p => /^forecast(\/|$)/.test(p || "");
+
 const now = () => new Date().toLocaleTimeString("en-AU",{hour:"2-digit",minute:"2-digit"});
 const hexChar = n => n ? String.fromCodePoint(0x4DC0+n-1) : "?";
 const lineGlyph = v => ({6:"— × —",7:"———",8:"— —",9:"——○"}[v]||"—");
@@ -27,10 +32,11 @@ const pageFromPath = () => {
   return PAGES[p] ? p : null;
 };
 
-// Chart screens live at /gene-keys, /human-design, /natal and /vedic; the account at /account.
+// Chart screens live at /gene-keys, /human-design, /natal and /vedic; the account at /account;
+// the unlisted forecast at /forecast, /forecast/2027 and /forecast/2027/03.
 const chartFromPath = () => {
   const p = routePath();
-  return p === "account" || CHART_SYSTEMS.some(c => c.id === p) ? p : null;
+  return p === "account" || isForecast(p) || CHART_SYSTEMS.some(c => c.id === p) ? p : null;
 };
 
 function useChartRoute() {
@@ -135,7 +141,7 @@ export default function App() {
         <button onClick={function(){goAccount("signin");}} style={{...pill,color:T.muted,background:"none",border:"1px solid "+T.border}}>sign in</button>
         <button onClick={function(){goAccount("signup");}} style={{...pill,color:"#fff",background:GRAD,border:"1px solid transparent",fontWeight:700}}>sign up</button>
       </span>);
-  useEffect(function(){ if (chart && chart !== "account" && !systems) getSystems().then(setSystems).catch(function(){}); }, [chart, systems]);
+  useEffect(function(){ if (chart && chart !== "account" && !isForecast(chart) && !systems) getSystems().then(setSystems).catch(function(){}); }, [chart, systems]);
   // Closing an overlay page returns to the screen it was opened from.
   const closePage = useCallback(function(){ closePageRaw(); if (chart) window.history.replaceState(null, "", href(chart)); }, [closePageRaw, chart]);
   const drawId = useRef(0);
@@ -274,9 +280,11 @@ export default function App() {
         <div style={{display:"flex",gap:8,alignItems:"center"}}>{accountBtn}<button onClick={function(){setCrisis(true);}} aria-label="Crisis support" style={{fontSize:11,color:"#f87171",background:"rgba(248,113,113,0.1)",border:"1px solid rgba(248,113,113,0.3)",borderRadius:999,padding:"4px 10px",cursor:"pointer"}}>🆘</button></div>
       </header>
       <main style={{flex:1,overflowY:"auto"}}>
-        <div style={{maxWidth:chart==="account"?560:980,margin:"0 auto",padding:"14px 14px 24px"}}>
-          <ChartNav current={chart} onNav={goChart}/>
-          {chart === "account"
+        <div style={{maxWidth:chart==="account"?560:isForecast(chart)?720:980,margin:"0 auto",padding:"14px 14px 24px"}}>
+          {!isForecast(chart) && <ChartNav current={chart} onNav={goChart}/>}
+          {isForecast(chart)
+            ? <Suspense fallback={<p role="status" style={{textAlign:"center",color:T.muted,padding:40}}>Loading…</p>}><Forecast path={chart} onNav={goChart}/></Suspense>
+            : chart === "account"
             ? <AccountScreen auth={auth} onOpenChart={openSaved} onOpenReading={openPast} initialMode={authMode}/>
             : <ChartScreen system={chart} meta={systems} auth={auth} canChat={paidUser} onAccount={function(){goChart("account");}} onCrisis={function(){setCrisis(true);}} prefill={prefill} onPrefillUsed={function(){setPrefill(null);}} onOpenSaved={openSaved} onSignIn={signUp} ads={showAds ? ads : null} aiReading={canChat} onUpgrade={function(){goAccount();}}/>}
           <div style={{marginTop:18}}><FooterLinks onPage={openPage} onCrisis={function(){setCrisis(true);}}/></div>

@@ -596,6 +596,13 @@ app.post("/api/billing/portal", accountLimit, identify, requireUser,
 
 app.use("/api", (req, res) => res.status(404).json({ error: "not found" }));
 
+// The forecast is a test page: reachable by link, but not to be listed.
+// (Not in robots.txt, which would publish the address.)
+app.use((req, res, next) => {
+  if (/^(\/preview)?\/forecast(\/|$)/i.test(req.path)) res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  next();
+});
+
 // Production: serve the built client with SPA fallback.
 app.use(express.static(dist, { index: false, maxAge: "1h" }));
 app.use((req, res, next) => {

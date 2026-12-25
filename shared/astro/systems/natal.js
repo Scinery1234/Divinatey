@@ -268,12 +268,100 @@ function aspectItems(c){
 }
 const ov=(label,list)=>VOICE+' Write a 200–260 word overview of the '+label+' in one person’s natal chart, as one connected picture. Second person, warm, no headings or lists.\n\n'+list;
 
+// ─── Month module: the shared sky of a calendar month (no birth chart) ──────
+const SLOW=['Jupiter','Saturn','Uranus','Neptune','Pluto'];
+const SIGN_THEME=['beginnings','power','expression','care','expression','foundations','relationships','completion','growth','foundations','change','reflection'];
+const SLOW_THEME={Jupiter:'growth',Saturn:'foundations',Uranus:'change',Neptune:'reflection',Pluto:'completion'};
+const RETRO_THEME={Mercury:'reflection',Venus:'relationships',Mars:'power',...SLOW_THEME};
+const DIRECT_THEME={Mercury:'expression',Venus:'relationships',Mars:'beginnings',...SLOW_THEME};
+const SEASON={0:'March equinox',3:'June solstice',6:'September equinox',9:'December solstice'};
+const signName=lon=>SIGNS[signIdx(lon)];
+const signChanges=(bodies,a,b)=>bodies.flatMap(p=>segmentChanges(p,tropLon,30,0,a,b)).sort((x,y)=>x.at-y.at);
+function monthSky(a,b){
+  return{moons:lunationTimes(a,b),stations:stationTimes(TRANSIT_BODIES.filter(x=>x!=='Sun'&&x!=='Moon'),a,b),
+    sun:signChanges(['Sun'],a,b),quick:signChanges(['Mercury','Venus','Mars'],a,b),slow:signChanges(SLOW,a,b),aspects:exactAspects(SLOW,a,b)};
+}
+const month={
+  events(a,b){
+    const k=monthSky(a,b);
+    return[
+      ...k.moons.map(e=>({at:e.at,key:'moon',title:e.title,note:'in '+signName(e.lon),big:!!e.eclipse})),
+      ...k.stations.map(e=>({at:e.at,key:'station-'+e.body,title:e.body+(e.type==='retrograde'?' turns retrograde':' turns direct'),note:'in '+signName(e.lon)})),
+      ...k.sun.map(e=>SEASON[e.index]?{at:e.at,key:'season-'+e.index/3,title:SEASON[e.index],note:'Sun enters '+SIGNS[e.index]}
+        :{at:e.at,key:'sun-sign',title:'Sun enters '+SIGNS[e.index],note:''}),
+      ...k.slow.map(e=>({at:e.at,key:'slow-'+e.body,title:e.body+(e.forward?' enters ':' moves back into ')+SIGNS[e.index],note:'',big:true})),
+      ...k.aspects.map(e=>({at:e.at,key:'aspect-'+e.a+e.b,title:e.a+' '+e.asp.name.toLowerCase()+' '+e.b,note:'exact'})),
+    ];
+  },
+  read(y,m){
+    const a=monthStart(y,m),b=monthEnd(y,m),mid=monthMid(y,m),k=monthSky(a,b),S=themeSheet();
+    const retro=TRANSIT_BODIES.filter(p=>monthDays(y,m).filter(d=>isRetro(p,d)).length>15);
+    k.moons.forEach(e=>{
+      const s=signIdx(e.lon);
+      S.add(SIGN_THEME[s],e.eclipse?3:2,(e.eclipse?(e.phase==='New Moon'?'solar':'lunar')+' eclipse':e.phase)+' in '+SIGNS[s]);
+      if(e.eclipse)S.add('change',1.5,'eclipse season');
+    });
+    k.stations.forEach(e=>{
+      const inner=['Mercury','Venus','Mars'].includes(e.body);
+      S.add((e.type==='retrograde'?RETRO_THEME:DIRECT_THEME)[e.body],inner?(e.body==='Mercury'?2:3):1.5,e.body+' turns '+e.type);
+    });
+    retro.filter(p=>['Mercury','Venus','Mars'].includes(p)&&!k.stations.some(e=>e.body===p)).forEach(p=>S.add(RETRO_THEME[p],2,p+' retrograde'));
+    k.slow.forEach(e=>{S.add(SLOW_THEME[e.body],3,e.body+' changes sign');S.add(SIGN_THEME[e.index],1.5,e.body+' in '+SIGNS[e.index]);});
+    k.aspects.forEach(e=>[e.a,e.b].forEach(p=>S.add(SLOW_THEME[p],1.2,e.a+' '+e.asp.name.toLowerCase()+' '+e.b)));
+    const facts=[
+      ...k.moons.map(e=>e.title+' in '+signName(e.lon)),
+      ...k.stations.map(e=>e.body+' turns '+e.type+' in '+signName(e.lon)),
+      ...k.slow.map(e=>e.body+(e.forward?' enters ':' moves back into ')+SIGNS[e.index]),
+      ...k.aspects.map(e=>'Exact: '+e.a+' '+e.asp.name.toLowerCase()+' '+e.b),
+      ...k.quick.map(e=>e.body+(e.forward?' enters ':' moves back into ')+SIGNS[e.index]),
+      'Mid-month: '+SLOW.map(p=>p+' in '+signName(tropLon(p,mid))).join(', '),
+      retro.length?'Retrograde for most of the month: '+retro.join(', '):'No planet is retrograde for most of the month',
+    ];
+    return{facts,themes:S.top()};
+  },
+  // The year, from its slow cycles only: Moons and quick planets belong to the months.
+  year(y){
+    const a=new Date(Date.UTC(y,0,1)),b=new Date(Date.UTC(y+1,0,1)),S=themeSheet(),facts=[];
+    SLOW.forEach(p=>{
+      const path=yearPath(p,tropLon,30,0,y),byS={};
+      facts.push(p+': '+pathText(path,i=>SIGNS[i]));
+      path.forEach(s=>byS[s.index]=(byS[s.index]||0)+s.days/365);
+      const from=path[0].index;
+      Object.entries(byS).forEach(([i,share])=>{
+        if(share<.15)return;
+        const fresh=+i!==from;                                  // a sign it didn't start the year in
+        S.add(SIGN_THEME[i],share*(fresh?3:1),p+' in '+SIGNS[i]);
+        if(fresh)S.add(SLOW_THEME[p],1.5,p+' changes sign');
+      });
+    });
+    const pairs={};
+    exactAspects(SLOW,a,b).forEach(e=>{const k=e.a+' '+e.asp.name.toLowerCase()+' '+e.b;(pairs[k]||(pairs[k]={e,at:[]})).at.push(e.at);});
+    Object.entries(pairs).forEach(([k,{e,at}])=>{
+      const conj=e.asp.ang===0;
+      facts.push('Exact '+k+(conj?' in '+signName(tropLon(e.a,at[0])):'')+' '+at.map(inRoughly).join(' and '));
+      [e.a,e.b].forEach(p=>S.add(SLOW_THEME[p],conj?1.5:e.asp.ang===90||e.asp.ang===180?1:.5,k));
+      if(conj)S.add(SIGN_THEME[signIdx(tropLon(e.a,at[0]))],3,k+' in '+signName(tropLon(e.a,at[0])));
+    });
+    lunationTimes(a,b).filter(e=>e.eclipse).forEach(e=>{
+      const solar=e.phase==='New Moon',s=signIdx(e.lon),name=e.eclipse+' '+(solar?'solar':'lunar')+' eclipse in '+SIGNS[s];
+      facts.push(name[0].toUpperCase()+name.slice(1)+', '+roughly(e.at));
+      if(e.eclipse!=='penumbral')S.add(SIGN_THEME[s],solar?1.5:1,(solar?'solar':'lunar')+' eclipse in '+SIGNS[s]);
+    });
+    const st=stationTimes(['Venus','Mars'],a,b),retro=st.filter(e=>e.type==='retrograde');
+    retro.forEach(e=>{const end=st.find(x=>x.body===e.body&&+x.at>+e.at);
+      facts.push(e.body+' retrograde from '+roughly(e.at)+(end?' to '+roughly(end.at):' into the next year')+', starting in '+signName(e.lon));
+      S.add(RETRO_THEME[e.body],2,e.body+' retrograde');});
+    if(!retro.length)facts.push('Neither Venus nor Mars turns retrograde');
+    return{starts:[{day:y+'-01-01',note:'the calendar year; the zodiac itself restarts at the March equinox'}],facts,themes:S.top()};
+  }
+};
+
 window.SYSTEM={
   id:'natal',pageTitle:'Natal Astrology Chart',title:'Natal Chart',noun:'Chart',
   formTitle:'Natal Astrology Chart',formSub:'Tropical zodiac · Placidus houses · aspects, patterns and transits.',
   needsLocation:true,locationUse:'Ascendant and houses',
   accent:{accent:'#3a4a8a','accent-dk':'#2a3870',deep:'#2a2a4a'},
-  compute,
+  compute,month,
   header:c=>`${c.houseSystem} houses`,
   badges:c=>[{n:SIGN_GLYPH[signIdx(c.P.Sun.lon)],h:'Sun',p:signPos(c.P.Sun.lon)},{n:SIGN_GLYPH[signIdx(c.P.Moon.lon)],h:'Moon',p:signPos(c.P.Moon.lon)},
     {n:SIGN_GLYPH[signIdx(c.asc)],h:'Rising',p:signPos(c.asc)}],
