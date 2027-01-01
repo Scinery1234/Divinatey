@@ -14,8 +14,8 @@ import { useAuth } from "./auth.js";
 import { PREVIEW, routePath, href } from "./preview.js";
 import { loadSession, saveSession } from "./session.js";
 
-// The forecast is a test page: reachable at /forecast, linked from nowhere.
-// Loaded only when opened, since most visitors never see it.
+// The forecast pages. The homepage links to a person's own year; the year for
+// everyone is reached from there. Loaded only when opened.
 const Forecast = lazy(() => import("./components/Forecast.jsx").catch(() => ({ default: () => <p role="alert" style={{textAlign:"center",color:T.muted,padding:40}}>This page couldn't load. Please refresh and try again.</p> })));
 const PersonalForecast = lazy(() => import("./components/PersonalForecast.jsx").catch(() => ({ default: () => <p role="alert" style={{textAlign:"center",color:T.muted,padding:40}}>This page couldn't load. Please refresh and try again.</p> })));
 const isForecast = p => /^forecast(\/|$)/.test(p || "");

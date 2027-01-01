@@ -2,15 +2,13 @@ import { useState, useEffect, useRef } from "react";
 import { T, SCRIPT } from "../theme.js";
 import { PREVIEW } from "../preview.js";
 import { useYearsOn } from "./Billing.jsx";
+import { YEARS, file } from "../forecast-years.js";
 import { MONTH_SYSTEMS, VOICES, THEME_LABELS, AREAS, themeStrip, areaMonths } from "../../shared/forecast/systems.js";
 
 // The forecast: a page for the year, with its months underneath. The same for
 // everyone, no birth details. What the sky is doing is calculated
 // (<year>.facts.json); the words are written ahead of time (<year>.text.json).
-// See scripts/forecast. Unlisted while it's being tested.
-const FILES = import.meta.glob("../../shared/forecast/*.json", { import: "default" });
-const file = (year, kind) => FILES[`../../shared/forecast/${year}.${kind}.json`];
-export const YEARS = [...new Set(Object.keys(FILES).map(f => f.match(/(\d{4})\.\w+\.json$/)[1]))].filter(y => file(y, "facts") && file(y, "text")).sort();
+// See scripts/forecast. Kept out of search results while it's being tested.
 export const pad = n => String(n).padStart(2, "0");
 const MONTHS = YEARS.flatMap(y => Array.from({ length: 12 }, (_, i) => y + "-" + pad(i + 1)));
 

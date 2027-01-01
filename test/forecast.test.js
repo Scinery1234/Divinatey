@@ -152,9 +152,12 @@ test("the year text is supported by the facts, and the checker catches it when i
   assert.equal(bad(t => { t.systems.western += " Jupiter enters Virgo."; }), "");      // supported by its path
 });
 
-test("nothing public links to the page", () => {
+test("the homepage links to a person's own year, and nothing public links to the year for everyone", () => {
   const src = f => fs.readFileSync(new URL("../" + f, import.meta.url), "utf8");
-  for (const f of ["src/components/Home.jsx", "src/components/ChartScreen.jsx", "src/components/common.jsx", "src/components/AccountScreen.jsx", "src/content.js", "index.html"])
+  const home = src("src/components/Home.jsx");
+  assert.match(home, /onChart\("forecast\/you\/" \+ year\)/);
+  assert.doesNotMatch(home, /["'/]forecast(?!\/you\/|-years\.js)/i);
+  for (const f of ["src/components/ChartScreen.jsx", "src/components/common.jsx", "src/components/AccountScreen.jsx", "src/content.js", "index.html"])
     assert.doesNotMatch(src(f), /["'/]forecast/i, f);
   const pub = new URL("../public/", import.meta.url);
   for (const f of fs.readdirSync(pub, { recursive: true })) if (/\.(txt|xml|html|json)$/.test(f)) assert.doesNotMatch(fs.readFileSync(new URL(f, pub), "utf8"), /\/forecast/, f);

@@ -8,13 +8,13 @@ import { personalYear, writeYear, yearProgress, orderYear, orderGuestYear, delet
 import { PREVIEW } from "../preview.js";
 import { useYearsOn, useGuestYearsOn } from "./Billing.jsx";
 import { codeInAddress, countStep, deviceYears, dropDeviceYear, keepDeviceYear, yearLink } from "../year-link.js";
-import { Agreement, Areas, ChapterWords, Hero, Strip, Summary, SystemSection, TurningPoints, YEARS, body, card, h2, pad, small, system } from "./Forecast.jsx";
+import { YEARS, YEAR_PRICE, defaultYear } from "../forecast-years.js";
+import { Agreement, Areas, ChapterWords, Hero, Strip, Summary, SystemSection, TurningPoints, body, card, h2, pad, small, system } from "./Forecast.jsx";
 
 // One person's year. The free part (main theme, twelve months, two turning
 // points) is calculated from the birth details; the full year is written on
 // request. No name is asked for. In the preview the full year is open; on the
 // site it's bought once, through Stripe, and kept with the buyer's account.
-export const YEAR_PRICE = "US$3";
 
 // Back from Stripe: which order, and the checkout to confirm it with. Bought without an
 // account, the checkout itself stands for the order until the server gives its private link.
@@ -28,7 +28,6 @@ function fromStripe() {
 const button = { background: GRAD, border: "none", borderRadius: 999, color: "#fff", fontWeight: 700, cursor: "pointer", letterSpacing: 0.5, padding: "13px 28px", fontSize: 15, minHeight: 46 };
 const field = { width: "100%", padding: "10px 12px", border: "1px solid " + T.border, borderRadius: 10, fontSize: 16, color: T.text, background: T.bg, fontFamily: "Georgia,serif" };
 const label = { display: "block", fontSize: 10, letterSpacing: 2, textTransform: "uppercase", color: T.muted, fontWeight: 700, margin: "0 0 6px" };
-const defaultYear = () => { const n = new Date(), want = String(n.getFullYear() + (n.getMonth() === 11 ? 1 : 0)); return YEARS.includes(want) ? want : YEARS[YEARS.length - 1]; };
 
 // The chart pages' person on screen, if there is one, saves typing it again.
 // asked: the year in the address (/forecast/you/2027), if there is one.

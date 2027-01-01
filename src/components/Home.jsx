@@ -1,8 +1,9 @@
 import { T, SCRIPT, GRAD } from "../theme.js";
 import { CHART_SYSTEMS } from "./ChartScreen.jsx";
-import { PricingCards, useChoose } from "./Billing.jsx";
+import { PricingCards, useChoose, useYearsOn } from "./Billing.jsx";
 import { FooterLinks, ContactLink } from "./common.jsx";
 import { PREVIEW } from "../preview.js";
+import { YEAR_PRICE, defaultYear } from "../forecast-years.js";
 
 const primary = { background: GRAD, border: "none", borderRadius: 999, color: "#fff", fontWeight: 700, cursor: "pointer", letterSpacing: 0.5 };
 const serif = "Georgia,'Times New Roman',serif";
@@ -34,6 +35,9 @@ export function Home({ onDraw, onContinue, onChart, onAccount, onSignUp, auth, o
   const signedIn = !!(auth && auth.session);
   const premium = PREVIEW || (auth && auth.me && auth.me.plan === "paid");
   const { busy, error: err, choose, billingOn } = useChoose(auth, onSignUp || onAccount);
+  // Shown unless personal years are switched off, so nothing jumps while the page checks.
+  const yearsOn = useYearsOn(), showYear = PREVIEW || yearsOn !== false, year = defaultYear();
+  const openYear = () => onChart("forecast/you/" + year);
 
   return (
     <div style={{ background: "radial-gradient(1200px 520px at 50% -120px, #ece4ff 0%, " + T.bg + " 62%)" }}>
@@ -49,12 +53,13 @@ export function Home({ onDraw, onContinue, onChart, onAccount, onSignUp, auth, o
         <button onClick={onDraw} style={{ ...primary, padding: "17px 46px", fontSize: 17 }}>draw my reading ✦</button>
         <p style={{ margin: "14px 0 0", fontSize: 11, color: T.dim, letterSpacing: 2, textTransform: "uppercase" }}>2 free readings a day · no account needed</p>
         {onContinue && <p style={{ margin: "18px 0 0" }}><button className="link-btn" onClick={onContinue} style={{ fontSize: 14, color: T.purple, fontWeight: 600 }}>or continue your last reading →</button></p>}
+        {showYear && <p style={{ margin: "18px 0 0" }}><button className="link-btn" onClick={openYear} style={{ fontSize: 14, color: T.purple, fontWeight: 600 }}>or read your own {year} →</button></p>}
       </header>
 
-      {/* ── Two ways in ──────────────────────────────────────────────────── */}
+      {/* ── Ways in ──────────────────────────────────────────────────────── */}
       <section style={section} aria-labelledby="ways">
-        <p style={eyebrow}>two ways in</p>
-        <h2 id="ways" style={h2}>Ask the oracle, or read your chart</h2>
+        <p style={eyebrow}>{showYear ? "three ways in" : "two ways in"}</p>
+        <h2 id="ways" style={h2}>{showYear ? "Ask the oracle, read your chart, or see your year" : "Ask the oracle, or read your chart"}</h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(260px,1fr))", gap: 14, marginTop: 18 }}>
           <div style={card}>
             <div style={{ fontSize: 34, color: T.gold, lineHeight: 1, marginBottom: 10 }} aria-hidden="true">䷀ ✦</div>
@@ -68,6 +73,12 @@ export function Home({ onDraw, onContinue, onChart, onAccount, onSignUp, auth, o
             <p style={{ ...body, fontSize: 14 }}>Enter your birth details once and open five charts: four calculated from your birth moment, with today's transits and a two-week forecast, plus numerology from your birth name and date.</p>
             <button onClick={() => onChart("natal")} style={{ ...primary, padding: "10px 22px", fontSize: 13, marginTop: 14 }}>open my chart ✦</button>
           </div>
+          {showYear && <div style={card}>
+            <div style={{ fontSize: 30, color: T.gold, lineHeight: 1, marginBottom: 10, fontFamily: serif }} aria-hidden="true">{year}</div>
+            <h3 style={{ fontFamily: serif, fontWeight: 400, fontSize: 20, margin: "0 0 6px", color: T.text }}>Your own {year}</h3>
+            <p style={{ ...body, fontSize: 14 }}>Your year, read from your birth details by six systems. Your main theme, a twelve-month chart and two turning points are free. The full year is {YEAR_PRICE}, paid once.</p>
+            <button onClick={openYear} style={{ ...primary, padding: "10px 22px", fontSize: 13, marginTop: 14 }}>read my {year} ✦</button>
+          </div>}
         </div>
       </section>
 

@@ -139,7 +139,7 @@ Set `PAID_PREVIEW=0` to close the preview once Stripe is live.
 
 ## Forecast (unlisted test pages)
 
-`/forecast/2027` is the year and `/forecast/2027/03` a month inside it, for 2026 and 2027. `/forecast` shows this year, or the coming one from December. It's the same for every visitor and uses no birth details. Nothing on the site links to it and the server sends `X-Robots-Tag: noindex, nofollow`, but anyone with the address can open it.
+`/forecast/2027` is the year and `/forecast/2027/03` a month inside it, for 2026 and 2027. `/forecast` shows this year, or the coming one from December. It's the same for every visitor and uses no birth details. The homepage doesn't link to it (only to a person's own year, which links back here) and the server sends `X-Robots-Tag: noindex, nofollow`, but anyone with the address can open it.
 
 Six systems feed it: Western, Vedic and Chinese astrology, Human Design, Gene Keys and numerology. Chinese astrology (`shared/astro/systems/chinese.js`) exists only for these pages; it isn't a birth-chart system.
 
@@ -153,7 +153,7 @@ After changing a `month` module, run `forecast:facts` again; the tests compare t
 
 ### One person's year (preview only)
 
-`/preview/forecast/you` reads the same six systems against one person's birth details. Outside the preview the page isn't there and its routes answer 404. On the site it's `/forecast/you/2027`: a one-off US$3 per person and year, with no credits, switched on with `YEAR_SALES=1`.
+`/preview/forecast/you` reads the same six systems against one person's birth details. Outside the preview the page isn't there and its routes answer 404. On the site it's `/forecast/you/2027`: a one-off US$3 per person and year, with no credits, switched on with `YEAR_SALES=1`. The homepage links to it unless it's switched off.
 
 - **Free part, no AI:** the main theme, the twelve-month chart, two turning points and whether the year is quieter or fuller than most. `POST /api/personal-forecast`.
 - **Full year, written by Claude:** six calls that each see one system, then one for the combined parts. It takes longer than a request should, so `POST /api/personal-forecast/write` starts it and the page asks after it. Finished years are kept in memory for a day and lost when the server restarts. Each one logs its token counts, so its cost can be worked out.
