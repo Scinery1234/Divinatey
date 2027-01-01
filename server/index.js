@@ -8,7 +8,7 @@ import { getQuantumSeed } from "./seed.js";
 import { interpretReading, chat, chartChat, partnerChat, writeText, linkedChat, OracleRefusal } from "./oracle-ai.js";
 import { rateLimit, dailyDraws } from "./rate-limit.js";
 import { freeChartLimit } from "./free-limit.js";
-import { createStore, SLOTS, isMissingSchema } from "./store.js";
+import { createStore, GUEST, SLOTS, isMissingSchema } from "./store.js";
 import { createBilling, BillingError, BUNDLE_CREDITS } from "./billing.js";
 import { securityHeaders } from "./headers.js";
 import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, chatIdentity } from "./astro.js";
@@ -458,7 +458,7 @@ app.get("/api/config", (req, res) => {
     // AUTH_EMAILS=0: Supabase can't send email (no custom SMTP), so the page hides
     // sign-in links and password resets. Turn off "Confirm email" in Supabase too.
     ...(process.env.AUTH_EMAILS === "0" ? { emails: false } : {}),
-    ...(yearsOnSale() ? { years: true } : {}),
+    ...(yearsOnSale() ? { years: true, ...(guestsCanBuy() ? { guestYears: true } : {}) } : {}),
     pricing: { guestReadingsPerDay: GUEST_READINGS, premiumPerMonth: PLAN_LIMITS, cost: COST, bundleCredits: BUNDLE_CREDITS } });
 });
 
@@ -782,6 +782,9 @@ const yearWriteLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: Number(process
 const yearPollLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 400 });
 const yearsKept = () => !!billing && !schemaMissing.some(m => m.migration.startsWith("0009"));
 function yearsOnSale() { return process.env.YEAR_SALES === "1" && yearsKept(); }
+// Buying without an account needs its own table, and a secret to sign private links with.
+const LINK_SECRET = process.env.FREE_LIMIT_SECRET || process.env.CHART_ENCRYPTION_KEY || "";
+function guestsCanBuy() { return yearsOnSale() && !!LINK_SECRET && !schemaMissing.some(m => m.migration.startsWith("0010")); }
 const previewOnly = (req, res, next) => req.preview ? next() : res.status(404).json({ error: "not found" });
 const onSale = (req, res, next) => yearsOnSale() ? next() : res.status(404).json({ error: "not found" });
 // Years already bought stay open to their buyers if sales are switched off.
@@ -828,25 +831,36 @@ async function writePaidYear(userId, key) {
   const row = await store.getYear(userId, key);
   if (row && row.paid_at && !row.data) writeYearFor(userId, row);
 }
+// A private link's code: the order's random id, then the server's signature of it.
+const linkSig = id => crypto.createHmac("sha256", LINK_SECRET).update("guest-year|" + id).digest("hex").slice(0, 40);
+const linkCode = id => id + "." + linkSig(id);
+function idFromCode(code) {
+  const m = /^([0-9a-f]{40})\.([0-9a-f]{40})$/.exec(String(code || ""));
+  return LINK_SECRET && m && crypto.timingSafeEqual(Buffer.from(m[2]), Buffer.from(linkSig(m[1]))) ? m[1] : null;
+}
 const yearView = (row, rest) => ({ key: row.key, paid: !!row.paid_at, year: row.year, person: { date: row.person.date, time: row.person.time }, ...rest });
 const yearReady = (row, done) => yearView(row, { ...done, status: "ready", free: freePart(done.facts) });
 const yearWriting = (row, job) => job.status === "ready" ? yearReady(row, finished(job)) : yearView(row, { ...progress(job), free: freePart(job.facts) });
 
-app.post("/api/personal-years", onSale, accountLimit, identify, requireUser, async (req, res) => {
+// Checks the birth details, then hands them to fn(person, page to come back to).
+const orderRoute = fn => async (req, res) => {
   let p;
   try { p = parsePersonInput(req.body); p = { ...p, lat: round2(p.lat), lon: round2(p.lon) }; requireAdult(p); }
   catch (err) { return err instanceof ChartInputError ? res.status(400).json({ error: err.message }) : sendError(res, err); }
   try {
-    const key = yearKey(req.user.id, p), old = await store.getYear(req.user.id, key);
-    if (old && old.paid_at) return res.json({ key, paid: true });
-    await store.orderYear(req.user.id, key, { year: p.year, person: p });
     const base = (process.env.PUBLIC_URL || req.protocol + "://" + req.get("host")).replace(/\/+$/, "");
-    res.json({ key, paid: false, url: await billing.checkoutYear(req.user, { key, year: p.year }, base + "/forecast/you/" + p.year) });
+    res.json(await fn(p, base + "/forecast/you/" + p.year, req));
   } catch (err) {
     if (err && String(err.type).startsWith("Stripe")) { console.error("Billing error:", err.message); return res.status(502).json({ error: "billing_upstream" }); }
     sendError(res, err);
   }
-});
+};
+app.post("/api/personal-years", onSale, accountLimit, identify, requireUser, orderRoute(async (p, page, req) => {
+  const key = yearKey(req.user.id, p), old = await store.getYear(req.user.id, key);
+  if (old && old.paid_at) return { key, paid: true };
+  await store.orderYear(req.user.id, key, { year: p.year, person: p });
+  return { key, paid: false, url: await billing.checkoutYear(req.user, { key, year: p.year }, page) };
+}));
 app.get("/api/personal-years", bought, accountLimit, identify, requireUser, async (req, res) => {
   try { res.json({ years: (await store.listYears(req.user.id)).map(r => yearView(r, { ready: !!r.data, boughtAt: r.paid_at })) }); }
   catch (err) { sendError(res, err); }
@@ -858,15 +872,20 @@ app.get("/api/personal-years/:key", bought, yearPollLimit, identify, requireUser
   try {
     const key = String(req.params.key);
     let row = await store.getYear(req.user.id, key);
-    if (!row) return res.status(404).json({ error: "not_found" });
-    if (!row.paid_at && req.query.session_id && await billing.confirmYear(req.user, key, req.query.session_id)) row = await store.getYear(req.user.id, key);
-    if (!row.paid_at) return res.json(yearView(row, { status: "unpaid", free: freePart(personalFacts(row.person)) }));
-    if (row.data) return res.json(yearReady(row, row.data));
-    const job = writingFor(row.person);
-    if (job && job.status === "failed") return sendError(res, job.error);
-    res.json(yearWriting(row, writeYearFor(req.user.id, row)));
+    if (row && !row.paid_at && req.query.session_id && await billing.confirmYear(req.user, key, req.query.session_id)) row = await store.getYear(req.user.id, key);
+    showYear(res, req.user.id, row);
   } catch (err) { sendError(res, err); }
 });
+// more: what to add to the answer (a guest's private link code, in place of the key).
+function showYear(res, owner, row, more = {}) {
+  const send = view => res.json({ ...view, ...more });
+  if (!row) return res.status(404).json({ error: "not_found" });
+  if (!row.paid_at) return send(yearView(row, { status: "unpaid", free: freePart(personalFacts(row.person)) }));
+  if (row.data) return send(yearReady(row, row.data));
+  const job = writingFor(row.person);
+  if (job && job.status === "failed") return sendError(res, job.error);
+  send(yearWriting(row, writeYearFor(owner, row)));
+}
 // Trying again after a failure.
 app.post("/api/personal-years/:key/write", bought, yearWriteLimit, identify, requireUser, async (req, res) => {
   try {
@@ -874,6 +893,53 @@ app.post("/api/personal-years/:key/write", bought, yearWriteLimit, identify, req
     if (!row || !row.paid_at) return res.status(404).json({ error: "not_found" });
     res.json(row.data ? yearReady(row, row.data) : yearWriting(row, writeYearFor(req.user.id, row)));
   } catch (err) { sendError(res, err); }
+});
+
+// Without an account: one press to Stripe and back. What's bought is opened by a private
+// link, whose code is given only once Stripe says the order is paid.
+const guestSale = (req, res, next) => guestsCanBuy() ? next() : res.status(404).json({ error: "not found" });
+app.post("/api/guest-years", guestSale, yearLimit, orderRoute(async (p, page) => {
+  const key = crypto.randomBytes(20).toString("hex");
+  await store.orderYear(GUEST, key, { year: p.year, person: p });
+  return { paid: false, url: await billing.checkoutGuestYear({ key, year: p.year }, page) };
+}));
+// By its private link's code or, straight after paying, by Stripe's checkout id.
+app.get("/api/guest-years/:code", bought, yearPollLimit, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const code = String(req.params.code), back = code.startsWith("cs_") ? await billing.confirmGuestYear(code) : null;
+    if (back && !back.paid) return res.json({ status: "unpaid" });
+    const id = back ? back.key : idFromCode(code);
+    if (!id) return res.status(404).json({ error: "not_found" });
+    showYear(res, GUEST, await store.getYear(GUEST, id), { key: linkCode(id), guest: true });
+  } catch (err) { sendError(res, err); }
+});
+app.post("/api/guest-years/:code/write", bought, yearWriteLimit, async (req, res) => {
+  try {
+    const id = idFromCode(req.params.code), row = id && await store.getYear(GUEST, id);
+    if (!row || !row.paid_at) return res.status(404).json({ error: "not_found" });
+    res.json({ ...(row.data ? yearReady(row, row.data) : yearWriting(row, writeYearFor(GUEST, row))), key: linkCode(id), guest: true });
+  } catch (err) { sendError(res, err); }
+});
+app.delete("/api/guest-years/:code", bought, accountLimit, async (req, res) => {
+  try {
+    const id = idFromCode(req.params.code);
+    if (!id) return res.status(404).json({ error: "not_found" });
+    await store.deleteGuestYear(id);
+    res.json({ ok: true });
+  } catch (err) { sendError(res, err); }
+});
+
+// How far visits to the personal year page get, and which ad they came from: one daily
+// total for each step, with nothing about the visitor.
+const YEAR_STEPS = new Set(["view", "free", "buy", "paid"]);
+const stepLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 60 });
+app.post("/api/year-step", onSale, stepLimit, (req, res) => {
+  const { step, from } = req.body || {};
+  if (!YEAR_STEPS.has(step)) return res.status(400).json({ error: "unknown step" });
+  const ad = from == null || from === "" ? "direct" : /^div-[1-9]$/.test(from) ? from : "other";
+  store.bumpPreview(today(), "year:" + step + ":" + ad).catch(err => console.error("Couldn't count a step:", err.message || err));
+  res.json({ ok: true });
 });
 
 // ── Billing ──────────────────────────────────────────────────────────────────

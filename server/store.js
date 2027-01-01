@@ -9,6 +9,8 @@ import { createClient } from "@supabase/supabase-js";
 import { createVault, withVault } from "./vault.js";
 
 const SLOTS = [1, 2];
+// Stands in for an account id on years bought without one (table guest_years).
+export const GUEST = "guest";
 // What each migration adds, checked at startup so a missing one is reported plainly.
 const SCHEMA = [
   ["0001_accounts_and_charts.sql", "profiles", "id, plan"], ["0001_accounts_and_charts.sql", "charts", "user_id"],
@@ -19,11 +21,13 @@ const SCHEMA = [
   ["0007_preview_usage.sql", "preview_usage", "day"],
   ["0008_credits.sql", "profiles", "credits, credits_bought"],
   ["0009_personal_years.sql", "personal_years", "user_id"],
+  ["0010_guest_years.sql", "guest_years", "key"],
 ];
 // A database error caused by a migration that hasn't been run.
 export const isMissingSchema = err => !!err && (["42P01", "42703", "PGRST205", "PGRST204"].includes(err.code) ||
   /does not exist|Could not find the (table|.*column)/i.test(err.message || ""));
 const PROFILE_FIELDS = "plan, plan_renews_at, stripe_customer_id, subscription_id, subscription_status, billing_interval, cancel_at_period_end, credits, credits_bought";
+const YEAR_FIELDS = "key, year, person, data, paid_at";
 const EMPTY_PROFILE = { plan: "free", plan_renews_at: null, stripe_customer_id: null, subscription_id: null, subscription_status: null,
   billing_interval: null, cancel_at_period_end: false, credits: 0, credits_bought: 0 };
 
@@ -173,23 +177,34 @@ function supabaseStore(url, serviceKey) {
     },
     // Personal years: ordered with the birth details, then marked paid, then written.
     async orderYear(userId, key, { year, person }) {
-      must(await sb.from("personal_years").delete().is("paid_at", null).lt("created_at", new Date(Date.now() - 30 * 864e5).toISOString()));
+      const old = new Date(Date.now() - 30 * 864e5).toISOString();
+      if (userId === GUEST) {
+        must(await sb.from("guest_years").delete().is("paid_at", null).lt("created_at", old));
+        must(await sb.from("guest_years").insert({ key, year, person }));
+        return;
+      }
+      must(await sb.from("personal_years").delete().is("paid_at", null).lt("created_at", old));
       must(await sb.from("personal_years").upsert({ user_id: userId, key, year, person }, { onConflict: "user_id,key", ignoreDuplicates: true }));
     },
     async getYear(userId, key) {
-      return must(await sb.from("personal_years").select("key, year, person, data, paid_at").eq("user_id", userId).eq("key", key).limit(1))[0] || null;
+      const q = userId === GUEST ? sb.from("guest_years").select(YEAR_FIELDS) : sb.from("personal_years").select(YEAR_FIELDS).eq("user_id", userId);
+      return must(await q.eq("key", key).limit(1))[0] || null;
     },
     async listYears(userId) {
-      return must(await sb.from("personal_years").select("key, year, person, data, paid_at").eq("user_id", userId).not("paid_at", "is", null).order("paid_at", { ascending: false }).limit(100));
+      return must(await sb.from("personal_years").select(YEAR_FIELDS).eq("user_id", userId).not("paid_at", "is", null).order("paid_at", { ascending: false }).limit(100));
     },
     // Returns whether the order is there. The first payment date stands.
     async payYear(userId, key) {
-      must(await sb.from("personal_years").update({ paid_at: new Date().toISOString() }).eq("user_id", userId).eq("key", key).is("paid_at", null));
-      return must(await sb.from("personal_years").select("key").eq("user_id", userId).eq("key", key).limit(1)).length > 0;
+      const now = { paid_at: new Date().toISOString() };
+      const q = userId === GUEST ? sb.from("guest_years").update(now) : sb.from("personal_years").update(now).eq("user_id", userId);
+      must(await q.eq("key", key).is("paid_at", null));
+      return !!(await this.getYear(userId, key));
     },
     async saveYear(userId, key, data) {
-      must(await sb.from("personal_years").update({ data }).eq("user_id", userId).eq("key", key).not("paid_at", "is", null));
+      const q = userId === GUEST ? sb.from("guest_years").update({ data }) : sb.from("personal_years").update({ data }).eq("user_id", userId);
+      must(await q.eq("key", key).not("paid_at", "is", null));
     },
+    async deleteGuestYear(key) { must(await sb.from("guest_years").delete().eq("key", key)); },
     // Removes the account and everything kept with it. The profile, charts and
     // linked questions also cascade from auth.users; deleting them first means
     // nothing is left behind if the last step fails and is retried.
@@ -334,6 +349,7 @@ function memoryStore({ testTokens }) {
     async listYears(userId) { return [...years].filter(([k, r]) => k.startsWith(userId + "|") && r.paid_at).map(([, r]) => ({ ...r })); },
     async payYear(userId, key) { const r = years.get(userId + "|" + key); if (r) r.paid_at ||= new Date().toISOString(); return !!r; },
     async saveYear(userId, key, data) { const r = years.get(userId + "|" + key); if (r && r.paid_at) r.data = data; },
+    async deleteGuestYear(key) { years.delete(GUEST + "|" + key); },
     async listLinked(userId) {
       const out = [];
       for (const [k, seeds] of linked) if (k.startsWith(userId + "|")) for (const seed of seeds) out.push({ week_start: k.slice(userId.length + 1), seed });

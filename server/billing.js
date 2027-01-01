@@ -7,6 +7,7 @@
 // A personal year (/forecast/you) is a one-off US$3. Its price is set here, so it needs
 // nothing created in Stripe first.
 import Stripe from "stripe";
+import { GUEST } from "./store.js";
 
 export const PRICE_KEYS = { monthly: "divinatey_monthly", yearly: "divinatey_yearly", bundle: "divinaity_bundle" };
 // What one $5 bundle adds: a reading uses 4 credits, a question 1.
@@ -144,6 +145,17 @@ export function createBilling({ store, env = process.env, onYearPaid = () => {} 
     return result;
   }
 
+  // A checkout by its id, or null if Stripe doesn't have it (or won't say).
+  async function checkoutSession(id) {
+    if (!/^cs_\w+$/.test(String(id || ""))) return null;
+    try { return await stripe.checkout.sessions.retrieve(id); }
+    catch (e) {
+      if (e.code === "resource_missing") return null;
+      if (e.type === "StripePermissionError") { console.error("The Stripe key is missing a permission:", e.message); return null; }
+      throw e;
+    }
+  }
+
   const isYear = s => s.mode === "payment" && s.metadata.kind === "year" && !!s.metadata.year_key;
   async function settleYear(userId, key) {
     const found = await store.payYear(userId, key);
@@ -152,9 +164,13 @@ export function createBilling({ store, env = process.env, onYearPaid = () => {} 
     return found;
   }
 
+  // A year bought without an account: paid for by whoever holds its private link.
+  const isGuestYear = s => isYear(s) && s.metadata.guest === "1";
+
   // Applies one event about something this app sold. Returns what it did.
   async function apply(type, o) {
     if (type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded") {
+      if (isGuestYear(o)) return !SETTLED.has(o.payment_status) ? "ignored" : await settleYear(GUEST, o.metadata.year_key) ? "year" : "year_missing";
       const userId = o.client_reference_id || o.metadata.user_id, customer = idOf(o.customer);
       if (!userId) return "ignored";
       if (customer) await store.setCustomer(userId, customer);
@@ -249,18 +265,32 @@ export function createBilling({ store, env = process.env, onYearPaid = () => {} 
       return session.url;
     },
 
+    // The same, without an account. Stripe asks the buyer for an email itself.
+    async checkoutGuestYear({ key, year }, returnUrl) {
+      const meta = { kind: "year", guest: "1", year_key: key, app: APP };
+      const session = await stripe.checkout.sessions.create({
+        mode: "payment",
+        line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: YEAR_CENTS,
+          product_data: { name: `Your ${year}, written for you`, description: "Your personal year from Divinaity. Paid once. You get a private link to come back to it." } } }],
+        metadata: meta, payment_intent_data: { metadata: meta, description: `Divinaity: your ${year}` },
+        success_url: `${returnUrl}?checkout=year&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${returnUrl}?checkout=cancelled`,
+      });
+      return session.url;
+    },
+    // Back from Stripe: which guest order this checkout was for, and whether it's paid.
+    async confirmGuestYear(sessionId) {
+      const s = await checkoutSession(sessionId);
+      if (!s || !isOurs(s) || !isGuestYear(s)) return null;
+      const paid = SETTLED.has(s.payment_status);
+      return { key: s.metadata.year_key, paid: paid && await settleYear(GUEST, s.metadata.year_key) };
+    },
+
     // Back from Stripe: asks it directly whether this order was paid, in case its
     // message to us is late (the server may have been asleep). True once it's paid.
     async confirmYear(user, key, sessionId) {
-      if (!/^cs_\w+$/.test(String(sessionId || ""))) return false;
-      let s;
-      try { s = await stripe.checkout.sessions.retrieve(sessionId); }
-      catch (e) {
-        if (e.code === "resource_missing") return false;
-        if (e.type === "StripePermissionError") { console.error("The Stripe key is missing a permission:", e.message); return false; }
-        throw e;
-      }
-      if (!isOurs(s) || !isYear(s) || s.metadata.user_id !== user.id || s.metadata.year_key !== key || !SETTLED.has(s.payment_status)) return false;
+      const s = await checkoutSession(sessionId);
+      if (!s || !isOurs(s) || !isYear(s) || s.metadata.user_id !== user.id || s.metadata.year_key !== key || !SETTLED.has(s.payment_status)) return false;
       return settleYear(user.id, key);
     },
 

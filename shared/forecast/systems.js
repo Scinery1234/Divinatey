@@ -25,6 +25,20 @@ export const THEME_LABELS = {
   care: "Care and home",
 };
 
+// What each theme covers, in a line: shown under a person's main theme.
+export const THEME_LINES = {
+  beginnings: "New starts: a first step, a fresh project, a clean page.",
+  completion: "Finishing things, and letting go of what's run its course.",
+  relationships: "The people you're close to, and how you meet them.",
+  expression: "Saying, making and showing what you've kept to yourself.",
+  foundations: "Slow, steady work that holds everything else up.",
+  change: "Plans shifting, and making room for something new.",
+  reflection: "Slowing down, looking inward and getting some rest.",
+  growth: "Learning, stretching and seeing further.",
+  power: "Ambition, money, and what you do with both.",
+  care: "Home, looking after people, and being looked after.",
+};
+
 // Areas of life on the year page, each read from two or three themes.
 export const AREAS = [
   { id: "love", label: "Love and home", themes: ["relationships", "care"] },

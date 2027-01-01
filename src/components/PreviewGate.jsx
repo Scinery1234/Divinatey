@@ -67,11 +67,14 @@ function UsageScreen() {
     previewUsage().then(function(r){ setRows(r.rows); }, function(){ setError("Couldn't load the usage counts."); });
   }, []);
   const days = rows ? [...new Set(rows.map(function(r){ return r.day; }))] : [];
-  const kinds = rows ? [...new Set(rows.map(function(r){ return r.kind; }))].sort(function(a, b){
+  const kinds = rows ? [...new Set(rows.map(function(r){ return r.kind; }))].filter(function(k){ return !k.startsWith("year:"); }).sort(function(a, b){
     const order = Object.keys(LABELS); return (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99) || a.localeCompare(b);
   }) : [];
   const count = function(day, kind){ const r = rows.find(function(x){ return x.day === day && x.kind === kind; }); return r ? Number(r.count) : 0; };
   const total = function(kind){ return rows.filter(function(x){ return x.kind === kind; }).reduce(function(a, x){ return a + Number(x.count); }, 0); };
+  // The live site's personal year page: one row per ad, one column per step.
+  const yearRows = rows ? rows.filter(function(r){ return r.kind.startsWith("year:"); }).map(function(r){ const p = r.kind.split(":"); return { step: p[1], from: p[2], n: Number(r.count) }; }) : [];
+  const yearTotal = function(from, step){ return yearRows.filter(function(x){ return x.from === from && x.step === step; }).reduce(function(a, x){ return a + x.n; }, 0); };
   const cell = { padding: "6px 10px", borderBottom: "1px solid " + T.border, textAlign: "right", fontVariantNumeric: "tabular-nums" };
   return (
     <main style={{ minHeight: "100vh", background: T.bg, padding: "32px 16px" }}>
@@ -97,6 +100,18 @@ function UsageScreen() {
             })}</tbody>
           </table>
         </div>}
+        {yearRows.length > 0 && <>
+          <h2 style={{ fontFamily: SCRIPT, fontWeight: 400, fontSize: 26, color: T.text, margin: "32px 0 4px" }}>Personal year page, live site</h2>
+          <p style={{ fontSize: 13, color: T.muted, margin: "0 0 14px" }}>How far visits got over the last 60 days, by the ad they came from. Open the page once with ?me=on to leave yourself out.</p>
+          <div style={{ overflowX: "auto", background: T.surface, border: "1px solid " + T.border, borderRadius: 14 }}>
+            <table style={{ borderCollapse: "collapse", fontSize: 13, color: T.text, width: "100%" }}>
+              <thead><tr><th style={{ ...cell, textAlign: "left" }}>Came from</th>{[["view", "Opened"], ["free", "Saw free year"], ["buy", "Pressed buy"], ["paid", "Paid"]].map(function(s){ return <th key={s[0]} style={cell}>{s[1]}</th>; })}</tr></thead>
+              <tbody>{[...new Set(yearRows.map(function(r){ return r.from; }))].sort().map(function(f){
+                return <tr key={f}><td style={{ ...cell, textAlign: "left" }}>{f === "direct" ? "No ad" : f === "other" ? "Other link" : "Ad " + f}</td>{["view", "free", "buy", "paid"].map(function(s){ return <td key={s} style={cell}>{yearTotal(f, s) || ""}</td>; })}</tr>;
+              })}</tbody>
+            </table>
+          </div>
+        </>}
       </div>
     </main>
   );

@@ -74,8 +74,15 @@ export const writeYear = person => call("POST", "/api/personal-forecast/write", 
 // Bought years: order one (returns Stripe's page, or paid: true if it's already owned),
 // see one, try writing it again, and list them all.
 export const orderYear = person => call("POST", "/api/personal-years", person, true);
-export const boughtYear = (key, sessionId) => call("GET", "/api/personal-years/" + encodeURIComponent(key) + (sessionId ? "?session_id=" + encodeURIComponent(sessionId) : ""), undefined, true);
-export const rewriteYear = key => call("POST", "/api/personal-years/" + encodeURIComponent(key) + "/write", {}, true);
+// Bought without an account, a year is opened by its private link's code ("id.signature")
+// or, straight back from paying, by Stripe's checkout id.
+export const isGuestKey = k => /^cs_|\./.test(k || "");
+const yearPath = k => (isGuestKey(k) ? "/api/guest-years/" : "/api/personal-years/") + encodeURIComponent(k);
+export const orderGuestYear = person => post("/api/guest-years", person);
+export const deleteGuestYear = code => call("DELETE", yearPath(code), undefined, false);
+export const countYearStep = (step, from) => post("/api/year-step", { step, from });
+export const boughtYear = (key, sessionId) => call("GET", yearPath(key) + (sessionId ? "?session_id=" + encodeURIComponent(sessionId) : ""), undefined, true);
+export const rewriteYear = key => call("POST", yearPath(key) + "/write", {}, true);
 export const boughtYears = () => call("GET", "/api/personal-years", undefined, true);
 export const yearProgress = id => call("GET", "/api/personal-forecast/write/" + encodeURIComponent(id), undefined, true);
 // Both return a Stripe page to send the person to.

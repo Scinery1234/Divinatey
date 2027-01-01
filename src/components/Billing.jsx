@@ -61,6 +61,8 @@ function useConfigFlag(name) {
 }
 export const useBillingOn = () => useConfigFlag("billing");
 export const useYearsOn = () => useConfigFlag("years");
+// Whether a year can be bought without an account.
+export const useGuestYearsOn = () => useConfigFlag("guestYears");
 
 // Choosing a bundle or a plan: signed-in people go straight to Stripe; others
 // create an account first (paid things need somewhere to live).

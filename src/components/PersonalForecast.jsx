@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { T, GRAD } from "../theme.js";
-import { AREAS, THEME_LABELS, VOICES, MONTH_SYSTEMS } from "../../shared/forecast/systems.js";
+import { AREAS, THEME_LABELS, THEME_LINES, VOICES, MONTH_SYSTEMS } from "../../shared/forecast/systems.js";
 import { DateFields } from "./DateFields.jsx";
 import { PlacePicker } from "./ChartScreen.jsx";
 import { loadSession, saveSession } from "../session.js";
-import { personalYear, writeYear, yearProgress, orderYear, boughtYear, rewriteYear, boughtYears, billingErrorText, chartErrorText, oracleErrorText } from "../api.js";
+import { personalYear, writeYear, yearProgress, orderYear, orderGuestYear, deleteGuestYear, isGuestKey, boughtYear, rewriteYear, boughtYears, billingErrorText, chartErrorText, oracleErrorText } from "../api.js";
 import { PREVIEW } from "../preview.js";
-import { useYearsOn } from "./Billing.jsx";
+import { useYearsOn, useGuestYearsOn } from "./Billing.jsx";
+import { codeInAddress, countStep, deviceYears, dropDeviceYear, keepDeviceYear, yearLink } from "../year-link.js";
 import { Agreement, Areas, ChapterWords, Hero, Strip, Summary, SystemSection, TurningPoints, YEARS, body, card, h2, pad, small, system } from "./Forecast.jsx";
 
 // One person's year. The free part (main theme, twelve months, two turning
@@ -15,12 +16,13 @@ import { Agreement, Areas, ChapterWords, Hero, Strip, Summary, SystemSection, Tu
 // site it's bought once, through Stripe, and kept with the buyer's account.
 export const YEAR_PRICE = "US$3";
 
-// Back from Stripe: which order, and the checkout to confirm it with.
+// Back from Stripe: which order, and the checkout to confirm it with. Bought without an
+// account, the checkout itself stands for the order until the server gives its private link.
 function fromStripe() {
   const q = new URLSearchParams(window.location.search), state = q.get("checkout");
   if (!state) return {};
   window.history.replaceState(null, "", window.location.pathname);
-  return state === "year" ? { order: q.get("order"), session: q.get("session_id") } : { cancelled: true };
+  return state === "year" ? { order: q.get("order") || q.get("session_id"), session: q.get("session_id") } : { cancelled: true };
 }
 
 const button = { background: GRAD, border: "none", borderRadius: 999, color: "#fff", fontWeight: 700, cursor: "pointer", letterSpacing: 0.5, padding: "13px 28px", fontSize: 15, minHeight: 46 };
@@ -38,7 +40,7 @@ function startFrom(asked) {
 }
 const personOf = f => ({ year: +f.year, date: f.date, ...(f.unknown ? { timeUnknown: true } : { time: f.time }), tz: f.place.tz, lat: f.place.lat, lon: f.place.lon });
 
-function Form({ start, saved, busy, error, onSubmit, owned, onOpen }) {
+function Form({ start, asked, saved, busy, error, onSubmit, owned, onOpen }) {
   const [f, setF] = useState(start), [missing, setMissing] = useState(null);
   const set = patch => { setF(x => ({ ...x, ...patch })); setMissing(null); };
   const submit = e => {
@@ -56,17 +58,17 @@ function Form({ start, saved, busy, error, onSubmit, owned, onOpen }) {
           <p style={label}>Years you've bought</p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {owned.map(o => <button key={o.key} type="button" onClick={() => onOpen(o.key)}
-              style={{ fontSize: 14, minHeight: 42, padding: "0 16px", borderRadius: 999, cursor: "pointer", border: "1px solid " + T.purple + "66", background: T.surface, color: T.purple, fontWeight: 650 }}>{o.year} · born {new Date(o.person.date + "T12:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</button>)}
+              style={{ fontSize: 14, minHeight: 42, padding: "0 16px", borderRadius: 999, cursor: "pointer", border: "1px solid " + T.purple + "66", background: T.surface, color: T.purple, fontWeight: 650 }}>{o.year} {o.person ? " · born " + new Date(o.person.date + "T12:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : ""}</button>)}
           </div>
         </div>
       )}
-      <fieldset style={{ border: "none", margin: "0 0 18px", padding: 0 }}>
+      {!asked && <fieldset style={{ border: "none", margin: "0 0 18px", padding: 0 }}>
         <legend style={label}>Year</legend>
         <div style={{ display: "flex", gap: 8 }}>
           {YEARS.map(y => <button key={y} type="button" aria-pressed={y === f.year} onClick={() => set({ year: y })}
             style={{ fontSize: 14.5, fontWeight: 700, minHeight: 42, padding: "0 20px", borderRadius: 999, cursor: "pointer", border: "1px solid " + (y === f.year ? T.purple : T.border), background: y === f.year ? T.purple : T.surface, color: y === f.year ? "#fff" : T.purple }}>{y}</button>)}
         </div>
-      </fieldset>
+      </fieldset>}
       {usable.length > 0 && (
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", margin: "0 0 16px" }}>
           <span style={small}>Your saved charts:</span>
@@ -87,27 +89,29 @@ function Form({ start, saved, busy, error, onSubmit, owned, onOpen }) {
         <div><label style={label} htmlFor="place">Birth place</label><PlacePicker value={f.place} onPick={place => set({ place })}/></div>
         {(missing || error) && <p role="alert" style={{ margin: 0, fontSize: 14, color: "#b91c1c" }}>{missing || error}</p>}
         <div><button type="submit" disabled={busy} style={{ ...button, opacity: busy ? 0.6 : 1 }}>{busy ? "Calculating…" : "See my " + f.year}</button></div>
-        <p style={small}>No name needed. Your birth details are used only to calculate your year. {PREVIEW ? "They stay in this browser tab and aren't saved to an account." : "They stay in this browser tab, unless you buy your full year: then they're kept, encrypted, with your account so you can come back to it. For people 18 and over."}</p>
+        <p style={small}>No name needed. Your birth details are used only to calculate your year. {PREVIEW ? "They stay in this browser tab and aren't saved to an account." : "They stay in this browser tab, unless you buy your full year: then they're kept, encrypted, so you can come back to it. For people 18 and over."}</p>
       </div>
     </form>
   );
 }
 
 const PACES = { quiet: ["A quieter year than most", "Fewer big contacts and changes than about three in four people have."], steady: ["A steady year", "About as eventful as most people's."], full: ["A fuller year than most", "More big contacts and changes than about three in four people have."] };
-function MainTheme({ free }) {
+function MainTheme({ free, onMore }) {
   const pace = PACES[free.pace];
   return (
     <section aria-labelledby="p-theme" style={{ ...card, padding: 20, textAlign: "center" }}>
       <h2 id="p-theme" style={{ ...h2, marginBottom: 6 }}>Your main theme</h2>
       <p style={{ fontSize: 25, lineHeight: 1.3, fontWeight: 700, color: T.text, margin: 0 }}>{THEME_LABELS[free.lead]}</p>
+      <p style={{ ...body, fontSize: 15.5, margin: "6px 0 0" }}>{THEME_LINES[free.lead]}</p>
       <p style={{ ...small, marginTop: 6 }}>{free.leadVoices > 1 ? free.leadVoices + " of " + VOICES.length + " voices point to it" : "A mixed year: this is its strongest single thread"}</p>
       {pace ? <p style={{ ...body, fontSize: 15, marginTop: 14, padding: "12px 14px", borderRadius: 12, background: T.bg }}><b style={{ color: T.purple }}>{pace[0]}.</b> {pace[1]}</p>
         : <p style={{ ...small, marginTop: 14, padding: "12px 14px", borderRadius: 12, background: T.bg }}>Read without a birth time: only what holds true for the whole day is counted.</p>}
+      {onMore && <p style={{ margin: "14px 0 0" }}><button className="link-btn" onClick={onMore} style={{ color: T.purple, fontWeight: 650, fontSize: 14.5 }}>See what’s in your full {free.year} ↓</button></p>}
     </section>
   );
 }
 
-function Offer({ free, job, error, notice, busy, confirming, signedIn, owned, onWrite }) {
+function Offer({ free, job, error, notice, busy, confirming, signedIn, noAccount, owned, onWrite, onSample }) {
   const writing = job && job.status === "writing";
   return (
     <section aria-labelledby="p-full" style={{ ...card, padding: 20, border: "1px solid " + T.purple + "55" }}>
@@ -136,8 +140,39 @@ function Offer({ free, job, error, notice, busy, confirming, signedIn, owned, on
         <button onClick={onWrite} disabled={busy} style={{ ...button, opacity: busy ? 0.6 : 1 }}>{busy ? "One moment…" : PREVIEW || owned ? (error ? "Try again" : "Write my full year") : "Get my full " + free.year + " · " + YEAR_PRICE}</button>
         <p style={{ ...small, marginTop: 10 }}>{PREVIEW ? `Free while you're in the preview. On the site it's ${YEAR_PRICE}, paid once, with no credits or subscription.`
           : owned ? "You've paid for this year, so trying again costs nothing."
-          : (signedIn ? "" : "You'll create an account first, so your year has a home. ") + "Paid once, in US dollars, with no subscription. Secure checkout with Stripe."}</p>
+          : (signedIn ? "" : noAccount ? "No account needed. " : "You'll create an account first, so your year has a home. ") + "Paid once, in US dollars, with no subscription. Secure checkout with Stripe."}</p>
+        {!PREVIEW && !owned && <p style={{ ...small, marginTop: 6 }}>Want to see the style first? <button className="link-btn" onClick={onSample} style={{ color: T.purple, fontWeight: 650, fontSize: 12.5 }}>Read the year for everyone, free</button></p>}
       </>}
+    </section>
+  );
+}
+
+// Bought without an account: the way back is a private link.
+function PrivateLink({ year, code, onDeleted }) {
+  const [said, setSaid] = useState(null), [asking, setAsking] = useState(false);
+  const link = yearLink(year, code);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link); setSaid("Link copied."); }
+    catch (e) { setSaid("Couldn't copy it. Press and hold the link below to copy it yourself."); }
+  };
+  const remove = async () => {
+    try { await deleteGuestYear(code); onDeleted(); }
+    catch (e) { setAsking(false); setSaid("That couldn't be deleted. Try again."); }
+  };
+  const quiet = { background: "none", border: "1px solid " + T.border, borderRadius: 999, color: T.purple, fontWeight: 650, cursor: "pointer", padding: "0 18px", fontSize: 14, minHeight: 42, display: "inline-flex", alignItems: "center", textDecoration: "none" };
+  return (
+    <section aria-labelledby="p-link" style={{ ...card, padding: 20, border: "1px solid " + T.purple + "55" }}>
+      <h2 id="p-link" style={{ fontSize: 18, fontWeight: 700, color: T.text, margin: 0 }}>Keep your link</h2>
+      <p style={{ ...body, fontSize: 14.5, margin: "6px 0 12px" }}>This private link is how you come back to your year, on any device. Anyone who has it can read your year, so share it only with people you trust.</p>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button onClick={copy} style={{ ...button, padding: "0 20px", fontSize: 14, minHeight: 42 }}>Copy my link</button>
+        <a href={"mailto:?subject=" + encodeURIComponent("My " + year + " from Divinaity") + "&body=" + encodeURIComponent(link)} style={quiet}>Email it to myself</a>
+      </div>
+      {said && <p role="status" style={{ ...small, marginTop: 10 }}>{said}</p>}
+      <p style={{ ...small, marginTop: 10, overflowWrap: "anywhere" }}>{link}</p>
+      <p style={{ ...small, marginTop: 8 }}>{asking
+        ? <>Delete this year for good? It can't be opened again. <button className="link-btn" onClick={remove} style={{ color: T.pink, fontWeight: 650, fontSize: 12.5 }}>Yes, delete it</button> · <button className="link-btn" onClick={() => setAsking(false)} style={{ color: T.purple, fontWeight: 650, fontSize: 12.5 }}>Keep it</button></>
+        : <button className="link-btn" onClick={() => setAsking(true)} style={{ color: T.muted, fontSize: 12.5 }}>Delete this year</button>}</p>
     </section>
   );
 }
@@ -177,16 +212,26 @@ const Source = ({ e }) => !e.theme ? null : <span style={{ display: "block" }}><
 export default function PersonalForecast({ path, auth, onNav, onSignUp }) {
   const back = useRef(null);
   if (!back.current) back.current = PREVIEW ? {} : fromStripe();
-  const yearsOn = useYearsOn(), signedIn = !!(auth && auth.session);
+  const yearsOn = useYearsOn(), noAccount = useGuestYearsOn() === true, signedIn = !!(auth && auth.session);
   const asked = YEARS.find(y => path === "forecast/you/" + y) || null;
-  const kept = useRef(loadSession().ownYear || null);
+  // A private link (#year=…) opens that year, whatever this tab was showing.
+  const linked = useRef(undefined);
+  if (linked.current === undefined) linked.current = PREVIEW ? null : codeInAddress();
+  const kept = useRef(linked.current && linked.current !== loadSession().yearOrder ? null : loadSession().ownYear || null);
   const [form, setForm] = useState(() => startFrom(asked));
   const [free, setFree] = useState(kept.current ? kept.current.free : null);
   const [job, setJob] = useState(kept.current ? kept.current.job : null);          // {id, status, done, of, facts, text}
   const [busy, setBusy] = useState(false), [error, setError] = useState(null), [writeError, setWriteError] = useState(null);
-  const [order, setOrder] = useState(back.current.order || (!PREVIEW && loadSession().yearOrder) || null);      // a bought (or just paid for) year
+  const [order, setOrder] = useState(back.current.order || linked.current || (!PREVIEW && loadSession().yearOrder) || null);      // a bought (or just paid for) year
   const [buying, setBuying] = useState(false), [owned, setOwned] = useState([]);
-  const top = useRef(null);
+  const top = useRef(null), guest = isGuestKey(order), code = guest && !order.startsWith("cs_") ? order : null;
+  useEffect(() => { countStep("view"); }, []);
+  // The address is the private link while a year bought without an account is open.
+  useEffect(() => {
+    if (PREVIEW) return;
+    if (code && codeInAddress() !== code) window.history.replaceState(null, "", window.location.pathname + "#year=" + code);
+    else if (!order && codeInAddress()) window.history.replaceState(null, "", window.location.pathname);
+  }, [code, order, path]);
   // Kept in this tab, so a refresh doesn't lose the year or the writing in progress.
   useEffect(() => { saveSession({ ownYear: free ? { form, free, job } : null, yearOrder: order }); }, [form, free, job, order]);
   useEffect(() => {
@@ -196,7 +241,7 @@ export default function PersonalForecast({ path, auth, onNav, onSignUp }) {
 
   const calculate = async f => {
     setBusy(true); setError(null); setWriteError(null);
-    try { const r = await personalYear(personOf(f)); setForm(f); setJob(null); setOrder(null); setFree(r); if (path !== "forecast/you/" + f.year) onNav("forecast/you/" + f.year); if (top.current) top.current.scrollIntoView({ block: "start" }); }
+    try { const r = await personalYear(personOf(f)); setForm(f); setJob(null); setOrder(null); setFree(r); countStep("free"); if (path !== "forecast/you/" + f.year) onNav("forecast/you/" + f.year); if (top.current) top.current.scrollIntoView({ block: "start" }); }
     catch (e) { setError(e && e.code === "invalid birth year" ? "Check the birth year." : e && e.code === "under 18" ? "Divinaity is for people 18 and over." : chartErrorText(e)); }
     setBusy(false);
   };
@@ -206,7 +251,14 @@ export default function PersonalForecast({ path, auth, onNav, onSignUp }) {
   useEffect(() => { if (asked && showing && asked !== showing) goYear(asked); }, [asked]);   // eslint-disable-line react-hooks/exhaustive-deps
   const buy = async () => {
     setWriteError(null); back.current = {};
-    if (!signedIn) { saveSession({ afterSignIn: "forecast/you/" + free.year }); return onSignUp(); }
+    if (!order) countStep("buy");
+    if (!signedIn && noAccount && !order) {
+      setBuying(true);
+      try { return window.location.assign((await orderGuestYear(personOf(form))).url); }
+      catch (e) { setWriteError(e && e.code === "under 18" ? "Divinaity is for people 18 and over." : billingErrorText(e)); }
+      return setBuying(false);
+    }
+    if (!signedIn && !guest) { saveSession({ afterSignIn: "forecast/you/" + free.year }); return onSignUp(); }
     setBuying(true);
     try {
       if (order) { setJob(await rewriteYear(order)); setBuying(false); return; }
@@ -218,7 +270,7 @@ export default function PersonalForecast({ path, auth, onNav, onSignUp }) {
   };
   // A bought year: confirmed, then followed until it's written. It's kept with the
   // account, so this also opens it on another day or device.
-  const waiting = !PREVIEW && order && signedIn && !(job && job.status === "ready") && !writeError;
+  const waiting = !PREVIEW && order && (signedIn || guest) && !(job && job.status === "ready") && !writeError;
   useEffect(() => {
     if (!waiting) return;
     let live = true, timer, misses = 0, unpaid = 0;
@@ -226,25 +278,32 @@ export default function PersonalForecast({ path, auth, onNav, onSignUp }) {
       try {
         const r = await boughtYear(order, back.current.session);
         if (!live) return;
-        misses = 0; setFree(r.free);
-        setForm(f => ({ ...f, year: String(r.year), date: r.person.date, time: r.person.time || "", unknown: !r.person.time }));
+        misses = 0;
+        if (r.free) { setFree(r.free); setForm(f => ({ ...f, year: String(r.year), date: r.person.date, time: r.person.time || "", unknown: !r.person.time })); }
+        if (back.current.session && r.status !== "unpaid") { countStep("paid"); back.current = {}; }
         if (r.status === "unpaid") {
           if (++unpaid < 16) { timer = setTimeout(ask, 2500); return; }
           setOrder(null); return setWriteError("We haven't heard from Stripe about your payment yet. If you paid, refresh this page in a few minutes: you won't be charged twice. Still stuck? Email hello@madehappen.com.");
         }
         setJob(r);
+        // Paid for: from here on it's followed by its private link, not Stripe's checkout.
+        if (r.guest) { keepDeviceYear(r.key, r.year); if (r.key !== order) return setOrder(r.key); }
         if (r.status === "writing") timer = setTimeout(ask, 2500);
       } catch (e) {
         if (!live) return;
         if (e && ["network", "timeout"].includes(e.code) && ++misses < 20) { timer = setTimeout(ask, 4000); return; }
-        if (e && e.status === 404) return setOrder(null);
+        if (e && e.status === 404) { dropDeviceYear(order); if (guest && !free) setError("That link doesn't open a year any more. It may have been deleted."); return setOrder(null); }
         setWriteError(oracleErrorText(e));
       }
     };
     ask();
     return () => { live = false; clearTimeout(timer); };
   }, [waiting, order]);   // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!PREVIEW && signedIn && !free) boughtYears().then(r => setOwned(r.years), () => {}); }, [signedIn, free]);
+  useEffect(() => {
+    if (PREVIEW || free) return;
+    setOwned(deviceYears());
+    if (signedIn) boughtYears().then(r => setOwned([...r.years, ...deviceYears()]), () => {});
+  }, [signedIn, free]);
   const write = async () => {
     setWriteError(null);
     try { setJob(await writeYear(personOf(form))); }
@@ -276,14 +335,17 @@ export default function PersonalForecast({ path, auth, onNav, onSignUp }) {
 
   const done = job && job.status === "ready" && job.text;
   const birth = free && (new Date(form.date + "T12:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" }) + (form.unknown ? ", time unknown" : ", " + form.time) + (form.place ? ", " + form.place.label : ""));
+  const forEveryone = <p style={{ textAlign: "center", margin: "0 0 4px" }}><button className="link-btn" onClick={() => onNav("forecast/" + (free ? free.year : form.year))} style={{ color: T.purple, fontWeight: 650, fontSize: 14 }}>← The year for everyone</button></p>;
   return (
     <div ref={top} style={{ paddingTop: 6 }}>
-      <p style={{ textAlign: "center", margin: "0 0 4px" }}><button className="link-btn" onClick={() => onNav("forecast/" + (free ? free.year : form.year))} style={{ color: T.purple, fontWeight: 650, fontSize: 14 }}>← The year for everyone</button></p>
+      {(PREVIEW || free) && forEveryone}
       {!PREVIEW && yearsOn === false && !order ? <section style={{ ...card, padding: 20, textAlign: "center" }}><p style={body}>Personal years aren't open yet. The year for everyone is free to read.</p></section>
-      : !free && order ? <p role="status" style={{ textAlign: "center", color: T.muted, padding: 40 }}>{signedIn ? "Opening your year…" : <>Sign in to open your year. <button className="link-btn" onClick={() => { saveSession({ afterSignIn: "forecast/you" }); onSignUp(); }} style={{ color: T.purple, fontWeight: 650 }}>Sign in</button></>}</p>
+      : !free && order ? <p role="status" style={{ textAlign: "center", color: T.muted, padding: 40 }}>{writeError ? <span role="alert" style={{ color: "#b91c1c" }}>{writeError}</span> : signedIn || guest ? "Opening your year…" : <>Sign in to open your year. <button className="link-btn" onClick={() => { saveSession({ afterSignIn: "forecast/you" }); onSignUp(); }} style={{ color: T.purple, fontWeight: 650 }}>Sign in</button></>}</p>
       : !free ? <>
-        <Hero title="Your year" line="Six systems, read against your own birth details" big/>
-        <Form start={form} saved={auth && auth.me ? auth.me.charts || [] : []} busy={busy} error={error} onSubmit={calculate} owned={owned} onOpen={key => { setJob(null); setWriteError(null); setOrder(key); }}/>
+        {PREVIEW ? <Hero title="Your year" line="Six systems, read against your own birth details" big/>
+          : <Hero title={asked ? `What’s your ${asked} about?` : "What’s your year about?"} line="Read from your own birth details, by six systems. Your main theme, twelve-month chart and two turning points are free." big/>}
+        <Form start={form} asked={asked} saved={auth && auth.me ? auth.me.charts || [] : []} busy={busy} error={error} onSubmit={calculate} owned={owned} onOpen={key => { setJob(null); setWriteError(null); setOrder(key); }}/>
+        {!PREVIEW && forEveryone}
       </> : <>
         <Hero title={"Your " + free.year} line={done ? done.title : waiting && job ? `Thanks. Writing your year now: ${job.done} of ${job.of} parts done` : "Read from your own birth details"} big/>
         <nav aria-label="Your other years" style={{ display: "flex", gap: 8, justifyContent: "center", margin: "12px 0" }}>
@@ -292,13 +354,16 @@ export default function PersonalForecast({ path, auth, onNav, onSignUp }) {
         </nav>
         {error && <p role="alert" style={{ ...small, textAlign: "center", color: "#b91c1c" }}>{error}</p>}
         <p style={{ ...small, textAlign: "center", marginTop: 4 }}>{birth} · <button className="link-btn" onClick={() => { setFree(null); setJob(null); setOrder(null); setWriteError(null); }} style={{ color: T.purple, fontWeight: 650, fontSize: 12.5 }}>change</button></p>
-        <MainTheme free={free}/>
+        <MainTheme free={free} onMore={done || job || order ? null : () => { const el = document.getElementById("p-full"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }}/>
         <Strip strip={free.strip} year={String(free.year)}/>
-        {done ? <FullYear facts={job.facts} text={done}/> : <>
+        {done ? <>
+          {code && <PrivateLink year={String(free.year)} code={code} onDeleted={() => { dropDeviceYear(code); setFree(null); setJob(null); setOrder(null); }}/>}
+          <FullYear facts={job.facts} text={done}/>
+        </> : <>
           <TurningPoints festivals={false} turning={free.turning} lines={free.turning.map(e => <Source key={e.title} e={e}/>)}>
             {free.more > 0 && <p style={{ ...small, borderTop: "1px solid " + T.border, paddingTop: 10 }}>And {free.more} more in your full year.</p>}
           </TurningPoints>
-          <Offer free={free} job={job} error={writeError} notice={back.current.cancelled ? "Nothing was charged." : null} busy={buying} signedIn={signedIn}
+          <Offer free={free} job={job} error={writeError} notice={back.current.cancelled ? "Nothing was charged." : null} busy={buying} signedIn={signedIn} noAccount={noAccount} onSample={() => onNav("forecast/" + free.year)}
             confirming={waiting && !job} owned={!!order} onWrite={PREVIEW ? write : buy}/>
         </>}
         <section aria-label="About this page" style={{ ...small, padding: "18px 6px 0", display: "grid", gap: 8 }}>

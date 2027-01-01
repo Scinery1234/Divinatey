@@ -149,3 +149,67 @@ test("deleting the account removes its years", async () => {
   assert.equal((await call("DELETE", "/api/me", BUYER, { confirm: "DELETE" })).body.deleted, true);
   assert.deepEqual((await call("GET", "/api/personal-years", BUYER)).body.years || [], []);
 });
+
+// ── Without an account ───────────────────────────────────────────────────────
+const guestOrder = p => call("POST", "/api/guest-years", null, p);
+const guestReady = async code => { for (let i = 0; i < 100; i++) { const r = await call("GET", "/api/guest-years/" + code); if (r.body.status !== "writing") return r; await new Promise(s => setTimeout(s, 40)); } throw new Error("never finished"); };
+
+test("a year can be bought without an account, and opened by its private link", async () => {
+  assert.equal((await call("GET", "/api/config")).body.guestYears, true);
+  assert.equal((await call("POST", "/api/guest-years", null, ADA, offBase)).status, 404);
+  const r = await guestOrder(ADA);
+  assert.equal(r.status, 200); assert.match(r.body.url, /^https:\/\/checkout\.stripe\.test\//);
+  assert.deepEqual(Object.keys(r.body).sort(), ["paid", "url"]);                      // no way in before it's paid for
+  const s = lastSession(), sent = Object.fromEntries(s.form);
+  assert.equal(s.metadata.guest, "1"); assert.equal(s.metadata.user_id, undefined); assert.equal(s.customer, null);
+  assert.equal(sent["line_items[0][price_data][unit_amount]"], "300");
+  assert.equal(JSON.stringify(sent).includes("1985"), false);                         // Stripe isn't told the birth date
+  assert.equal(JSON.stringify(sent).includes("151.2"), false);
+
+  // Not paid yet: Stripe's id opens nothing, and neither does the order's id alone.
+  assert.deepEqual((await call("GET", "/api/guest-years/" + s.id)).body, { status: "unpaid" });
+  assert.equal((await call("GET", "/api/guest-years/" + s.metadata.year_key)).status, 404);
+
+  pay(s.id);
+  const first = await call("GET", "/api/guest-years/" + s.id);
+  assert.equal(first.body.paid, true); assert.equal(first.body.guest, true); assert.match(first.body.key, /^[0-9a-f]{40}\.[0-9a-f]{40}$/);
+  const done = await guestReady(first.body.key);
+  assert.equal(done.body.status, "ready"); assert.equal(done.body.person.date, ADA.date); assert.ok(done.body.text.summary);
+  // Written once, however often it's opened, and the webhook arriving late changes nothing.
+  const calls = aiCalls.length;
+  assert.equal((await webhook(s)).result, "year");
+  assert.equal((await guestReady(first.body.key)).body.status, "ready"); assert.equal(aiCalls.length, calls);
+
+  // A changed code, or an account's route, doesn't open it.
+  const bad = first.body.key.slice(0, -1) + (first.body.key.endsWith("0") ? "1" : "0");
+  assert.equal((await call("GET", "/api/guest-years/" + bad)).status, 404);
+  assert.equal((await call("DELETE", "/api/guest-years/" + bad)).status, 404);
+  assert.equal((await call("GET", "/api/personal-years/" + s.metadata.year_key, OTHER)).status, 404);
+
+  assert.equal((await call("DELETE", "/api/guest-years/" + first.body.key)).status, 200);
+  assert.equal((await call("GET", "/api/guest-years/" + first.body.key)).status, 404);
+});
+
+test("the webhook alone is enough for a guest order, and guests must be 18", async () => {
+  await guestOrder({ ...ADA, date: "1990-02-03" });
+  const s = lastSession(); pay(s.id);
+  assert.equal((await webhook(s)).result, "year");
+  assert.equal((await webhook({ ...s, payment_status: "unpaid" })).result, "ignored");
+  const young = new Date(); young.setUTCFullYear(young.getUTCFullYear() - 17);
+  const r = await guestOrder({ ...ADA, date: young.toISOString().slice(0, 10) });
+  assert.equal(r.status, 400); assert.equal(r.body.error, "under 18");
+});
+
+test("an account's checkout can't be used to open a guest year", async () => {
+  assert.equal((await order({ ...ADA, date: "1979-09-09" }, OTHER)).status, 200);
+  const s = lastSession(); pay(s.id);
+  assert.equal((await call("GET", "/api/guest-years/" + s.id)).status, 404);
+});
+
+test("steps are counted as totals, for known steps and ads only", async () => {
+  const step = b => call("POST", "/api/year-step", null, b);
+  assert.equal((await step({ step: "view", from: "div-1" })).status, 200);
+  assert.equal((await step({ step: "view", from: "someone@example.com" })).status, 200);   // kept as "other"
+  assert.equal((await step({ step: "nope" })).status, 400);
+  assert.equal((await call("POST", "/api/year-step", null, { step: "view" }, offBase)).status, 404);
+});
