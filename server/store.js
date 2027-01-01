@@ -198,7 +198,8 @@ function supabaseStore(url, serviceKey) {
       const now = { paid_at: new Date().toISOString() };
       const q = userId === GUEST ? sb.from("guest_years").update(now) : sb.from("personal_years").update(now).eq("user_id", userId);
       must(await q.eq("key", key).is("paid_at", null));
-      return !!(await this.getYear(userId, key));
+      const there = userId === GUEST ? sb.from("guest_years").select("key") : sb.from("personal_years").select("key").eq("user_id", userId);
+      return must(await there.eq("key", key).limit(1)).length > 0;
     },
     async saveYear(userId, key, data) {
       const q = userId === GUEST ? sb.from("guest_years").update({ data }) : sb.from("personal_years").update({ data }).eq("user_id", userId);
