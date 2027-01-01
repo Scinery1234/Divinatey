@@ -40,7 +40,7 @@ function startFrom(asked) {
 const personOf = f => ({ year: +f.year, date: f.date, ...(f.unknown ? { timeUnknown: true } : { time: f.time }), tz: f.place.tz, lat: f.place.lat, lon: f.place.lon });
 
 function Form({ start, asked, saved, busy, error, onSubmit, owned, onOpen }) {
-  const [f, setF] = useState(start), [missing, setMissing] = useState(null);
+  const [f, setF] = useState(() => YEARS.includes(start.year) ? start : { ...start, year: defaultYear() }), [missing, setMissing] = useState(null);
   const set = patch => { setF(x => ({ ...x, ...patch })); setMissing(null); };
   const submit = e => {
     e.preventDefault();
@@ -61,7 +61,7 @@ function Form({ start, asked, saved, busy, error, onSubmit, owned, onOpen }) {
           </div>
         </div>
       )}
-      {!asked && <fieldset style={{ border: "none", margin: "0 0 18px", padding: 0 }}>
+      {!asked && YEARS.length > 1 && <fieldset style={{ border: "none", margin: "0 0 18px", padding: 0 }}>
         <legend style={label}>Year</legend>
         <div style={{ display: "flex", gap: 8 }}>
           {YEARS.map(y => <button key={y} type="button" aria-pressed={y === f.year} onClick={() => set({ year: y })}
@@ -94,6 +94,31 @@ function Form({ start, asked, saved, busy, error, onSubmit, owned, onOpen }) {
   );
 }
 
+// What each chart brings to the year, in the order they're read.
+const BRINGS = {
+  "western": ["☉", "Planets and eclipses on your birth chart"],
+  "vedic": ["☽", "Your Moon and your planetary period"],
+  "chinese": ["年", "Your animal and element meet the year's"],
+  "human-design": ["△", "The channels this year switches on"],
+  "gene-keys": ["䷀", "Your Keys, lit by planets and Moons"],
+  "numerology": ["9", "Your place in a nine-year cycle"],
+};
+function SixCharts() {
+  return (
+    <section aria-label="The six charts your year is read from" style={{ padding: "12px 0 0" }}>
+      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(max(150px,30%),1fr))", gap: 8 }}>
+        {MONTH_SYSTEMS.map(s => (
+          <li key={s.id} style={{ background: T.surface, border: "1px solid " + T.border, borderRadius: 14, padding: "9px 12px" }}>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.3, fontWeight: 700, color: T.text }}><span aria-hidden="true" style={{ color: T.gold, fontSize: 17, fontWeight: 400, marginRight: 7 }}>{BRINGS[s.id][0]}</span>{s.label}</p>
+            <p style={{ ...small, lineHeight: 1.45, marginTop: 2 }}>{BRINGS[s.id][1]}</p>
+          </li>
+        ))}
+      </ul>
+      <p style={{ ...body, fontSize: 14, lineHeight: 1.5, textAlign: "center", color: T.muted, margin: "10px 4px 0" }}>We read all six and look for where they agree.{!PREVIEW && " Your main theme, twelve-month chart and two turning points are free."}</p>
+    </section>
+  );
+}
+
 const PACES = { quiet: ["A quieter year than most", "Fewer big contacts and changes than about three in four people have."], steady: ["A steady year", "About as eventful as most people's."], full: ["A fuller year than most", "More big contacts and changes than about three in four people have."] };
 function MainTheme({ free, onMore }) {
   const pace = PACES[free.pace];
@@ -122,7 +147,7 @@ function Offer({ free, job, error, notice, busy, confirming, signedIn, noAccount
         <li>Your year in four chapters, written for you</li>
         <li>All {free.turning.length + free.more} turning points, and what each could bring</li>
         <li>{AREAS.map(a => a.label.toLowerCase()).join("; ").replace(/^./, c => c.toUpperCase())}</li>
-        <li>What each of the six systems says about you this year</li>
+        <li>What each of your six charts says about this year: Western, Vedic and Chinese astrology, Human Design, Gene Keys and numerology</li>
         <li>Where your year differs from everyone else's</li>
       </ul>
       {confirming ? <p role="status" style={{ ...body, fontWeight: 650 }}>Thanks. Confirming your payment…</p> : writing ? (
@@ -217,6 +242,8 @@ export default function PersonalForecast({ path, auth, onNav, onSignUp }) {
   const linked = useRef(undefined);
   if (linked.current === undefined) linked.current = PREVIEW ? null : codeInAddress();
   const kept = useRef(linked.current && linked.current !== loadSession().yearOrder ? null : loadSession().ownYear || null);
+  // A free result for a year that's over isn't brought back (a bought one is).
+  if (kept.current && !loadSession().yearOrder && !YEARS.includes(String(kept.current.free.year))) kept.current = null;
   const [form, setForm] = useState(() => startFrom(asked));
   const [free, setFree] = useState(kept.current ? kept.current.free : null);
   const [job, setJob] = useState(kept.current ? kept.current.job : null);          // {id, status, done, of, facts, text}
@@ -341,16 +368,16 @@ export default function PersonalForecast({ path, auth, onNav, onSignUp }) {
       {!PREVIEW && yearsOn === false && !order ? <section style={{ ...card, padding: 20, textAlign: "center" }}><p style={body}>Personal years aren't open yet. The year for everyone is free to read.</p></section>
       : !free && order ? <p role="status" style={{ textAlign: "center", color: T.muted, padding: 40 }}>{writeError ? <span role="alert" style={{ color: "#b91c1c" }}>{writeError}</span> : signedIn || guest ? "Opening your year…" : <>Sign in to open your year. <button className="link-btn" onClick={() => { saveSession({ afterSignIn: "forecast/you" }); onSignUp(); }} style={{ color: T.purple, fontWeight: 650 }}>Sign in</button></>}</p>
       : !free ? <>
-        {PREVIEW ? <Hero title="Your year" line="Six systems, read against your own birth details" big/>
-          : <Hero title={asked ? `What’s your ${asked} about?` : "What’s your year about?"} line="Read from your own birth details, by six systems. Your main theme, twelve-month chart and two turning points are free." big/>}
+        <Hero title={asked ? `What’s your ${asked} about?` : "What’s your year about?"} line="Six charts, cast from your birth details and read together as one year" big/>
+        <SixCharts/>
         <Form start={form} asked={asked} saved={auth && auth.me ? auth.me.charts || [] : []} busy={busy} error={error} onSubmit={calculate} owned={owned} onOpen={key => { setJob(null); setWriteError(null); setOrder(key); }}/>
         {!PREVIEW && forEveryone}
       </> : <>
-        <Hero title={"Your " + free.year} line={done ? done.title : waiting && job ? `Thanks. Writing your year now: ${job.done} of ${job.of} parts done` : "Read from your own birth details"} big/>
-        <nav aria-label="Your other years" style={{ display: "flex", gap: 8, justifyContent: "center", margin: "12px 0" }}>
+        <Hero title={"Your " + free.year} line={done ? done.title : waiting && job ? `Thanks. Writing your year now: ${job.done} of ${job.of} parts done` : "Six charts, read together as one year"} big/>
+        {YEARS.length > 1 && <nav aria-label="Your other years" style={{ display: "flex", gap: 8, justifyContent: "center", margin: "12px 0" }}>
           {YEARS.map(y => <button key={y} onClick={() => goYear(y)} disabled={busy} aria-current={y === showing ? "page" : undefined}
             style={{ fontSize: 14.5, fontWeight: 700, minHeight: 42, padding: "0 20px", borderRadius: 999, cursor: "pointer", border: "1px solid " + (y === showing ? T.purple : T.border), background: y === showing ? T.purple : T.surface, color: y === showing ? "#fff" : T.purple }}>Your {y}</button>)}
-        </nav>
+        </nav>}
         {error && <p role="alert" style={{ ...small, textAlign: "center", color: "#b91c1c" }}>{error}</p>}
         <p style={{ ...small, textAlign: "center", marginTop: 4 }}>{birth} · <button className="link-btn" onClick={() => { setFree(null); setJob(null); setOrder(null); setWriteError(null); }} style={{ color: T.purple, fontWeight: 650, fontSize: 12.5 }}>change</button></p>
         <MainTheme free={free} onMore={done || job || order ? null : () => { const el = document.getElementById("p-full"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }}/>

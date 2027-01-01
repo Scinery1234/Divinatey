@@ -139,7 +139,7 @@ Set `PAID_PREVIEW=0` to close the preview once Stripe is live.
 
 ## Forecast (unlisted test pages)
 
-`/forecast/2027` is the year and `/forecast/2027/03` a month inside it, for 2026 and 2027. `/forecast` shows this year, or the coming one from December. It's the same for every visitor and uses no birth details. The homepage doesn't link to it (only to a person's own year, which links back here) and the server sends `X-Robots-Tag: noindex, nofollow`, but anyone with the address can open it.
+`/forecast/2027` is the year and `/forecast/2027/03` a month inside it. There are forecasts for 2026 and 2027; a year that's over is no longer offered (`src/forecast-years.js`). `/forecast` shows this year, or the coming one from December. It's the same for every visitor and uses no birth details. The homepage doesn't link to it (only to a person's own year, which links back here) and the server sends `X-Robots-Tag: noindex, nofollow`, but anyone with the address can open it.
 
 Six systems feed it: Western, Vedic and Chinese astrology, Human Design, Gene Keys and numerology. Chinese astrology (`shared/astro/systems/chinese.js`) exists only for these pages; it isn't a birth-chart system.
 
