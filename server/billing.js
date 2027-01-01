@@ -3,6 +3,9 @@
 // Prices are found by lookup key (created by scripts/stripe-setup.mjs), or set
 // directly with STRIPE_PRICE_MONTHLY / _YEARLY / _BUNDLE. The webhook is the only
 // thing that turns the paid plan on or off.
+//
+// A personal year (/forecast/you) is a one-off US$3. Its price is set here, so it needs
+// nothing created in Stripe first.
 import Stripe from "stripe";
 
 export const PRICE_KEYS = { monthly: "divinatey_monthly", yearly: "divinatey_yearly", bundle: "divinaity_bundle" };
@@ -10,6 +13,7 @@ export const PRICE_KEYS = { monthly: "divinatey_monthly", yearly: "divinatey_yea
 // Tag on every checkout, subscription and customer this app creates.
 export const APP = "divinaity";
 export const BUNDLE_CREDITS = 20;
+export const YEAR_CENTS = 300;
 const PAID_STATUSES = new Set(["active", "trialing", "past_due"]);
 const ENDED_STATUSES = new Set(["canceled", "incomplete_expired"]);
 // "no_payment_required": a promotion code covered the whole price. (An "unpaid"
@@ -23,7 +27,8 @@ export class BillingError extends Error {
   constructor(status, code) { super(code); this.status = status; this.code = code; }
 }
 
-export function createBilling({ store, env = process.env }) {
+// onYearPaid(userId, key): called when a personal year's payment has gone through.
+export function createBilling({ store, env = process.env, onYearPaid = () => {} }) {
   if (!env.STRIPE_SECRET_KEY) return null;
   const opts = {};
   if (env.STRIPE_API_BASE) {                 // tests: point the SDK at a local fake
@@ -139,6 +144,14 @@ export function createBilling({ store, env = process.env }) {
     return result;
   }
 
+  const isYear = s => s.mode === "payment" && s.metadata.kind === "year" && !!s.metadata.year_key;
+  async function settleYear(userId, key) {
+    const found = await store.payYear(userId, key);
+    if (found) onYearPaid(userId, key);
+    else console.error("A personal year was paid for, but its order isn't in the database. Refund it in Stripe: order", key);
+    return found;
+  }
+
   // Applies one event about something this app sold. Returns what it did.
   async function apply(type, o) {
     if (type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded") {
@@ -153,6 +166,7 @@ export function createBilling({ store, env = process.env }) {
         // Stripe can send two separate events about one checkout, so the checkout counts once too.
         return once(o.id, type, async () => { await store.addCredits(userId, BUNDLE_CREDITS); return "bundle"; });
       }
+      if (isYear(o) && SETTLED.has(o.payment_status)) return await settleYear(userId, o.metadata.year_key) ? "year" : "year_missing";
       return "ignored";
     }
     if (type.startsWith("customer.subscription.")) {
@@ -208,6 +222,46 @@ export function createBilling({ store, env = process.env }) {
         cancel_url: returnUrl + (returnUrl.includes("?") ? "&" : "?") + "checkout=cancelled",
       });
       return session.url;
+    },
+
+    // A Stripe Checkout page for one personal year. Stripe is told the year and the
+    // order's key, never the birth details.
+    async checkoutYear(user, { key, year }, returnUrl) {
+      const customer = await customerFor(user);
+      // The same year can't be paid for twice from two tabs.
+      await ifAllowed(async () => {
+        const open = await stripe.checkout.sessions.list({ customer, status: "open", limit: 100 });
+        for (const s of open.data) {
+          if (!isOurs(s) || s.metadata.year_key !== key) continue;
+          try { await stripe.checkout.sessions.expire(s.id); }
+          catch (e) { if (e.type !== "StripeInvalidRequestError") throw e; }
+        }
+      });
+      const meta = { user_id: user.id, kind: "year", year_key: key, app: APP };
+      const session = await stripe.checkout.sessions.create({
+        mode: "payment", customer, client_reference_id: user.id,
+        line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: YEAR_CENTS,
+          product_data: { name: `Your ${year}, written for you`, description: "Your personal year from Divinaity. Paid once, kept in your account." } } }],
+        metadata: meta, payment_intent_data: { metadata: meta, description: `Divinaity: your ${year}` },
+        success_url: `${returnUrl}?checkout=year&order=${key}&session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${returnUrl}?checkout=cancelled`,
+      });
+      return session.url;
+    },
+
+    // Back from Stripe: asks it directly whether this order was paid, in case its
+    // message to us is late (the server may have been asleep). True once it's paid.
+    async confirmYear(user, key, sessionId) {
+      if (!/^cs_\w+$/.test(String(sessionId || ""))) return false;
+      let s;
+      try { s = await stripe.checkout.sessions.retrieve(sessionId); }
+      catch (e) {
+        if (e.code === "resource_missing") return false;
+        if (e.type === "StripePermissionError") { console.error("The Stripe key is missing a permission:", e.message); return false; }
+        throw e;
+      }
+      if (!isOurs(s) || !isYear(s) || s.metadata.user_id !== user.id || s.metadata.year_key !== key || !SETTLED.has(s.payment_status)) return false;
+      return settleYear(user.id, key);
     },
 
     // Stripe's billing portal: change plan, update card, cancel, invoices.

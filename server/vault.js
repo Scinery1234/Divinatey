@@ -65,8 +65,20 @@ export function withVault(store, vault) {
     const data = vault.open(userId, "chat:" + row.key, row.data);
     return data ? { ...row, data } : null;
   };
+  const openYear = (userId, row) => {
+    const open = (v, part) => sealed(v) ? vault.open(userId, "year:" + row.key + part, v) : v;
+    const person = open(row.person, ":person");
+    return person ? { ...row, person, data: row.data ? open(row.data, "") : null } : null;
+  };
   return {
     ...store,
+    // Personal years: the birth details and the written year, bound to their key.
+    async orderYear(userId, key, { year, person }) {
+      return store.orderYear(userId, key, { year, person: vault.seal(userId, "year:" + key + ":person", person) });
+    },
+    async saveYear(userId, key, data) { return store.saveYear(userId, key, vault.seal(userId, "year:" + key, data)); },
+    async getYear(userId, key) { const row = await store.getYear(userId, key); return row && openYear(userId, row); },
+    async listYears(userId) { return (await store.listYears(userId)).map(row => openYear(userId, row)).filter(Boolean); },
     async saveChart(userId, slot, chart) {
       const box = vault.seal(userId, slot, { name: chart.name || "", birth: chart.birth });
       return store.saveChart(userId, slot, { system: chart.system, name: "", birth: box });

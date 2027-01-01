@@ -82,7 +82,7 @@ export function startWriting(person) {
   job.at = now;
   if (job.status === "writing" || job.status === "ready") return job;
   job.status = "writing"; job.error = null;
-  run(job).then(() => { job.status = "ready"; }, err => { job.status = "failed"; job.error = err; })
+  job.over = run(job).then(() => { job.status = "ready"; }, err => { job.status = "failed"; job.error = err; })
     // Token counts only: what one of these costs to write.
     .then(() => console.log(`Personal forecast ${job.status}: ${job.used.calls} calls, ${job.used.input} tokens in, ${job.used.output} out, ${Math.round((Date.now() - now) / 1000)}s`));
   return job;
@@ -98,6 +98,8 @@ async function run(job) {
   job.text = { ...await writeSummary(f, job.systems, onUsage), systems: job.systems };
 }
 
+// The job for these details, if this server has one. Starts nothing.
+export const writingFor = person => jobs.get(keyOf(person)) || null;
 export const writingById = id => [...jobs.values()].find(j => j.id === id) || null;
 export const progress = job => ({ id: job.id, status: job.status, done: Object.keys(job.systems).length + (job.text ? 1 : 0), of: MONTH_SYSTEMS.length + 1 });
 // What the finished page needs.

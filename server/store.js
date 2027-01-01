@@ -18,6 +18,7 @@ const SCHEMA = [
   ["0006_chart_chats.sql", "chart_chats", "user_id"],
   ["0007_preview_usage.sql", "preview_usage", "day"],
   ["0008_credits.sql", "profiles", "credits, credits_bought"],
+  ["0009_personal_years.sql", "personal_years", "user_id"],
 ];
 // A database error caused by a migration that hasn't been run.
 export const isMissingSchema = err => !!err && (["42P01", "42703", "PGRST205", "PGRST204"].includes(err.code) ||
@@ -170,6 +171,25 @@ function supabaseStore(url, serviceKey) {
     async listLinked(userId) {
       return must(await sb.from("linked_questions").select("week_start, seed").eq("user_id", userId).order("week_start"));
     },
+    // Personal years: ordered with the birth details, then marked paid, then written.
+    async orderYear(userId, key, { year, person }) {
+      must(await sb.from("personal_years").delete().is("paid_at", null).lt("created_at", new Date(Date.now() - 30 * 864e5).toISOString()));
+      must(await sb.from("personal_years").upsert({ user_id: userId, key, year, person }, { onConflict: "user_id,key", ignoreDuplicates: true }));
+    },
+    async getYear(userId, key) {
+      return must(await sb.from("personal_years").select("key, year, person, data, paid_at").eq("user_id", userId).eq("key", key).limit(1))[0] || null;
+    },
+    async listYears(userId) {
+      return must(await sb.from("personal_years").select("key, year, person, data, paid_at").eq("user_id", userId).not("paid_at", "is", null).order("paid_at", { ascending: false }).limit(100));
+    },
+    // Returns whether the order is there. The first payment date stands.
+    async payYear(userId, key) {
+      must(await sb.from("personal_years").update({ paid_at: new Date().toISOString() }).eq("user_id", userId).eq("key", key).is("paid_at", null));
+      return must(await sb.from("personal_years").select("key").eq("user_id", userId).eq("key", key).limit(1)).length > 0;
+    },
+    async saveYear(userId, key, data) {
+      must(await sb.from("personal_years").update({ data }).eq("user_id", userId).eq("key", key).not("paid_at", "is", null));
+    },
     // Removes the account and everything kept with it. The profile, charts and
     // linked questions also cascade from auth.users; deleting them first means
     // nothing is left behind if the last step fails and is retried.
@@ -179,6 +199,8 @@ function supabaseStore(url, serviceKey) {
       must(await sb.from("readings").delete().eq("user_id", userId));
       must(await sb.from("chart_chats").delete().eq("user_id", userId));
       must(await sb.from("account_usage").delete().eq("user_id", userId));
+      const years = await sb.from("personal_years").delete().eq("user_id", userId);
+      if (years.error && !isMissingSchema(years.error)) throw years.error;      // also cascades from profiles
       const { error } = await sb.auth.admin.deleteUser(userId);
       if (error && error.status !== 404) throw error;
       must(await sb.from("profiles").delete().eq("id", userId));
@@ -192,6 +214,7 @@ function memoryStore({ testTokens }) {
   const linked = new Map();       // userId|weekStart → Set(seed)
   const profiles = new Map();     // userId → profile fields set by billing
   const events = new Map();       // Stripe event id → "pending" or "done"
+  const years = new Map();        // userId|key → an ordered personal year
   const deleted = new Set();
   const uses = new Map();         // userId|weekStart|kind → Set(key)
   const readings = new Map();     // userId → Map(seed → {data, created_at, updated_at})
@@ -306,6 +329,11 @@ function memoryStore({ testTokens }) {
     async deleteChat(userId, key) {
       if (key == null) chats.delete(userId); else chats.get(userId)?.delete(key);
     },
+    async orderYear(userId, key, { year, person }) { const k = userId + "|" + key; if (!years.has(k)) years.set(k, { key, year, person, data: null, paid_at: null }); },
+    async getYear(userId, key) { const r = years.get(userId + "|" + key); return r ? { ...r } : null; },
+    async listYears(userId) { return [...years].filter(([k, r]) => k.startsWith(userId + "|") && r.paid_at).map(([, r]) => ({ ...r })); },
+    async payYear(userId, key) { const r = years.get(userId + "|" + key); if (r) r.paid_at ||= new Date().toISOString(); return !!r; },
+    async saveYear(userId, key, data) { const r = years.get(userId + "|" + key); if (r && r.paid_at) r.data = data; },
     async listLinked(userId) {
       const out = [];
       for (const [k, seeds] of linked) if (k.startsWith(userId + "|")) for (const seed of seeds) out.push({ week_start: k.slice(userId.length + 1), seed });
@@ -313,6 +341,7 @@ function memoryStore({ testTokens }) {
     },
     async deleteUser(userId) {
       charts.delete(userId); profiles.delete(userId); readings.delete(userId); chats.delete(userId); deleted.add(userId);
+      for (const k of [...years.keys()]) if (k.startsWith(userId + "|")) years.delete(k);
       for (const k of [...uses.keys()]) if (k.startsWith(userId + "|")) uses.delete(k);
       for (const k of [...linked.keys()]) if (k.startsWith(userId + "|")) linked.delete(k);
     },

@@ -1,0 +1,151 @@
+// Buying a personal year: the order, Stripe's page, the payment, the writing, and
+// coming back to it. Against a fake Stripe and a mock Anthropic API.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import { spawn } from "node:child_process";
+import Stripe from "stripe";
+
+const SECRET = "whsec_years", KEY32 = Buffer.alloc(32, 7).toString("base64");
+const ADA = { year: 2027, date: "1985-06-14", time: "08:20", tz: "Australia/Sydney", lat: -33.8712, lon: 151.2093 };
+const BUYER = "test:u-buyer:buyer@example.com:free", OTHER = "test:u-other:other@example.com:free";
+const words = n => Array(n).fill("gently").join(" ") + ".";
+const sessions = new Map(), stripeCalls = [];
+let stripe, ai, aiCalls = [], aiFails = false, server, base, off, offBase;
+const listen = handler => new Promise(r => { const s = http.createServer((req, res) => { let d = ""; req.on("data", c => d += c); req.on("end", () => { res.setHeader("content-type", "application/json"); handler(req, res, d); }); }); s.listen(0, () => r(s)); });
+async function start(extra) {
+  const port = 27000 + Math.floor(Math.random() * 2500), env = { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: "http://localhost:" + ai.address().port,
+    AUTH_TEST_TOKENS: "1", SUPABASE_URL: "", SUPABASE_SERVICE_ROLE_KEY: "", SUPABASE_SERVICE_KEY: "", CHART_ENCRYPTION_KEY: KEY32, PUBLIC_URL: "https://divinaity.test",
+    STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: SECRET, STRIPE_API_BASE: "http://localhost:" + stripe.address().port, PERSONAL_FORECASTS_PER_10MIN: "50", ...extra };
+  const p = spawn(process.execPath, ["server/index.js"], { env, stdio: ["ignore", "pipe", "ignore"] });
+  await new Promise(r => p.stdout.once("data", r));
+  return [p, "http://localhost:" + port];
+}
+before(async () => {
+  stripe = await listen((req, res, d) => {
+    const u = new URL(req.url, "http://x"), b = new URLSearchParams(d), path = u.pathname; let m;
+    stripeCalls.push({ method: req.method, path, body: d });
+    if (path === "/v1/customers") return res.end(JSON.stringify({ id: "cus_1", object: "customer" }));
+    if (/^\/v1\/customers\//.test(path)) return res.end(JSON.stringify({ id: "cus_1", object: "customer" }));
+    if (path === "/v1/checkout/sessions" && req.method === "GET") return res.end(JSON.stringify({ object: "list", data: [...sessions.values()].filter(s => s.status === "open") }));
+    if (path === "/v1/checkout/sessions") {
+      const id = "cs_test_" + (sessions.size + 1), metadata = Object.fromEntries([...b].filter(([k]) => /^metadata\[/.test(k)).map(([k, v]) => [k.slice(9, -1), v]));
+      sessions.set(id, { id, object: "checkout.session", mode: b.get("mode"), status: "open", payment_status: "unpaid", customer: b.get("customer"), client_reference_id: b.get("client_reference_id"), metadata, form: b });
+      return res.end(JSON.stringify({ ...sessions.get(id), form: undefined, url: "https://checkout.stripe.test/" + id }));
+    }
+    if ((m = /^\/v1\/checkout\/sessions\/(\w+)\/expire$/.exec(path))) { sessions.get(m[1]).status = "expired"; return res.end(JSON.stringify({ id: m[1] })); }
+    if ((m = /^\/v1\/checkout\/sessions\/(\w+)$/.exec(path)) && sessions.has(m[1])) return res.end(JSON.stringify({ ...sessions.get(m[1]), form: undefined }));
+    res.statusCode = 404; res.end(JSON.stringify({ error: { type: "invalid_request_error", code: "resource_missing", message: "No such thing" } }));
+  });
+  ai = await listen((req, res, d) => {
+    const b = JSON.parse(d); aiCalls.push(b);
+    if (aiFails) { res.statusCode = 400; return res.end(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "no" } })); }
+    const json = Object.fromEntries(b.output_config.format.schema.required.map(k => [k, k === "text" ? words(80) : k === "summary" ? words(170) : /title|try|^turning/.test(k) ? words(7) : words(50)]));
+    res.end(JSON.stringify({ id: "m", type: "message", role: "assistant", model: b.model, usage: { input_tokens: 10, output_tokens: 5 }, stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(json) }] }));
+  });
+  [server, base] = await start({ YEAR_SALES: "1" });
+  [off, offBase] = await start({});
+});
+after(() => { server.kill(); off.kill(); stripe.close(); ai.close(); });
+
+const call = (method, path, token, body, at = base) => fetch(at + path, { method, headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })
+  .then(async r => ({ status: r.status, body: await r.json() }));
+const order = (p, token = BUYER) => call("POST", "/api/personal-years", token, p);
+let n = 0;
+function webhook(session, type = "checkout.session.completed") {
+  const payload = JSON.stringify({ id: "evt_y" + (++n), object: "event", type, data: { object: { ...session, form: undefined } } });
+  return fetch(base + "/api/stripe/webhook", { method: "POST", headers: { "content-type": "application/json", "stripe-signature": Stripe.webhooks.generateTestHeaderString({ payload, secret: SECRET }) }, body: payload }).then(r => r.json());
+}
+const pay = id => Object.assign(sessions.get(id), { status: "complete", payment_status: "paid" });
+const lastSession = () => [...sessions.values()].at(-1);
+async function ready(key, token = BUYER) {
+  for (let i = 0; i < 100; i++) { const r = await call("GET", "/api/personal-years/" + key, token); if (r.body.status !== "writing") return r; await new Promise(s => setTimeout(s, 40)); }
+  throw new Error("never finished");
+}
+
+test("nothing is on sale until it's switched on", async () => {
+  assert.equal((await call("GET", "/api/config", null, null, offBase)).body.years, undefined);
+  assert.equal((await call("POST", "/api/personal-forecast", null, ADA, offBase)).status, 404);
+  assert.equal((await call("POST", "/api/personal-years", BUYER, ADA, offBase)).status, 404);
+  assert.equal((await call("GET", "/api/config")).body.years, true);
+});
+
+test("the free part is open to everyone, without AI, for people 18 and over", async () => {
+  const r = await call("POST", "/api/personal-forecast", null, ADA);
+  assert.equal(r.status, 200); assert.equal(r.body.turning.length <= 3, true); assert.equal(r.body.systems, undefined);
+  const young = new Date(); young.setUTCFullYear(young.getUTCFullYear() - 18); young.setUTCDate(young.getUTCDate() + 2);
+  const r2 = await call("POST", "/api/personal-forecast", null, { ...ADA, date: young.toISOString().slice(0, 10) });
+  assert.equal(r2.status, 400); assert.equal(r2.body.error, "under 18");
+  assert.equal((await order({ ...ADA, date: "2015-01-01" })).body.error, "under 18");
+  assert.equal((await call("POST", "/api/personal-forecast/write", null, ADA)).status, 404, "the unpaid way to the full year stays in the preview");
+  assert.equal(aiCalls.length, 0);
+});
+
+test("ordering: signed in only, US$3 once, and Stripe is never told the birth details", async () => {
+  assert.equal((await order(ADA, null)).status, 401);
+  const r = await order(ADA);
+  assert.equal(r.status, 200); assert.equal(r.body.paid, false); assert.match(r.body.url, /^https:\/\/checkout\.stripe\.test\//);
+  const f = lastSession().form;
+  assert.equal(f.get("mode"), "payment"); assert.equal(f.get("line_items[0][price_data][unit_amount]"), "300"); assert.equal(f.get("line_items[0][price_data][currency]"), "usd");
+  assert.equal(f.get("success_url"), `https://divinaity.test/forecast/you/2027?checkout=year&order=${r.body.key}&session_id={CHECKOUT_SESSION_ID}`);
+  for (const c of stripeCalls) assert.doesNotMatch(decodeURIComponent(c.body), /1985|06-14|08:20|Sydney|33\.87|151\.2/);
+  // Ordering again closes the first page, so it can't be paid twice.
+  const again = await order(ADA);
+  assert.equal(again.body.key, r.body.key); assert.equal([...sessions.values()].filter(s => s.status === "open").length, 1);
+});
+
+test("an unpaid order writes nothing, whatever the browser claims", async () => {
+  const { key } = (await order(ADA)).body;
+  for (const q of ["", "?session_id=" + lastSession().id, "?session_id=cs_made_up", "?session_id=../x"]) {
+    const r = await call("GET", "/api/personal-years/" + key + q, BUYER);
+    assert.equal(r.body.status, "unpaid", q); assert.equal(r.body.text, undefined);
+  }
+  assert.equal((await call("POST", "/api/personal-years/" + key + "/write", BUYER)).status, 404);
+  assert.equal(aiCalls.length, 0);
+});
+
+test("paid: written from Stripe's message alone, kept, and not sold twice", async () => {
+  const { key } = (await order(ADA)).body, s = pay(lastSession().id);
+  assert.equal((await webhook(s)).result, "year");
+  const r = await ready(key);
+  assert.equal(r.body.status, "ready"); assert.equal(r.body.text.chapters.length, 4); assert.equal(r.body.person.date, "1985-06-14");
+  assert.equal(aiCalls.length, 7);
+  await webhook(s); await webhook(s, "checkout.session.async_payment_succeeded");
+  assert.deepEqual((await order(ADA)).body, { key, paid: true });
+  assert.equal((await ready(key)).body.status, "ready"); assert.equal(aiCalls.length, 7, "written once");
+  const list = (await call("GET", "/api/personal-years", BUYER)).body.years;
+  assert.deepEqual(list.map(y => [y.key, y.year, y.ready]), [[key, 2027, true]]);
+  const mine = (await call("GET", "/api/me/export", BUYER)).body.personal_years;
+  assert.equal(mine.length, 1); assert.equal(mine[0].birth.lat, -33.87, "rounded to about 1 km");
+});
+
+test("back before Stripe's message: the page's own check is enough", async () => {
+  const { key } = (await order({ ...ADA, date: "1990-03-02" })).body, s = pay(lastSession().id);
+  const r = await call("GET", `/api/personal-years/${key}?session_id=${s.id}`, BUYER);
+  assert.ok(["writing", "ready"].includes(r.body.status)); assert.equal(r.body.paid, true);
+  assert.equal((await ready(key)).body.status, "ready");
+});
+
+test("someone else's order or payment opens nothing", async () => {
+  const mine = (await order({ ...ADA, date: "1991-04-05" })).body, paid = pay(lastSession().id);
+  assert.equal((await call("GET", "/api/personal-years/" + mine.key, OTHER)).status, 404);
+  const theirs = (await order({ ...ADA, date: "1991-04-05" }, OTHER)).body;
+  assert.notEqual(theirs.key, mine.key);
+  assert.equal((await call("GET", `/api/personal-years/${theirs.key}?session_id=${paid.id}`, OTHER)).body.status, "unpaid");
+  assert.equal((await webhook({ ...paid, metadata: { ...paid.metadata, app: "another-site" } })).result, "ignored");
+});
+
+test("if the writing fails, trying again is free", async () => {
+  const { key } = (await order({ ...ADA, date: "1979-11-30" })).body;
+  aiFails = true;
+  await webhook(pay(lastSession().id));
+  assert.equal((await ready(key)).status, 502);
+  aiFails = false;
+  assert.equal((await call("POST", "/api/personal-years/" + key + "/write", BUYER)).status, 200);
+  assert.equal((await ready(key)).body.status, "ready");
+});
+
+test("deleting the account removes its years", async () => {
+  assert.equal((await call("DELETE", "/api/me", BUYER, { confirm: "DELETE" })).body.deleted, true);
+  assert.deepEqual((await call("GET", "/api/personal-years", BUYER)).body.years || [], []);
+});

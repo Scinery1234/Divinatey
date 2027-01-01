@@ -13,7 +13,7 @@ import { createBilling, BillingError, BUNDLE_CREDITS } from "./billing.js";
 import { securityHeaders } from "./headers.js";
 import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, chatIdentity } from "./astro.js";
 import { freePart, parsePersonInput, personalFacts } from "./personal-forecast.js";
-import { finished, progress, startWriting, writingById } from "./personal-text.js";
+import { finished, progress, startWriting, writingById, writingFor } from "./personal-text.js";
 import { visitorAddress } from "./visitor.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -408,7 +408,7 @@ app.post("/api/chat", aiLimit, (req, res, next) => identifyOptional(req, res, ne
 
 // ── Accounts ─────────────────────────────────────────────────────────────────
 const store = createStore();
-const billing = createBilling({ store });
+const billing = createBilling({ store, onYearPaid: (userId, key) => writePaidYear(userId, key).catch(err => console.error("Couldn't start a paid year:", err.message || err)) });
 if (store.accounts && !process.env.AUTH_TEST_TOKENS && !process.env.CHART_ENCRYPTION_KEY)
   console.warn("CHART_ENCRYPTION_KEY is not set: saved charts are stored unencrypted. Set it (openssl rand -base64 32).");
 if (store.accounts && !process.env.AUTH_TEST_TOKENS && !process.env.FREE_LIMIT_SECRET)
@@ -458,6 +458,7 @@ app.get("/api/config", (req, res) => {
     // AUTH_EMAILS=0: Supabase can't send email (no custom SMTP), so the page hides
     // sign-in links and password resets. Turn off "Confirm email" in Supabase too.
     ...(process.env.AUTH_EMAILS === "0" ? { emails: false } : {}),
+    ...(yearsOnSale() ? { years: true } : {}),
     pricing: { guestReadingsPerDay: GUEST_READINGS, premiumPerMonth: PLAN_LIMITS, cost: COST, bundleCredits: BUNDLE_CREDITS } });
 });
 
@@ -494,6 +495,7 @@ app.get("/api/me/export", accountLimit, identify, requireUser, async (req, res) 
       linked_questions: await store.listLinked(req.user.id),
       readings: (await store.listReadings(req.user.id, 1000)).map(r => ({ seed: r.seed, drawn_at: r.created_at, ...r.data })),
       chart_chats: (await store.listChats(req.user.id, 1000)).map(r => ({ started_at: r.created_at, ...r.data })),
+      personal_years: yearsKept() ? (await store.listYears(req.user.id)).map(r => ({ year: r.year, bought_at: r.paid_at, birth: r.person, written: r.data ? r.data.text : null })) : [],
       not_kept: "Charts you haven't saved or chatted about are never stored. Payment cards are held by Stripe, not Divinaity.",
     };
     res.set("Content-Disposition", 'attachment; filename="divinaity-my-data.json"');
@@ -772,17 +774,29 @@ app.post("/api/partner-reading", explainLimit, partnerReadingAccess, (req, res) 
 });
 
 // ── One person's year ────────────────────────────────────────────────────────
-// Preview only for now. The free part is calculated; the full year is written by
-// Claude in the background, and the page asks after it. It will be a one-off $3
-// per person and year, with no credits involved.
+// The free part is calculated; the full year is written by Claude in the background,
+// and the page asks after it. Open in the preview. On the site it's a one-off US$3 per
+// person and year, with no credits involved, and is switched on with YEAR_SALES=1.
 const yearLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 40 });
 const yearWriteLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: Number(process.env.PERSONAL_FORECASTS_PER_10MIN) || 8 });
+const yearPollLimit = rateLimit({ windowMs: 10 * 60 * 1000, max: 400 });
+const yearsKept = () => !!billing && !schemaMissing.some(m => m.migration.startsWith("0009"));
+function yearsOnSale() { return process.env.YEAR_SALES === "1" && yearsKept(); }
 const previewOnly = (req, res, next) => req.preview ? next() : res.status(404).json({ error: "not found" });
+const onSale = (req, res, next) => yearsOnSale() ? next() : res.status(404).json({ error: "not found" });
+// Years already bought stay open to their buyers if sales are switched off.
+const bought = (req, res, next) => yearsKept() ? next() : res.status(404).json({ error: "not found" });
+const previewOrSale = (req, res, next) => req.preview ? next() : onSale(req, res, next);
+// The terms say 18 and over, so a year isn't sold for anyone younger.
+function requireAdult(person) {
+  const [y, m, d] = person.date.split("-").map(Number);
+  if (Date.UTC(y + 18, m - 1, d) > Date.now()) throw new ChartInputError("under 18");
+}
 const personRoute = fn => (req, res) => {
-  try { res.json(fn(parsePersonInput(req.body))); }
+  try { const p = parsePersonInput(req.body); if (!req.preview) requireAdult(p); res.json(fn(p)); }
   catch (err) { err instanceof ChartInputError ? res.status(400).json({ error: err.message }) : sendError(res, err); }
 };
-app.post("/api/personal-forecast", previewOnly, yearLimit, personRoute(p => freePart(personalFacts(p))));
+app.post("/api/personal-forecast", previewOrSale, yearLimit, personRoute(p => freePart(personalFacts(p))));
 // Asked for again once it's written (after "change", or in another tab): it comes straight back.
 app.post("/api/personal-forecast/write", previewOnly, yearWriteLimit, personRoute(p => { const job = startWriting(p); return job.status === "ready" ? finished(job) : progress(job); }));
 app.get("/api/personal-forecast/write/:id", previewOnly, (req, res) => {
@@ -791,6 +805,75 @@ app.get("/api/personal-forecast/write/:id", previewOnly, (req, res) => {
   if (job.status === "failed") return sendError(res, job.error);
   res.set("Cache-Control", "no-store");
   res.json(job.status === "ready" ? finished(job) : progress(job));
+});
+
+// Bought years. The key stands for one account and one set of birth details, so the
+// same year can't be bought twice, and it says nothing about the person.
+const yearKey = (userId, person) => crypto.createHmac("sha256", process.env.FREE_LIMIT_SECRET || "divinaity-year")
+  .update(userId + "|" + JSON.stringify(person)).digest("hex").slice(0, 40);
+const round2 = n => Math.round(n * 100) / 100;            // about 1 km, as saved charts are
+const savingYears = new Set();
+// Writes a paid year, or carries on with it, and saves it when it's done whether or not
+// anyone is still on the page.
+function writeYearFor(userId, row) {
+  const job = startWriting(row.person), id = userId + "|" + row.key;
+  if (!savingYears.has(id)) {
+    savingYears.add(id);
+    Promise.resolve(job.over).then(() => job.status === "ready" && store.saveYear(userId, row.key, finished(job)))
+      .catch(err => console.error("Couldn't save a paid year:", err.message || err)).finally(() => savingYears.delete(id));
+  }
+  return job;
+}
+async function writePaidYear(userId, key) {
+  const row = await store.getYear(userId, key);
+  if (row && row.paid_at && !row.data) writeYearFor(userId, row);
+}
+const yearView = (row, rest) => ({ key: row.key, paid: !!row.paid_at, year: row.year, person: { date: row.person.date, time: row.person.time }, ...rest });
+const yearReady = (row, done) => yearView(row, { ...done, status: "ready", free: freePart(done.facts) });
+const yearWriting = (row, job) => job.status === "ready" ? yearReady(row, finished(job)) : yearView(row, { ...progress(job), free: freePart(job.facts) });
+
+app.post("/api/personal-years", onSale, accountLimit, identify, requireUser, async (req, res) => {
+  let p;
+  try { p = parsePersonInput(req.body); p = { ...p, lat: round2(p.lat), lon: round2(p.lon) }; requireAdult(p); }
+  catch (err) { return err instanceof ChartInputError ? res.status(400).json({ error: err.message }) : sendError(res, err); }
+  try {
+    const key = yearKey(req.user.id, p), old = await store.getYear(req.user.id, key);
+    if (old && old.paid_at) return res.json({ key, paid: true });
+    await store.orderYear(req.user.id, key, { year: p.year, person: p });
+    const base = (process.env.PUBLIC_URL || req.protocol + "://" + req.get("host")).replace(/\/+$/, "");
+    res.json({ key, paid: false, url: await billing.checkoutYear(req.user, { key, year: p.year }, base + "/forecast/you/" + p.year) });
+  } catch (err) {
+    if (err && String(err.type).startsWith("Stripe")) { console.error("Billing error:", err.message); return res.status(502).json({ error: "billing_upstream" }); }
+    sendError(res, err);
+  }
+});
+app.get("/api/personal-years", bought, accountLimit, identify, requireUser, async (req, res) => {
+  try { res.json({ years: (await store.listYears(req.user.id)).map(r => yearView(r, { ready: !!r.data, boughtAt: r.paid_at })) }); }
+  catch (err) { sendError(res, err); }
+});
+// One bought year: written, being written, or not paid for yet. Asking for a paid one
+// that a restart interrupted starts it again, at no cost to the buyer.
+app.get("/api/personal-years/:key", bought, yearPollLimit, identify, requireUser, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const key = String(req.params.key);
+    let row = await store.getYear(req.user.id, key);
+    if (!row) return res.status(404).json({ error: "not_found" });
+    if (!row.paid_at && req.query.session_id && await billing.confirmYear(req.user, key, req.query.session_id)) row = await store.getYear(req.user.id, key);
+    if (!row.paid_at) return res.json(yearView(row, { status: "unpaid", free: freePart(personalFacts(row.person)) }));
+    if (row.data) return res.json(yearReady(row, row.data));
+    const job = writingFor(row.person);
+    if (job && job.status === "failed") return sendError(res, job.error);
+    res.json(yearWriting(row, writeYearFor(req.user.id, row)));
+  } catch (err) { sendError(res, err); }
+});
+// Trying again after a failure.
+app.post("/api/personal-years/:key/write", bought, yearWriteLimit, identify, requireUser, async (req, res) => {
+  try {
+    const row = await store.getYear(req.user.id, String(req.params.key));
+    if (!row || !row.paid_at) return res.status(404).json({ error: "not_found" });
+    res.json(row.data ? yearReady(row, row.data) : yearWriting(row, writeYearFor(req.user.id, row)));
+  } catch (err) { sendError(res, err); }
 });
 
 // ── Billing ──────────────────────────────────────────────────────────────────

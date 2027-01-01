@@ -88,7 +88,7 @@ function SignIn({ client, initialMode }) {
         </div>}
       <p style={{ fontSize: 13, color: T.muted, margin: "0 0 18px", lineHeight: 1.6 }}>
         {mode === "forgot" ? "We'll email you a link to set a new password."
-          : mode === "signup" ? "An account is where your bundle's credits or Premium live, along with the charts you save and your reading history. The 2 free readings a day and free charts don't need one."
+          : mode === "signup" ? "An account is where your personal year, bundle credits or Premium live, along with the charts you save and your reading history. The 2 free readings a day and free charts don't need one."
           : "Welcome back. The free readings and charts don't need an account."}
       </p>
       {mode === "signup" && <PrivacyNote />}

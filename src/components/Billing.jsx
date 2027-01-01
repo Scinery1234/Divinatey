@@ -48,16 +48,19 @@ export async function goToCheckout(kind, returnTo = "account") {
   catch (e) { return billingErrorText(e); }
 }
 
-// Whether payments are switched on (one request per page load).
-let billingOnce = null;
-export function useBillingOn() {
+// Whether payments are switched on, and whether personal years are on sale (one
+// request per page load).
+let configOnce = null;
+function useConfigFlag(name) {
   const [on, setOn] = useState(null);
   useEffect(() => {
-    billingOnce ||= getConfig().then(c => !!c.billing, () => false);
-    billingOnce.then(setOn);
-  }, []);
+    configOnce ||= getConfig().catch(() => ({}));
+    configOnce.then(c => setOn(!!c[name]));
+  }, [name]);
   return on;
 }
+export const useBillingOn = () => useConfigFlag("billing");
+export const useYearsOn = () => useConfigFlag("years");
 
 // Choosing a bundle or a plan: signed-in people go straight to Stripe; others
 // create an account first (paid things need somewhere to live).

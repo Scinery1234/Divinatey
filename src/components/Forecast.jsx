@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { T, SCRIPT } from "../theme.js";
 import { PREVIEW } from "../preview.js";
+import { useYearsOn } from "./Billing.jsx";
 import { MONTH_SYSTEMS, VOICES, THEME_LABELS, AREAS, themeStrip, areaMonths } from "../../shared/forecast/systems.js";
 
 // The forecast: a page for the year, with its months underneath. The same for
@@ -335,12 +336,13 @@ export default function Forecast({ path, onNav }) {
   // Leaving the page puts the site's own title back.
   useEffect(() => () => { document.title = "Divinaity — I Ching + Tarot"; }, []);
 
+  const yearsOn = useYearsOn();
   const got = data[year], ready = got && (month ? got.text[month] : got.text.year);
   const open = key => onNav(pathOf(key));
   return (
     <div ref={top} style={{ paddingTop: 6 }}>
       <YearPicker year={year} current={known && !month} onPick={y => onNav("forecast/" + y)}/>
-      {PREVIEW && <p style={{ textAlign: "center", margin: "0 0 12px" }}><button className="link-btn" onClick={() => onNav("forecast/you" + (known ? "/" + year : ""))} style={{ color: T.purple, fontWeight: 650, fontSize: 14 }}>Read your own {known ? year : "year"} →</button></p>}
+      {(PREVIEW || yearsOn) && <p style={{ textAlign: "center", margin: "0 0 12px" }}><button className="link-btn" onClick={() => onNav("forecast/you" + (known ? "/" + year : ""))} style={{ color: T.purple, fontWeight: 650, fontSize: 14 }}>Read your own {known ? year : "year"} →</button></p>}
       {known && month && <MonthPicker month={month} onPick={open}/>}
       {!known || (got && !ready) ? (
         <div style={{ ...card, textAlign: "center", padding: 32 }}>
