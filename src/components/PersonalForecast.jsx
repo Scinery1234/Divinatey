@@ -105,7 +105,8 @@ const BRINGS = {
 };
 function SixCharts() {
   return (
-    <section aria-label="The six charts your year is read from" style={{ padding: "12px 0 0" }}>
+    <section aria-label="The six charts your year is read from" style={{ padding: "18px 0 14px" }}>
+      <p style={{ ...body, fontSize: 14, lineHeight: 1.5, textAlign: "center", color: T.muted, margin: "0 4px 10px" }}>We read all six and look for where they agree.</p>
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(max(150px,30%),1fr))", gap: 8 }}>
         {MONTH_SYSTEMS.map(s => (
           <li key={s.id} style={{ background: T.surface, border: "1px solid " + T.border, borderRadius: 14, padding: "9px 12px" }}>
@@ -114,7 +115,6 @@ function SixCharts() {
           </li>
         ))}
       </ul>
-      <p style={{ ...body, fontSize: 14, lineHeight: 1.5, textAlign: "center", color: T.muted, margin: "10px 4px 0" }}>We read all six and look for where they agree.{!PREVIEW && " Your main theme, twelve-month chart and two turning points are free."}</p>
     </section>
   );
 }
@@ -369,8 +369,9 @@ export default function PersonalForecast({ path, auth, onNav, onSignUp }) {
       : !free && order ? <p role="status" style={{ textAlign: "center", color: T.muted, padding: 40 }}>{writeError ? <span role="alert" style={{ color: "#b91c1c" }}>{writeError}</span> : signedIn || guest ? "Opening your year…" : <>Sign in to open your year. <button className="link-btn" onClick={() => { saveSession({ afterSignIn: "forecast/you" }); onSignUp(); }} style={{ color: T.purple, fontWeight: 650 }}>Sign in</button></>}</p>
       : !free ? <>
         <Hero title={asked ? `What’s your ${asked} about?` : "What’s your year about?"} line="Six charts, cast from your birth details and read together as one year" big/>
-        <SixCharts/>
+        {!PREVIEW && <p style={{ ...body, fontSize: 14, lineHeight: 1.5, textAlign: "center", color: T.muted, margin: "0 4px 12px" }}>Your main theme, twelve-month chart and two turning points are free.</p>}
         <Form start={form} asked={asked} saved={auth && auth.me ? auth.me.charts || [] : []} busy={busy} error={error} onSubmit={calculate} owned={owned} onOpen={key => { setJob(null); setWriteError(null); setOrder(key); }}/>
+        <SixCharts/>
         {!PREVIEW && forEveryone}
       </> : <>
         <Hero title={"Your " + free.year} line={done ? done.title : waiting && job ? `Thanks. Writing your year now: ${job.done} of ${job.of} parts done` : "Six charts, read together as one year"} big/>
