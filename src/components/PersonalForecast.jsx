@@ -4,9 +4,9 @@ import { AREAS, THEME_LABELS, THEME_LINES, VOICES, MONTH_SYSTEMS } from "../../s
 import { DateFields } from "./DateFields.jsx";
 import { PlacePicker } from "./ChartScreen.jsx";
 import { loadSession, saveSession } from "../session.js";
-import { personalYear, writeYear, yearProgress, orderYear, orderGuestYear, deleteGuestYear, isGuestKey, boughtYear, rewriteYear, boughtYears, billingErrorText, chartErrorText, oracleErrorText } from "../api.js";
+import { personalYear, writeYear, yearProgress, orderYear, orderGuestYear, deleteGuestYear, emailGuestYear, isGuestKey, boughtYear, rewriteYear, boughtYears, billingErrorText, chartErrorText, oracleErrorText } from "../api.js";
 import { PREVIEW } from "../preview.js";
-import { useYearsOn, useGuestYearsOn } from "./Billing.jsx";
+import { useYearsOn, useGuestYearsOn, useYearEmailOn } from "./Billing.jsx";
 import { codeInAddress, countStep, deviceYears, dropDeviceYear, keepDeviceYear, yearLink } from "../year-link.js";
 import { YEARS, YEAR_PRICE, defaultYear } from "../forecast-years.js";
 import { Agreement, Areas, ChapterWords, Hero, Strip, Summary, SystemSection, TurningPoints, body, card, h2, pad, small, system } from "./Forecast.jsx";
@@ -135,7 +135,7 @@ function MainTheme({ free, onMore }) {
   );
 }
 
-function Offer({ free, job, error, notice, busy, confirming, signedIn, noAccount, owned, onWrite, onSample }) {
+function Offer({ free, job, error, notice, busy, confirming, signedIn, noAccount, emails, owned, onWrite, onSample }) {
   const writing = job && job.status === "writing";
   return (
     <section aria-labelledby="p-full" style={{ ...card, padding: 20, border: "1px solid " + T.purple + "55" }}>
@@ -164,7 +164,7 @@ function Offer({ free, job, error, notice, busy, confirming, signedIn, noAccount
         <button onClick={onWrite} disabled={busy} style={{ ...button, opacity: busy ? 0.6 : 1 }}>{busy ? "One moment…" : PREVIEW || owned ? (error ? "Try again" : "Write my full year") : "Get my full " + free.year + " · " + YEAR_PRICE}</button>
         <p style={{ ...small, marginTop: 10 }}>{PREVIEW ? `Free while you're in the preview. On the site it's ${YEAR_PRICE}, paid once, with no credits or subscription.`
           : owned ? "You've paid for this year, so trying again costs nothing."
-          : (signedIn ? "" : noAccount ? "No account needed. " : "You'll create an account first, so your year has a home. ") + "Paid once, in US dollars, with no subscription. Secure checkout with Stripe."}</p>
+          : (signedIn ? "" : noAccount ? (emails ? "No account needed: we'll email it to you. " : "No account needed. ") : "You'll create an account first, so your year has a home. ") + "Paid once, in US dollars, with no subscription. Secure checkout with Stripe."}</p>
         {!PREVIEW && !owned && <p style={{ ...small, marginTop: 6 }}>Want to see the style first? <button className="link-btn" onClick={onSample} style={{ color: T.purple, fontWeight: 650, fontSize: 12.5 }}>Read the year for everyone, free</button></p>}
       </>}
     </section>
@@ -173,11 +173,18 @@ function Offer({ free, job, error, notice, busy, confirming, signedIn, noAccount
 
 // Bought without an account: the way back is a private link.
 function PrivateLink({ year, code, onDeleted }) {
+  const emails = useYearEmailOn() === true, [to, setTo] = useState(""), [sending, setSending] = useState(false);
   const [said, setSaid] = useState(null), [asking, setAsking] = useState(false);
   const link = yearLink(year, code);
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); setSaid("Link copied."); }
     catch (e) { setSaid("Couldn't copy it. Press and hold the link below to copy it yourself."); }
+  };
+  const send = async e => {
+    e.preventDefault(); setSending(true); setSaid(null);
+    try { await emailGuestYear(code, to.trim()); setSaid("Sent to " + to.trim() + ". It can take a minute or two."); setTo(""); }
+    catch (err) { setSaid(err && err.code === "bad email" ? "Check the email address." : err && err.code === "too many emails" ? "That's enough emails for today. Copy your link instead." : "That couldn't be sent. Copy your link instead, or try again."); }
+    setSending(false);
   };
   const remove = async () => {
     try { await deleteGuestYear(code); onDeleted(); }
@@ -187,11 +194,18 @@ function PrivateLink({ year, code, onDeleted }) {
   return (
     <section aria-labelledby="p-link" style={{ ...card, padding: 20, border: "1px solid " + T.purple + "55" }}>
       <h2 id="p-link" style={{ fontSize: 18, fontWeight: 700, color: T.text, margin: 0 }}>Keep your link</h2>
-      <p style={{ ...body, fontSize: 14.5, margin: "6px 0 12px" }}>This private link is how you come back to your year, on any device. Anyone who has it can read your year, so share it only with people you trust.</p>
+      <p style={{ ...body, fontSize: 14.5, margin: "6px 0 12px" }}>This private link is how you come back to your year, on any device. Anyone who has it can read your year, so share it only with people you trust.{emails && " We also email it, with your whole year, to the address you gave at checkout."}</p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button onClick={copy} style={{ ...button, padding: "0 20px", fontSize: 14, minHeight: 42 }}>Copy my link</button>
-        <a href={"mailto:?subject=" + encodeURIComponent("My " + year + " from Divinaity") + "&body=" + encodeURIComponent(link)} style={quiet}>Email it to myself</a>
+        {!emails && <a href={"mailto:?subject=" + encodeURIComponent("My " + year + " from Divinaity") + "&body=" + encodeURIComponent(link)} style={quiet}>Email it to myself</a>}
       </div>
+      {emails && <form onSubmit={send} style={{ marginTop: 14 }}>
+        <label htmlFor="resend" style={{ ...small, display: "block", marginBottom: 6 }}>Didn't get the email? Send it again:</label>
+        <div style={{ display: "flex", gap: 8 }}>
+          <input id="resend" type="email" required autoComplete="email" value={to} onChange={e => setTo(e.target.value)} placeholder="you@example.com" style={{ flex: 1, minWidth: 0, fontSize: 16, minHeight: 42, padding: "0 12px", borderRadius: 10, border: "1px solid " + T.border, background: T.bg, color: T.text }}/>
+          <button type="submit" disabled={sending} style={{ ...quiet, opacity: sending ? 0.6 : 1 }}>{sending ? "Sending…" : "Send"}</button>
+        </div>
+      </form>}
       {said && <p role="status" style={{ ...small, marginTop: 10 }}>{said}</p>}
       <p style={{ ...small, marginTop: 10, overflowWrap: "anywhere" }}>{link}</p>
       <p style={{ ...small, marginTop: 8 }}>{asking
@@ -236,7 +250,7 @@ const Source = ({ e }) => !e.theme ? null : <span style={{ display: "block" }}><
 export default function PersonalForecast({ path, auth, onNav, onSignUp }) {
   const back = useRef(null);
   if (!back.current) back.current = PREVIEW ? {} : fromStripe();
-  const yearsOn = useYearsOn(), noAccount = useGuestYearsOn() === true, signedIn = !!(auth && auth.session);
+  const yearsOn = useYearsOn(), noAccount = useGuestYearsOn() === true, emails = useYearEmailOn() === true, signedIn = !!(auth && auth.session);
   const asked = YEARS.find(y => path === "forecast/you/" + y) || null;
   // A private link (#year=…) opens that year, whatever this tab was showing.
   const linked = useRef(undefined);
@@ -390,7 +404,7 @@ export default function PersonalForecast({ path, auth, onNav, onSignUp }) {
           <TurningPoints festivals={false} turning={free.turning} lines={free.turning.map(e => <Source key={e.title} e={e}/>)}>
             {free.more > 0 && <p style={{ ...small, borderTop: "1px solid " + T.border, paddingTop: 10 }}>And {free.more} more in your full year.</p>}
           </TurningPoints>
-          <Offer free={free} job={job} error={writeError} notice={back.current.cancelled ? "Nothing was charged." : null} busy={buying} signedIn={signedIn} noAccount={noAccount} onSample={() => onNav("forecast/" + free.year)}
+          <Offer free={free} job={job} error={writeError} notice={back.current.cancelled ? "Nothing was charged." : null} busy={buying} signedIn={signedIn} noAccount={noAccount} emails={emails} onSample={() => onNav("forecast/" + free.year)}
             confirming={waiting && !job} owned={!!order} onWrite={PREVIEW ? write : buy}/>
         </>}
         <section aria-label="About this page" style={{ ...small, padding: "18px 6px 0", display: "grid", gap: 8 }}>

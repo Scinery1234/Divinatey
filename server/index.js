@@ -13,6 +13,7 @@ import { createBilling, BillingError, BUNDLE_CREDITS } from "./billing.js";
 import { securityHeaders } from "./headers.js";
 import { searchPlaces, warmPlaces, chartChatContext, chartFactCards, guidePrompt, readingPrompt, parseChartInput, renderChart, chartKey, systemMeta, ChartInputError, parsePartnerInput, partnerReading, partnerChatContext, chatIdentity } from "./astro.js";
 import { freePart, parsePersonInput, personalFacts } from "./personal-forecast.js";
+import { createMailer, yearMail } from "./year-mail.js";
 import { finished, progress, startWriting, writingById, writingFor } from "./personal-text.js";
 import { visitorAddress } from "./visitor.js";
 
@@ -408,7 +409,8 @@ app.post("/api/chat", aiLimit, (req, res, next) => identifyOptional(req, res, ne
 
 // ── Accounts ─────────────────────────────────────────────────────────────────
 const store = createStore();
-const billing = createBilling({ store, onYearPaid: (userId, key) => writePaidYear(userId, key).catch(err => console.error("Couldn't start a paid year:", err.message || err)) });
+const mailer = createMailer();
+const billing = createBilling({ store, emails: !!mailer, onYearPaid: (userId, key, sale) => writePaidYear(userId, key, sale).catch(err => console.error("Couldn't start a paid year:", err.message || err)) });
 if (store.accounts && !process.env.AUTH_TEST_TOKENS && !process.env.CHART_ENCRYPTION_KEY)
   console.warn("CHART_ENCRYPTION_KEY is not set: saved charts are stored unencrypted. Set it (openssl rand -base64 32).");
 if (store.accounts && !process.env.AUTH_TEST_TOKENS && !process.env.FREE_LIMIT_SECRET)
@@ -458,7 +460,7 @@ app.get("/api/config", (req, res) => {
     // AUTH_EMAILS=0: Supabase can't send email (no custom SMTP), so the page hides
     // sign-in links and password resets. Turn off "Confirm email" in Supabase too.
     ...(process.env.AUTH_EMAILS === "0" ? { emails: false } : {}),
-    ...(yearsOnSale() ? { years: true, ...(guestsCanBuy() ? { guestYears: true } : {}) } : {}),
+    ...(yearsOnSale() ? { years: true, ...(mailer ? { yearEmail: true } : {}), ...(guestsCanBuy() ? { guestYears: true } : {}) } : {}),
     pricing: { guestReadingsPerDay: GUEST_READINGS, premiumPerMonth: PLAN_LIMITS, cost: COST, bundleCredits: BUNDLE_CREDITS } });
 });
 
@@ -827,9 +829,30 @@ function writeYearFor(userId, row) {
   }
   return job;
 }
-async function writePaidYear(userId, key) {
+async function writePaidYear(userId, key, sale) {
   const row = await store.getYear(userId, key);
-  if (row && row.paid_at && !row.data) writeYearFor(userId, row);
+  if (!row || !row.paid_at) return;
+  const job = row.data ? null : writeYearFor(userId, row);
+  mailBuyer(userId, row, job, sale).catch(err => console.error("Couldn't email a paid year:", err.message || err));
+}
+// One email for each order, however many times Stripe or the page tells us it's paid: the
+// year itself once it's written, or word that it's on its way if the writing failed. The
+// address is the one given to Stripe, used for this and not kept.
+async function mailBuyer(userId, row, job, sale) {
+  if (!mailer || !sale || !sale.email) return;
+  const id = "mail:" + crypto.createHash("sha256").update(userId + "|" + row.key).digest("hex").slice(0, 40);
+  if (await store.claimEvent(id, "year_mail") !== "new") return;
+  try {
+    if (job) await job.over;
+    const data = row.data || (job.status === "ready" ? finished(job) : null);
+    await mailer.send({ to: sale.email, once: id, ...mailFor(userId, row, data, { at: sale.at, ref: row.key.slice(0, 8).toUpperCase() }) });
+    await store.finishEvent(id, "year_mail");
+    console.log("Emailed a paid year" + (data ? "" : " (not written yet)"));
+  } catch (err) { await store.releaseEvent(id).catch(() => {}); throw err; }
+}
+function mailFor(userId, row, data, sale) {
+  const guest = userId === GUEST, base = (process.env.PUBLIC_URL || "https://www.divinaity.com").replace(/\/+$/, "");
+  return yearMail({ year: row.year, guest, link: base + "/forecast/you/" + row.year + (guest ? "#year=" + linkCode(row.key) : ""), data, sale });
 }
 // A private link's code: the order's random id, then the server's signature of it.
 const linkSig = id => crypto.createHmac("sha256", LINK_SECRET).update("guest-year|" + id).digest("hex").slice(0, 40);
@@ -920,6 +943,21 @@ app.post("/api/guest-years/:code/write", bought, yearWriteLimit, async (req, res
     if (!row || !row.paid_at) return res.status(404).json({ error: "not_found" });
     res.json({ ...(row.data ? yearReady(row, row.data) : yearWriting(row, writeYearFor(GUEST, row))), key: linkCode(id), guest: true });
   } catch (err) { sendError(res, err); }
+});
+// Sent again, or to another address: for a mistyped email at checkout. A few times a day for each order.
+const resends = new Map();
+app.post("/api/guest-years/:code/email", bought, accountLimit, async (req, res) => {
+  try {
+    const id = idFromCode(req.params.code), row = mailer && id && await store.getYear(GUEST, id), to = String((req.body || {}).email || "").trim();
+    if (!row || !row.paid_at || !row.data) return res.status(404).json({ error: "not_found" });
+    if (to.length > 254 || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/.test(to)) return res.status(400).json({ error: "bad email" });
+    const day = today(), n = resends.get(day + id) || 0;
+    if (n >= 3) return res.status(429).json({ error: "too many emails" });
+    for (const k of resends.keys()) if (!k.startsWith(day)) resends.delete(k);
+    resends.set(day + id, n + 1);
+    await mailer.send({ to, ...mailFor(GUEST, row, row.data) }, [1500]);
+    res.json({ ok: true });
+  } catch (err) { console.error("Couldn't email a year again:", err.message || err); res.status(502).json({ error: "email failed" }); }
 });
 app.delete("/api/guest-years/:code", bought, accountLimit, async (req, res) => {
   try {

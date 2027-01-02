@@ -11,7 +11,7 @@ const ADA = { year: 2027, date: "1985-06-14", time: "08:20", tz: "Australia/Sydn
 const BUYER = "test:u-buyer:buyer@example.com:free", OTHER = "test:u-other:other@example.com:free";
 const words = n => Array(n).fill("gently").join(" ") + ".";
 const sessions = new Map(), stripeCalls = [];
-let stripe, ai, aiCalls = [], aiFails = false, server, base, off, offBase;
+let stripe, ai, aiCalls = [], aiFails = false, server, base, off, offBase, resend, mails = [], mailFails = 0;
 const listen = handler => new Promise(r => { const s = http.createServer((req, res) => { let d = ""; req.on("data", c => d += c); req.on("end", () => { res.setHeader("content-type", "application/json"); handler(req, res, d); }); }); s.listen(0, () => r(s)); });
 async function start(extra) {
   const port = 27000 + Math.floor(Math.random() * 2500), env = { ...process.env, PORT: String(port), ANTHROPIC_API_KEY: "test", ANTHROPIC_BASE_URL: "http://localhost:" + ai.address().port,
@@ -43,10 +43,14 @@ before(async () => {
     const json = Object.fromEntries(b.output_config.format.schema.required.map(k => [k, k === "text" ? words(80) : k === "summary" ? words(170) : /title|try|^turning/.test(k) ? words(7) : words(50)]));
     res.end(JSON.stringify({ id: "m", type: "message", role: "assistant", model: b.model, usage: { input_tokens: 10, output_tokens: 5 }, stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(json) }] }));
   });
-  [server, base] = await start({ YEAR_SALES: "1" });
+  resend = await listen((req, res, d) => {
+    if (mailFails > 0) { mailFails--; res.statusCode = 422; return res.end(JSON.stringify({ name: "validation_error" })); }
+    mails.push({ ...JSON.parse(d), once: req.headers["idempotency-key"], auth: req.headers.authorization }); res.end(JSON.stringify({ id: "em_" + mails.length }));
+  });
+  [server, base] = await start({ YEAR_SALES: "1", RESEND_API_KEY: "re_test", MAIL_FROM: "Divinaity <hello@divinaity.test>", RESEND_API_URL: "http://localhost:" + resend.address().port });
   [off, offBase] = await start({});
 });
-after(() => { server.kill(); off.kill(); stripe.close(); ai.close(); });
+after(() => { server.kill(); off.kill(); stripe.close(); ai.close(); resend.close(); });
 
 const call = (method, path, token, body, at = base) => fetch(at + path, { method, headers: { "content-type": "application/json", ...(token ? { authorization: "Bearer " + token } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) })
   .then(async r => ({ status: r.status, body: await r.json() }));
@@ -212,4 +216,56 @@ test("steps are counted as totals, for known steps and ads only", async () => {
   assert.equal((await step({ step: "view", from: "someone@example.com" })).status, 200);   // kept as "other"
   assert.equal((await step({ step: "nope" })).status, 400);
   assert.equal((await call("POST", "/api/year-step", null, { step: "view" }, offBase)).status, 404);
+});
+
+// ── The email ────────────────────────────────────────────────────────────────
+const mailTo = async (to, count = 1) => { for (let i = 0; i < 100; i++) { const m = mails.filter(x => x.to[0] === to); if (m.length >= count) return m; await new Promise(r => setTimeout(r, 40)); } return mails.filter(x => x.to[0] === to); };
+const guestPaid = async (date, email) => { await guestOrder({ ...ADA, date }); const s = pay(lastSession().id); s.customer_details = { email }; s.created = Date.UTC(2027, 0, 2, 7, 25) / 1000; return s; };
+
+test("a buyer is emailed their year and its private link, once", async () => {
+  assert.equal((await call("GET", "/api/config")).body.yearEmail, true);
+  assert.equal((await call("GET", "/api/config", null, null, offBase)).body.yearEmail, undefined);
+  const s = await guestPaid("1982-01-09", "ada@example.com");
+  const [hook, page] = await Promise.all([webhook(s), call("GET", "/api/guest-years/" + s.id)]);       // both at the same moment
+  assert.equal(hook.result, "year");
+  const code = page.body.key; await guestReady(code); await webhook(s); await call("GET", "/api/guest-years/" + s.id);
+  const [m] = await mailTo("ada@example.com"); await new Promise(r => setTimeout(r, 150));
+  assert.equal(mails.filter(x => x.to[0] === "ada@example.com").length, 1);
+  assert.equal(m.subject, "Your 2027 is ready"); assert.equal(m.reply_to, "hello@madehappen.com"); assert.match(m.from, /^Divinaity /); assert.ok(m.once);
+  for (const v of [m.html, m.text]) {
+    assert.ok(v.includes("https://divinaity.test/forecast/you/2027#year=" + code));
+    assert.ok(v.includes("US$3.00, paid 2 January 2027")); assert.ok(v.includes("gently gently"));
+    assert.equal(v.includes("1982"), false); assert.equal(v.includes("undefined"), false); assert.equal(v.includes("Sydney"), false);
+  }
+});
+
+test("if the year can't be written yet, the email still confirms the order", async () => {
+  aiFails = true;
+  try { const s = await guestPaid("1981-02-10", "late@example.com"); await webhook(s); const [m] = await mailTo("late@example.com"); assert.equal(m.subject, "Your 2027: we've got your order"); assert.ok(m.text.includes("#year=")); assert.ok(m.text.includes("US$3.00")); }
+  finally { aiFails = false; }
+});
+
+test("an email that's refused doesn't stop the year being opened", async () => {
+  mailFails = 1;
+  const s = await guestPaid("1980-03-11", "refused@example.com"); await webhook(s);
+  const r = await guestReady((await call("GET", "/api/guest-years/" + s.id)).body.key);
+  assert.equal(r.body.status, "ready"); mailFails = 0;
+});
+
+test("a buyer with an account gets it too, without a private link", async () => {
+  assert.equal((await order({ ...ADA, date: "1978-04-12" }, OTHER)).status, 200);
+  const s = pay(lastSession().id); s.customer_details = { email: "other@example.com" }; await webhook(s);
+  const [m] = await mailTo("other@example.com");
+  assert.ok(m.text.includes("https://divinaity.test/forecast/you/2027\n")); assert.equal(m.html.includes("#year="), false); assert.ok(m.text.includes("sign in"));
+});
+
+test("a year can be sent again by its link, a few times a day", async () => {
+  const s = await guestPaid("1977-05-13", "typo@example.con"), code = (await call("GET", "/api/guest-years/" + s.id)).body.key; await guestReady(code);
+  const again = (email, c = code) => call("POST", "/api/guest-years/" + c + "/email", null, { email });
+  assert.equal((await again("not an email")).status, 400);
+  assert.equal((await again("a@example.com,b@example.com")).status, 400);
+  assert.equal((await again("right@example.com", code.slice(0, 41) + "0".repeat(40))).status, 404);
+  for (let i = 0; i < 3; i++) assert.equal((await again("right@example.com")).status, 200);
+  assert.equal((await again("right@example.com")).status, 429);
+  assert.equal((await mailTo("right@example.com", 3)).length, 3);
 });

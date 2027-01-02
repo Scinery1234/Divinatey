@@ -61,6 +61,8 @@ function useConfigFlag(name) {
 }
 export const useBillingOn = () => useConfigFlag("billing");
 export const useYearsOn = () => useConfigFlag("years");
+// Whether a bought year is emailed to the buyer.
+export const useYearEmailOn = () => useConfigFlag("yearEmail");
 // Whether a year can be bought without an account.
 export const useGuestYearsOn = () => useConfigFlag("guestYears");
 

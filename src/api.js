@@ -79,6 +79,7 @@ export const orderYear = person => call("POST", "/api/personal-years", person, t
 export const isGuestKey = k => /^cs_|\./.test(k || "");
 const yearPath = k => (isGuestKey(k) ? "/api/guest-years/" : "/api/personal-years/") + encodeURIComponent(k);
 export const orderGuestYear = person => post("/api/guest-years", person);
+export const emailGuestYear = (code, email) => post(yearPath(code) + "/email", { email });
 export const deleteGuestYear = code => call("DELETE", yearPath(code), undefined, false);
 export const countYearStep = (step, from) => post("/api/year-step", { step, from });
 export const boughtYear = (key, sessionId) => call("GET", yearPath(key) + (sessionId ? "?session_id=" + encodeURIComponent(sessionId) : ""), undefined, true);
